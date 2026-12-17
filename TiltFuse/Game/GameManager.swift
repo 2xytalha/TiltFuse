@@ -13,12 +13,12 @@ final class GameManager: ObservableObject {
     private var health = RoundLives()
     private var scoring = RoundScoring()
     let haptics = HapticController()
-    let audio = GlassAudioController()
+    let audio = AudioManager()
     let tilt = TiltController()
 
     func reset() {
         haptics.stopPlayers()
-        audio.stopPlayers()
+        audio.stopEffects()
         scoring = RoundScoring()
         health = RoundLives()
         lives = health.remaining

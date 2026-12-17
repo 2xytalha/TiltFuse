@@ -78,6 +78,10 @@ final class GameScene: SKScene {
         scene.boardCamera.position = scene.cameraCenter
         scene.addChild(scene.boardCamera)
         scene.camera = scene.boardCamera
+        // Anchor the background to the camera so shake never exposes empty edges.
+        let backdrop = SKSpriteNode(texture: ArcadeTextures.board(size: size), color: .white, size: size)
+        backdrop.zPosition = -10
+        scene.boardCamera.addChild(backdrop)
         scene.physicsWorld.contactDelegate = scene.recorder
         // U-shaped side/floor walls plus a separate roof body, so side
         // impacts cannot be confused with a roof impact.

@@ -25,6 +25,12 @@ struct GameRoot: View {
         showingGame && scene != nil && phase == .active && !manuallyPaused && !manager.isGameOver
     }
 
+    private var playback: AudioPlayback {
+        AudioPlayback(active: phase == .active, inGame: showingGame, paused: manuallyPaused,
+                      gameOver: manager.isGameOver, musicEnabled: musicEnabled,
+                      effectsEnabled: soundEffectsEnabled)
+    }
+
     var body: some View {
         Group {
             if showingGame {
@@ -49,12 +55,13 @@ struct GameRoot: View {
                 resumeServices()
             } else {
                 scene?.suspend()
-                manager.audio.suspend()
                 manager.tilt.suspend()
                 if !manager.isGameOver { manager.haptics.suspend() }
             }
         }
-        .onChange(of: soundEffectsEnabled) { _, _ in syncSoundEffects() }
+        .onChange(of: playback, initial: true) { _, newValue in
+            manager.audio.apply(newValue)
+        }
         .onChange(of: phase) { _, next in
             if next != .active {
                 scene?.suspend()
@@ -94,7 +101,13 @@ struct GameRoot: View {
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 20).strokeBorder(.white.opacity(0.08), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .strokeBorder(
+                            LinearGradient(colors: [mint.opacity(0.70), .white.opacity(0.17),
+                                                    .indigo.opacity(0.66), mint.opacity(0.41)],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing),
+                            lineWidth: 1.6
+                        )
                         .allowsHitTesting(false)
                 }
                 .onAppear { createSceneIfNeeded(for: geometry.size) }
@@ -139,7 +152,7 @@ struct GameRoot: View {
                         .frame(width: 44, height: 44)
                         .background(panel, in: RoundedRectangle(cornerRadius: 15))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(ArcadePressStyle(cornerRadius: 15))
                 .accessibilityLabel("Duraklat")
                 .disabled(!isPlaying)
             }
@@ -198,6 +211,7 @@ struct GameRoot: View {
                                     manager.tilt.recenter()
                                     recenterQueued = true
                                 }
+                                .buttonStyle(ArcadePressStyle(cornerRadius: 10))
                                 .disabled(recenterQueued)
                                 .font(.subheadline)
                             }
@@ -247,6 +261,7 @@ struct GameRoot: View {
                 .background(ink, in: RoundedRectangle(cornerRadius: 12))
                 MenuAction("Yeniden Oyna", symbol: "arrow.clockwise") { restart() }
                 Button("Ana Menü") { returnToMainMenu() }
+                    .buttonStyle(ArcadePressStyle(cornerRadius: 10))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .frame(minHeight: 44)
@@ -267,7 +282,8 @@ struct GameRoot: View {
 
     private func returnToMainMenu() {
         scene?.suspend()
-        suspendServices()
+        manager.haptics.suspend()
+        manager.tilt.suspend()
         showingGame = false
         scene = nil
         manuallyPaused = false
@@ -296,18 +312,9 @@ struct GameRoot: View {
 
     private func resumeServices() {
         manager.haptics.resume()
-        syncSoundEffects()
         manager.tilt.sensitivity = [0.7, 1.0, 1.35][min(2, max(0, tiltSensitivity))]
         if tiltEnabled { manager.tilt.resume() }
         recenterQueued = false
-    }
-
-    private func syncSoundEffects() {
-        if isPlaying && soundEffectsEnabled {
-            manager.audio.resume()
-        } else {
-            manager.audio.suspend()
-        }
     }
 
     private func suspendServices() {

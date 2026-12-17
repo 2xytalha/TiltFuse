@@ -23,7 +23,7 @@ struct MainMenu: View {
                                 .frame(width: 48, height: 48)
                                 .background(TiltFuseColors.panel, in: RoundedRectangle(cornerRadius: 15))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(ArcadePressStyle(cornerRadius: 15))
                         .accessibilityLabel("Ayarlar")
                     }
                     Spacer(minLength: 28)
@@ -119,6 +119,7 @@ struct AudioSettingsSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Bitti") { dismiss() }
+                        .buttonStyle(ArcadePressStyle(cornerRadius: 10))
                         .tint(TiltFuseColors.mint)
                 }
             }
@@ -150,6 +151,25 @@ struct MenuAction: View {
                 .background(primary ? TiltFuseColors.mint : TiltFuseColors.ink.opacity(0.72),
                             in: RoundedRectangle(cornerRadius: 14))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ArcadePressStyle(cornerRadius: 14))
+    }
+}
+
+struct ArcadePressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let cornerRadius: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
+        return configuration.label
+            .contentShape(RoundedRectangle(cornerRadius: cornerRadius))
+            .overlay {
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .strokeBorder(.white.opacity(pressed ? 0.8 : 0), lineWidth: 1.5)
+                    .shadow(color: TiltFuseColors.mint.opacity(0.95), radius: 5)
+                    .allowsHitTesting(false)
+            }
+            .scaleEffect(pressed && !reduceMotion ? 1.025 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.10), value: pressed)
     }
 }

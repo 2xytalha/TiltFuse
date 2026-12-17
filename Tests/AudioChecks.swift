@@ -1,7 +1,11 @@
+import AVFoundation
 import Foundation
 
 enum AudioChecks {
     static func run() {
+        checkMusicAsset()
+        checkPlayback()
+
         // Check the provided RIFF file, including optional metadata chunks.
         let bytes = Array(try! Data(contentsOf: URL(fileURLWithPath: "TiltFuse/Resources/glass.wav")))
         func u16(_ i: Int) -> Int { Int(bytes[i]) | Int(bytes[i+1]) << 8 }
@@ -28,5 +32,35 @@ enum AudioChecks {
         }
         precondition(formatFound && samplesFound)
         print("PASS original 1.48-second stereo PCM glass.wav")
+    }
+
+    private static func checkMusicAsset() {
+        let url = URL(fileURLWithPath: "TiltFuse/Resources/bgm-32s.wav")
+        guard let file = try? AVAudioFile(forReading: url) else {
+            preconditionFailure("Unable to decode bgm-32s.wav")
+        }
+        let format = file.processingFormat
+        let duration = Double(file.length) / format.sampleRate
+        precondition(abs(duration - 32) < 0.05 && format.channelCount > 0)
+        print("PASS bgm-32s.wav: \(duration) seconds, \(format.sampleRate) Hz, \(format.channelCount) channels")
+    }
+
+    private static func checkPlayback() {
+        func state(active: Bool = true, inGame: Bool = true, paused: Bool = false,
+                   over: Bool = false, music: Bool = true, effects: Bool = true) -> AudioPlayback {
+            AudioPlayback(active: active, inGame: inGame, paused: paused, gameOver: over,
+                          musicEnabled: music, effectsEnabled: effects)
+        }
+        let menu = state(inGame: false)
+        precondition(menu.music == .play && !menu.effects)
+        precondition(state(inGame: false, music: false).music == .pause)
+        precondition(state().music == .play && state().effects)
+        precondition(state(music: false).music == .pause && state(music: false).effects)
+        precondition(state(effects: false).music == .play && !state(effects: false).effects)
+        precondition(state(paused: true).music == .pause && !state(paused: true).effects)
+        precondition(state(active: false).music == .pause && !state(active: false).effects)
+        precondition(state(over: true).music == .stop && !state(over: true).effects)
+        precondition(state(inGame: false, over: true).music == .play)
+        print("PASS independent audio preferences, menu, active play, pause, background and game over")
     }
 }
