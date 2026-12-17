@@ -46,7 +46,8 @@ enum ProgressionChecks {
         precondition(!cadence.takeSlot(at: 1.1, difficulty: highest))
         precondition(!cadence.takeSlot(at: 2.0, difficulty: highest))
         precondition(cadence.takeSlot(at: 2.11, difficulty: highest))
-        precondition(SpawnCadence().takeSlot(at: 1.65, difficulty: initial))
+        var restarted = SpawnCadence()
+        precondition(restarted.takeSlot(at: 1.65, difficulty: initial))
         print("PASS next-slot dynamic cadence without catch-up and reset to baseline")
 
         var clock = PlayClock()
