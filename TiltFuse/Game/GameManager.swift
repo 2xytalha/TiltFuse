@@ -43,6 +43,13 @@ final class GameManager: ObservableObject {
         return points
     }
 
+    func playMatchFeedback(largestCluster: Int) -> Int {
+        let level = JuiceTuning.popLevel(blockCount: largestCluster, multiplier: multiplier)
+        audio.pop()
+        haptics.pop(level: level)
+        return level
+    }
+
     func tick(at time: Double) {
         scoring.expire(at: time)
         publish(at: time)

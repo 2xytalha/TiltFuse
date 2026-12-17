@@ -5,7 +5,7 @@ import Foundation
 @MainActor
 final class HapticController {
     private enum State { case idle, starting, running, stopping }
-    private enum Cue: Hashable { case grab, release(Int), pop(Int), damage }
+    private enum Cue: Hashable { case grab, release(Int), mediumPop, heavyPop, damage }
 
     private let supported = CHHapticEngine.capabilitiesForHardware().supportsHaptics
     private var engine: CHHapticEngine?
@@ -50,10 +50,10 @@ final class HapticController {
         for (cue, player) in players {
             switch cue {
             case .grab, .release: try? player.stop(atTime: CHHapticTimeImmediate)
-            case .pop, .damage: break
+            case .mediumPop, .heavyPop, .damage: break
             }
         }
-        play(.pop(min(2,max(0,level))))
+        play(level > 0 ? .heavyPop : .mediumPop)
     }
 
     private func startIfNeeded() {
@@ -143,8 +143,8 @@ final class HapticController {
     private func preparePlayers() throws {
         guard let engine else { return }
         var prepared: [Cue: any CHHapticPatternPlayer] = [:]
-        func make(_ events: [CHHapticEvent], curves: [CHHapticParameterCurve] = []) throws -> any CHHapticPatternPlayer {
-            let pattern = try CHHapticPattern(events: events, parameterCurves: curves)
+        func make(_ events: [CHHapticEvent]) throws -> any CHHapticPatternPlayer {
+            let pattern = try CHHapticPattern(events: events, parameters: [])
             return try engine.makePlayer(with: pattern)
         }
         prepared[.grab] = try make([transient(0.38,0.70)])
@@ -153,20 +153,8 @@ final class HapticController {
             let sharpness = 0.42 + Float(level)*0.065
             prepared[.release(level)] = try make([transient(JuiceTuning.throwIntensity(level: level), sharpness)])
         }
-        prepared[.pop(0)] = try make([transient(0.82,0.42), transient(0.55,0.55,time: 0.025)])
-        for level in 1...2 {
-            let intensity: Float = level == 1 ? 0.92 : 1
-            let duration = level == 1 ? 0.080 : 0.120
-            let tail = CHHapticEvent(eventType: .hapticContinuous, parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity*0.56),
-                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.25)
-            ], relativeTime: 0.018, duration: duration)
-            let curve = CHHapticParameterCurve(parameterID: .hapticIntensityControl, controlPoints: [
-                .init(relativeTime: 0, value: 1),
-                .init(relativeTime: duration, value: 0)
-            ], relativeTime: 0.018)
-            prepared[.pop(level)] = try make([transient(intensity,0.75), tail], curves: [curve])
-        }
+        prepared[.mediumPop] = try make([transient(0.62, 0.45)])
+        prepared[.heavyPop] = try make([transient(1, 0.36), transient(0.42, 0.62, time: 0.022)])
         players = prepared
     }
 

@@ -5,9 +5,15 @@ enum JuiceTuning {
     static let descentScale = 0.72
     static let gravity = -9.8 * descentScale
 
-    static let particlePoolCapacity = 12
-    static let particlesPerBlock = 20
-    static let reducedParticlesPerBlock = 6
+    static let audioVoiceCapacity = 24
+    static let particlePoolCapacity = 48
+    static let particlesPerBlock = 14
+    static let reducedParticlesPerBlock = 5
+    static let shardBirthRate = 1_200.0
+    static let shardLifetime = 0.31
+    static let shardLifetimeRange = 0.04
+    static let shardCleanupTime = 0.38
+    static let shakeDuration = 0.15
 
     // Strength follows the actual release speed and velocity change.
     // A resting release is silent, even if the follower was still moving.
@@ -35,11 +41,11 @@ struct CameraShake: Sendable {
 
     mutating func begin(level: Int, reduceMotion: Bool) {
         guard !reduceMotion else { reset(); return }
-        let nextAmplitude = [1.6,3.8,5.6][min(2,max(0,level))]
-        let nextDuration = [0.12,0.18,0.23][min(2,max(0,level))]
+        guard level > 0 else { return }
+        let nextAmplitude = level == 1 ? 3.4 : 4.5
         // An overlapping burst can refresh the shake but never add amplitudes.
         amplitude = max(nextAmplitude, amplitude * max(0, 1-elapsed/max(0.001,duration)))
-        duration = nextDuration
+        duration = JuiceTuning.shakeDuration
         elapsed = 0
     }
 

@@ -181,7 +181,9 @@ final class GameScene: SKScene {
         activeTouch = nil
         inputs = [.cancel]
         clock.suspend()
+        burstRenderer.clear()
         cameraShake.reset()
+        boardCamera.position = cameraCenter
         tiltPhysics = TiltPhysics()
         lastWakeTilt = 0
         previousFrame = nil
@@ -458,11 +460,11 @@ final class GameScene: SKScene {
         pendingGroups.removeAll(keepingCapacity: true)
         let valid = groups.map { $0.compactMap { blocks[$0] } }.filter { $0.count >= 3 }
         guard !valid.isEmpty else { return }
-        let points = manager?.resolve(sizes: valid.map(\.count), at: clock.time) ?? 0
-        let level = JuiceTuning.popLevel(blockCount: valid.map(\.count).max() ?? 3,
-                                       multiplier: manager?.multiplier ?? 1)
-        manager?.haptics.pop(level: level)
-        manager?.audio.pop()
+        let sizes = valid.map(\.count)
+        let largestCluster = sizes.max() ?? 3
+        let points = manager?.resolve(sizes: sizes, at: clock.time) ?? 0
+        let level = manager?.playMatchFeedback(largestCluster: largestCluster)
+            ?? JuiceTuning.popLevel(blockCount: largestCluster, multiplier: 1)
         cameraShake.begin(level: level, reduceMotion: reduceMotion)
         for group in valid {
             for block in group {
@@ -476,6 +478,7 @@ final class GameScene: SKScene {
                 incomingContacts.remove(block.id)
                 spawnProtected.remove(block.id)
                 block.physicsBody = nil
+                block.setFusing(false)
                 // The retired block is no longer part of collision or match
                 // state. Its remaining face collapses into the fragments.
                 block.zPosition = 19
