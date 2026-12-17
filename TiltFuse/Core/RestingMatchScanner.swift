@@ -11,7 +11,6 @@ struct MatchPose: Sendable {
 /// Rebuilds the full spatial contact graph on a regular cadence, with a fresh
 /// graph on collision changes. Sleeping bodies don't need to send any events.
 struct RestingMatchScanner: Sendable {
-    private var firstSeen: [ContactEdge: Double] = [:]
     private var lastPhysicalEdges: Set<ContactEdge> = []
     private var nextPeriodicScan = 0.0
     private var forced = true
@@ -33,7 +32,6 @@ struct RestingMatchScanner: Sendable {
         if periodic { nextPeriodicScan = time + BlockLayout.scanInterval }
 
         var edges = actual
-        var current: [ContactEdge: Double] = [:]
         let ordered = poses.sorted { $0.id < $1.id }
         let polygons = Dictionary(uniqueKeysWithValues: ordered.map {
             ($0.id, ContactGeometry.corners(center: $0.center, angle: $0.angle, side: BlockLayout.side))
@@ -49,24 +47,17 @@ struct RestingMatchScanner: Sendable {
 
                 let gap = ContactGeometry.distance(polygonA,polygonB)
                 guard gap <= BlockLayout.matchPadding + 0.000001 else { continue }
-                let edge = ContactEdge(a.id,b.id)
-                let since = firstSeen[edge] ?? time
-                current[edge] = since
-
-                // True overlap or two sleeping bodies are already reliable.
-                // For padding-only moving/false-awake pairs, require sustained
-                // geometric adjacency rather than absolute velocity. This also
-                // catches blocks that remain awake because of contact jitter.
-                if gap <= 0.000001 || (a.resting && b.resting) ||
-                    time-since >= BlockLayout.confirmationTime-0.000001 {
-                    edges.insert(edge)
+                // Widen face-to-face and stacked matches without accepting
+                // extra purely diagonal gaps. True contact is still immediate.
+                if gap <= BlockLayout.cornerPadding + 0.000001 ||
+                    ContactGeometry.hasFaceOverlap(polygonA, polygonB, angles: [a.angle, b.angle]) {
+                    edges.insert(ContactEdge(a.id,b.id))
                 }
             }
         }
 
-        // Forget any separated or removed pair. Never join a new physical
-        // contact to a stale proximity edge from an earlier frame.
-        firstSeen = current
+        // No dwell timer or sleeping-body requirement. Each scan uses only
+        // fresh geometry and the currently reported physical contacts.
         return MatchFinder.components(in: BoardSnapshot(colors: colors, contacts: edges))
     }
 }

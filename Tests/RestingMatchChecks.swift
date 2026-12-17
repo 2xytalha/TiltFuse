@@ -28,19 +28,21 @@ enum RestingMatchChecks {
 
         let awake = [pose(1,0,0),pose(2,side+4.2,0),pose(3,side-6,side+3.5)]
         scanner = RestingMatchScanner()
-        precondition(scanner.scan(poses: awake,physicalEdges: [],at: 0) == [])
-        precondition(scanner.scan(poses: awake,physicalEdges: [],at: 0.02) == nil)
-        precondition(scanner.scan(poses: awake,physicalEdges: [],at: 0.05) == expected)
-        print("PASS periodic confirmation without resting flags or velocity gates")
+        precondition(scanner.scan(poses: awake,physicalEdges: [],at: 0) == expected)
+        precondition(scanner.scan(poses: awake,physicalEdges: [],at: 0.01) == nil)
+        precondition(scanner.scan(poses: awake,physicalEdges: [],at: 0.017) == expected)
+        print("PASS immediate awake matches and 60 Hz scan")
 
         scanner = RestingMatchScanner()
-        let wider = [pose(1,0,0),pose(2,side+7.2,0),pose(3,2*(side+7.2),0)]
-        precondition(scanner.scan(poses: wider,physicalEdges: [],at: 0) == [])
-        precondition(scanner.scan(poses: wider,physicalEdges: [],at: 0.034) == expected)
-        print("PASS 7.5 point adjacency and 30 Hz awake confirmation")
+        let wider = [pose(1,0,0),pose(2,side+9.2,0),pose(3,2*(side+9.2),0)]
+        precondition(scanner.scan(poses: wider,physicalEdges: [],at: 0) == expected)
+        scanner = RestingMatchScanner()
+        let stacked = [pose(1,0,0),pose(2,0,side+9.2),pose(3,0,2*(side+9.2))]
+        precondition(scanner.scan(poses: stacked,physicalEdges: [],at: 0) == expected)
+        print("PASS 9.5 point horizontal and vertical adjacency without dwell")
 
         // A new real contact arrives between regular scans. It can be combined
-        // with the mature proximity edge even when hardware reports no contact.
+        // with the fresh proximity edge even when hardware reports no contact.
         scanner = RestingMatchScanner()
         let pair = Array(awake.prefix(2))
         precondition(scanner.scan(poses: pair,physicalEdges: [],at: 0) == [])
@@ -58,8 +60,8 @@ enum RestingMatchChecks {
         print("PASS separated proximity edge cannot create a phantom match")
 
         scanner = RestingMatchScanner()
-        let distant = [pose(1,0,0,resting: true),pose(2,side+7.7,0,resting: true),
-                       pose(3,2*(side+7.7),0,resting: true)]
+        let distant = [pose(1,0,0,resting: true),pose(2,side+9.7,0,resting: true),
+                       pose(3,2*(side+9.7),0,resting: true)]
         precondition(scanner.scan(poses: distant,physicalEdges: [],at: 0) == [])
         scanner = RestingMatchScanner()
         let diagonal = [pose(1,0,0,resting: true),pose(2,side,side,resting: true),

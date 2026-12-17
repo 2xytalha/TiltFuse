@@ -300,7 +300,7 @@ final class GameScene: SKScene {
             }
         }
 
-        // The scanner uses the exact live poses, true contacts, and 30 Hz
+        // The scanner uses the exact live poses, true contacts, and 60 Hz
         // independent geometry scans. It also scans immediately on a contact
         // change, even if that change arrives between scheduled scans.
         if let groups = matchScanner.scan(poses: poses, physicalEdges: edges, at: clock.time) {
@@ -425,8 +425,11 @@ final class GameScene: SKScene {
             return
         }
         // The first unobstructed frame calibrates SpriteKit's physics units
-        // using a deliberately small probe. Then command constant scene speed.
-        let speed = calibrated ? CGFloat(SpawnCadence.approachSpeed(clearance: clearance))/unitsPerVelocity : 2
+        // using a deliberately small probe. Then accelerate from travel
+        // while retaining the gentle landing and normal physics after contact.
+        let distanceFallen = Double(size.height) - BlockLayout.dragMargin - center.y
+        let speed = calibrated ? CGFloat(SpawnCadence.approachSpeed(
+            distanceFallen: distanceFallen, clearance: clearance))/unitsPerVelocity : 2
         body.isResting = false
         body.velocity = CGVector(dx: 0, dy: -speed)
         body.angularVelocity = 0
@@ -447,9 +450,9 @@ final class GameScene: SKScene {
     }
 
     private func spawnIfDue() {
-        // Consume even blocked slots. Never refill in bursts after a pop,
-        // resume, busy lane, or slow incoming block.
-        guard spawnCadence.takeSlot(at: clock.time), incomingID == nil,
+        // Delay while a block is still descending, then resume at once.
+        // A busy lane still consumes its slot. Never refill in bursts.
+        guard spawnCadence.takeSlot(at: clock.time, incoming: incomingID != nil),
               blocks.count < SpawnCadence.maximumBlocks else { return }
         let palette: [BlockColor] = [.mint,.coral,.violet,.honey]
         let positions: [CGFloat] = [60,140,220,300]

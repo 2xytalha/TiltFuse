@@ -43,6 +43,21 @@ enum ContactGeometry {
         }
     }
 
+    static func hasFaceOverlap(_ a: [PlayVector], _ b: [PlayVector], angles: [Double]) -> Bool {
+        for angle in angles {
+            let c = cos(angle), s = sin(angle)
+            for axis in [PlayVector(x: c, y: s), PlayVector(x: -s, y: c)] {
+                let aa = a.map { $0.dot(axis) }, bb = b.map { $0.dot(axis) }
+                if let aMin = aa.min(), let aMax = aa.max(),
+                   let bMin = bb.min(), let bMax = bb.max(),
+                   min(aMax,bMax) - max(aMin,bMin) >= BlockLayout.minimumFaceOverlap {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
     static func distance(_ a: [PlayVector], _ b: [PlayVector]) -> Double {
         guard !a.isEmpty, !b.isEmpty else { return .infinity }
         // A separating axis exists exactly when convex polygons do not overlap.
