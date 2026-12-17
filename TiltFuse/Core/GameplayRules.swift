@@ -105,6 +105,11 @@ struct ScoreFactor: Equatable, Sendable {
         tenths = 10 * chain + level - 1
     }
 
+    var caption: String {
+        let number = Double(tenths) / 10
+        return "×" + number.formatted(.number.precision(.fractionLength(0...1)))
+    }
+
     func points(for size: Int) -> Int64 {
         RoundScoring.basePoints(for: size) * Int64(tenths) / 10
     }
@@ -147,13 +152,27 @@ struct RoundScoring: Sendable {
         score += points
         return points
     }
+    mutating func resetChain() {
+        lastPop = nil
+        multiplier = 1
+    }
+
     mutating func expire(at time: Double) {
-        if let previous = lastPop, time - previous >= Self.comboWindow { multiplier = 1; lastPop = nil }
+        if let previous = lastPop, time - previous >= Self.comboWindow { resetChain() }
     }
 }
 
 // The scene continues updating while only the physics world is stopped.
 struct PlayClock: Sendable {
+    static let preparationDuration = 3.0
+    private(set) var preparationLeft = 0.0
+    var preparing: Bool { preparationLeft > 0 }
+
+    mutating func beginPreparation() {
+        preparationLeft = Self.preparationDuration
+        remainingHitstop = 0
+    }
+
     private(set) var elapsed: Double = 0
     private(set) var time: Double = 0
     private(set) var remainingHitstop: Double = 0
@@ -164,7 +183,10 @@ struct PlayClock: Sendable {
         guard !isSuspended else { return }
         guard let last = previous else { previous = timestamp; return }
         previous = timestamp
-        let delta = max(0, timestamp - last)
+        let frame = max(0, timestamp - last)
+        let waiting = min(frame, preparationLeft)
+        preparationLeft -= waiting
+        let delta = frame - waiting
         elapsed += delta
         let frozen = min(remainingHitstop, delta)
         remainingHitstop = max(0, remainingHitstop - frozen)

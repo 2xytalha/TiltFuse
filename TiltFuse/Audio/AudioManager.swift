@@ -10,6 +10,19 @@ final class AudioManager {
     private var whooshVoices: [AVAudioPlayer] = []
     private var effectsActive = false
     private var cursor = 0
+    private var stage: DifficultyProfile.Stage = .opening
+
+    func setStage(_ next: DifficultyProfile.Stage) {
+        guard stage != next else { return }
+        stage = next
+        voices.removeAll()
+        comboVoices.removeAll()
+        cursor = 0
+        if effectsActive {
+            effectsActive = false
+            resumeEffects()
+        }
+    }
 
     func apply(_ playback: AudioPlayback) {
         if !playback.effects { suspendEffects() }
@@ -52,24 +65,31 @@ final class AudioManager {
     private func resumeEffects() {
         guard !effectsActive else { return }
         if voices.isEmpty {
-            guard let url = Bundle.main.url(forResource: "glass", withExtension: "wav") else { return }
-            do {
-                voices = try (0..<JuiceTuning.audioVoiceCapacity).map { _ in
-                    try AVAudioPlayer(contentsOf: url)
-                }
-            } catch {
-                return
-            }
+            voices = makePool("glass", count: JuiceTuning.audioVoiceCapacity, rate: stage.effectRate)
         }
-        if comboVoices.isEmpty { comboVoices = makePool("combo") }
+        if comboVoices.isEmpty { comboVoices = makePool("combo", rate: stage.effectRate) }
         if whooshVoices.isEmpty { whooshVoices = makePool("whoosh") }
         effectsActive = true
         for voice in voices + comboVoices + whooshVoices { _ = voice.prepareToPlay() }
     }
 
-    private func makePool(_ name: String) -> [AVAudioPlayer] {
+    private func makePool(_ name: String, count: Int = 4, rate: Double = 1) -> [AVAudioPlayer] {
         guard let url = Bundle.main.url(forResource: name, withExtension: "wav") else { return [] }
-        return (0..<4).compactMap { _ in try? AVAudioPlayer(contentsOf: url) }
+        let retimed: Data?
+        if rate < 1, let source = try? Data(contentsOf: url) {
+            retimed = EffectPitch.retimed(source, rate: rate)
+        } else {
+            retimed = nil
+        }
+        return (0..<count).compactMap { _ -> AVAudioPlayer? in
+            if let retimed, let player = try? AVAudioPlayer(data: retimed) { return player }
+            guard let player = try? AVAudioPlayer(contentsOf: url) else { return nil }
+            if rate < 1 {
+                player.enableRate = true
+                player.rate = Float(rate)
+            }
+            return player
+        }
     }
 
     private func playAccent(_ pool: [AVAudioPlayer], volume: Float) {
@@ -100,7 +120,7 @@ final class AudioManager {
     }
 
     func pop(reward: MatchReward) {
-        guard effectsActive, !voices.isEmpty else { return }
+        guard effectsActive else { return }
         if reward.combo { playAccent(comboVoices, volume: reward.boardClear ? 0.42 : 0.72) }
         if reward.boardClear { playAccent(whooshVoices, volume: 0.85) }
         var idleIndex: Int?

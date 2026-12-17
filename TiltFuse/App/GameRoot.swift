@@ -119,7 +119,7 @@ struct GameRoot: View {
             let width = max(0, geometry.size.width - 20)
             let compact = geometry.size.height < 680
             let gap: CGFloat = compact ? 6 : 8
-            let footerHeight: CGFloat = compact ? 74 : 80
+            let footerHeight: CGFloat = compact ? 84 : 90
             let room = max(0, geometry.size.height - 44 - footerHeight - 2 * gap - 8)
             let ratio = GameScene.boardSize.width / GameScene.boardSize.height
             let boardWidth = min(width, room * ratio)
@@ -347,13 +347,6 @@ private extension View {
     }
 }
 
-private extension ScoreFactor {
-    var caption: String {
-        let number = Double(tenths) / 10
-        return "×" + number.formatted(.number.precision(.fractionLength(0...1)))
-    }
-}
-
 @MainActor
 private struct RoundFooter: View {
     @ObservedObject var manager: GameManager
@@ -385,32 +378,36 @@ private struct RoundFooter: View {
     }
 
     private var levelGoal: some View {
-        VStack(spacing: 1) {
+        Group {
             if let goal = manager.difficulty.nextGoal {
-                Text("SV \(goal.level) hedefi")
-                Text("\(GameManager.timeText(goal.seconds)) veya \(goal.score.formatted())")
-                    .monospacedDigit()
+                targetCard("SV \(goal.level) için kalan", value: GameManager.timeText(goal.remaining(at: manager.seconds)),
+                           fill: TiltFuseColors.sky)
             } else {
-                Text("En yüksek seviye")
-                Text("SV \(manager.difficulty.level)")
+                targetCard("En yüksek seviye", value: "SV \(manager.difficulty.level)", fill: TiltFuseColors.sky)
             }
         }
-        .frame(height: 28)
-        .accessibilityElement(children: .combine)
     }
 
     private var factorGoal: some View {
-        VStack(spacing: 1) {
+        let fill = Color(red: 0.94, green: 0.91, blue: 1)
+        return Group {
             if let goal = manager.difficulty.nextGoal {
-                Text("Sonraki taban \(goal.factor.caption)")
-                Text("\(goal.score.formatted()) puan")
-                    .monospacedDigit()
+                targetCard("Sonraki çarpan", value: goal.factor.caption, fill: fill)
             } else {
-                Text("Maksimum taban")
-                Text(ScoreFactor(level: manager.difficulty.level, chain: 1).caption)
+                let base = ScoreFactor(level: manager.difficulty.level, chain: 1)
+                targetCard("Maksimum taban", value: base.caption, fill: fill)
             }
         }
-        .frame(height: 28)
+    }
+
+    private func targetCard(_ title: String, value: String, fill: Color) -> some View {
+        VStack(spacing: 0) {
+            Text(title).font(.system(size: 10, weight: .semibold, design: .rounded))
+            Text(value).font(.system(size: 14, weight: .heavy, design: .rounded)).monospacedDigit()
+        }
+        .padding(.horizontal, 8)
+        .hudCard(fill)
+        .frame(height: 37)
         .accessibilityElement(children: .combine)
     }
 

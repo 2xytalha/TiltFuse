@@ -50,3 +50,48 @@ enum TapSound {
         return data
     }
 }
+
+extension DifficultyProfile.Stage {
+    var effectRate: Double {
+        switch self {
+        case .opening: 1
+        case .medium: 0.94
+        case .hard: 0.88
+        }
+    }
+}
+
+/// Retiming PCM samples without time stretching lowers pitch and extends playback.
+/// Only the two rate fields of an in-memory copy change. Never write to the bundle.
+enum EffectPitch {
+    static func retimed(_ wave: Data, rate: Double) -> Data? {
+        guard rate > 0, rate < 1, wave.count >= 44,
+              wave.starts(with: "RIFF".utf8), wave[8..<12].elementsEqual("WAVE".utf8) else { return nil }
+        func word(_ index: Int) -> Int {
+            Int(wave[index]) + (Int(wave[index + 1]) << 8)
+        }
+        func longWord(_ index: Int) -> Int {
+            word(index) + (word(index + 2) << 16)
+        }
+        var offset = 12
+        while offset + 8 <= wave.count {
+            let length = longWord(offset + 4)
+            let start = offset + 8
+            guard start + length <= wave.count else { return nil }
+            if wave[offset..<(offset + 4)].elementsEqual("fmt ".utf8) {
+                guard length >= 16, [1, 3, 65534].contains(word(start)) else { return nil }
+                let frequency = Int((Double(longWord(start + 4)) * rate).rounded())
+                let bytesPerSecond = frequency * word(start + 12)
+                guard frequency > 0, bytesPerSecond > 0, bytesPerSecond <= Int(UInt32.max) else { return nil }
+                var result = wave
+                for i in 0..<4 {
+                    result[start + 4 + i] = UInt8(truncatingIfNeeded: frequency >> (8 * i))
+                    result[start + 8 + i] = UInt8(truncatingIfNeeded: bytesPerSecond >> (8 * i))
+                }
+                return result
+            }
+            offset = start + length + length % 2
+        }
+        return nil
+    }
+}

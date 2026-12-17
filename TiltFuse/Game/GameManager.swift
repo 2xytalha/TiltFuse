@@ -54,7 +54,6 @@ final class GameManager: ObservableObject {
     @discardableResult
     func resolve(sizes: [Int], cleared: Int, at time: Double) -> Int64 {
         guard !isGameOver else { return 0 }
-        // The award that crosses a threshold uses the level before that award.
         let points = scoring.resolve(sizes: sizes, cleared: cleared, at: time, difficulty: difficulty)
         publish()
         return points
@@ -75,8 +74,12 @@ final class GameManager: ObservableObject {
     }
 
     private func publish() {
-        let progress = DifficultyProfile.at(score: scoring.score, elapsed: Double(seconds))
-        if difficulty != progress { difficulty = progress }
+        let progress = DifficultyProfile.at(elapsed: Double(seconds))
+        if difficulty != progress {
+            scoring.resetChain()
+            if difficulty.stage != progress.stage { audio.setStage(progress.stage) }
+            difficulty = progress
+        }
         if score != scoring.score { score = scoring.score }
         if score > highScore {
             highScore = score

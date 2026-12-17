@@ -8,6 +8,11 @@ enum AudioChecks {
             let file = try! AVAudioFile(forReading: url)
             precondition(file.length > 0)
         }
+        let opening = DifficultyProfile.at(elapsed: 0).stage.effectRate
+        let medium = DifficultyProfile.at(elapsed: 200).stage.effectRate
+        let hard = DifficultyProfile.at(elapsed: 800).stage.effectRate
+        precondition(opening == 1 && medium < opening && hard < medium)
+        precondition(EffectPitch.retimed(Data(), rate: medium) == nil)
         let click = TapSound.waveform()
         precondition(click.count == 44 + 2 * (44_100 / 12))
         precondition(click.starts(with: "RIFF".utf8) && click.dropFirst(44).contains { $0 != 0 })
@@ -21,6 +26,8 @@ enum AudioChecks {
         func tag(_ i: Int) -> String { String(decoding: bytes[i..<i+4], as: UTF8.self) }
         precondition(bytes.count == 262_240 && tag(0) == "RIFF" && tag(8) == "WAVE")
         precondition(u32(4) == bytes.count - 8)
+        let original = Data(bytes)
+        precondition(EffectPitch.retimed(original, rate: opening) == nil)
         var offset = 12
         var formatFound = false
         var samplesFound = false
@@ -31,6 +38,15 @@ enum AudioChecks {
             if tag(offset) == "fmt " {
                 precondition(length >= 16)
                 precondition(u16(start)==1 && u16(start+2)==2 && u32(start+4)==44_100 && u16(start+14)==16)
+                for rate in [medium, hard] {
+                    guard let adjusted = EffectPitch.retimed(original, rate: rate) else {
+                        preconditionFailure("Missing PCM")
+                    }
+                    let frequency = Int(adjusted[start + 4]) + (Int(adjusted[start + 5]) << 8)
+                    precondition(frequency == Int((44_100 * rate).rounded()))
+                    precondition(adjusted.prefix(start + 4) == original.prefix(start + 4))
+                    precondition(adjusted.dropFirst(start + 12) == original.dropFirst(start + 12))
+                }
                 formatFound = true
             } else if tag(offset) == "data" {
                 precondition(length == 261_072)

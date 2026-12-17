@@ -1,11 +1,9 @@
 import Foundation
 
-/// Progress is derived from play time and score, not wall time. The larger
-/// milestone wins, so simultaneous score and time thresholds don't double-level.
+/// Only active survival time drives the pace, palette and multiplier floor.
 struct DifficultyProfile: Equatable, Sendable {
     private static let unlockSteps = [2, 5, 10, 20, 32, 42, 56, 70]
     static let maximumLevel = 81
-    private static let pointsPerLevel: Int64 = 2_500
     private static let secondsPerLevel = 20
 
     enum Stage: Equatable, Sendable {
@@ -22,14 +20,14 @@ struct DifficultyProfile: Equatable, Sendable {
 
     struct Goal: Sendable {
         let level: Int
-        let score: Int64
         let seconds: Int
+        func remaining(at elapsed: Int) -> Int { max(0, seconds - elapsed) }
         var factor: ScoreFactor { ScoreFactor(level: level, chain: 1) }
     }
 
     var nextGoal: Goal? {
         guard level < Self.maximumLevel else { return nil }
-        return Goal(level: level + 1, score: Int64(level) * Self.pointsPerLevel,
+        return Goal(level: level + 1,
                     seconds: level * Self.secondsPerLevel)
     }
 
@@ -38,11 +36,9 @@ struct DifficultyProfile: Equatable, Sendable {
     let colorCount: Int
     private let paceStep: Int
 
-    static func at(score: Int64, elapsed: Double) -> Self {
-        let scoreStep = Int(min(Int64(maximumLevel - 1), max(0, score) / pointsPerLevel))
+    static func at(elapsed: Double) -> Self {
         let seconds = elapsed.isFinite ? max(0, elapsed) : 0
-        let timeStep = Int(min(Double(maximumLevel - 1), seconds / Double(secondsPerLevel)))
-        let step = max(scoreStep, timeStep)
+        let step = Int(min(Double(maximumLevel - 1), seconds / Double(secondsPerLevel)))
         let count = 3 + Self.unlockSteps.prefix { $0 <= step }.count
         return Self(level: 1 + step, colorCount: count, paceStep: step)
     }
@@ -76,7 +72,7 @@ struct DifficultyProfile: Equatable, Sendable {
     }
 }
 
-/// One cue per transition even if a single board clear skips several levels.
+/// A scheduled reminder must never replace an actual level transition.
 struct StageSignals {
     static let reminderInterval = 25.0
     enum Event: Equatable {
@@ -94,10 +90,14 @@ struct StageSignals {
             nextReminder = profile.stage == .hard ? elapsed + Self.reminderInterval : .infinity
             return .announce(profile.stage)
         }
+        if previous?.level != profile.level {
+            if elapsed >= nextReminder { nextReminder = elapsed + Self.reminderInterval }
+            return .levelUp
+        }
         if elapsed >= nextReminder {
             nextReminder = elapsed + Self.reminderInterval
             return .reminder
         }
-        return previous?.level != profile.level ? .levelUp : nil
+        return nil
     }
 }

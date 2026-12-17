@@ -220,7 +220,7 @@ final class GameScene: SKScene {
     // A single touch owns the current drag. UIKit touch callbacks only enqueue
     // input. All live body changes take place in the scene's update callback.
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard !clock.isSuspended, manager?.isGameOver != true, activeTouch == nil, let touch = touches.first else { return }
+        guard !clock.isSuspended, !clock.preparing, manager?.isGameOver != true, activeTouch == nil, let touch = touches.first else { return }
         activeTouch = ObjectIdentifier(touch)
         let point = touch.location(in: self)
         inputs.append(.begin(point, neutralPoint(point), touch.timestamp))
@@ -260,7 +260,7 @@ final class GameScene: SKScene {
     func resumeRound() {
         guard manager?.isGameOver != true else { return }
         clock.resume()
-        physicsWorld.speed = clock.remainingHitstop > 0 ? 0 : 1
+        physicsWorld.speed = clock.preparing || clock.remainingHitstop > 0 ? 0 : 1
         isPaused = false
         view?.isPaused = false
     }
@@ -273,13 +273,12 @@ final class GameScene: SKScene {
         frameDelta = previousFrame.map { max(0, currentTime - $0) } ?? 0
         previousFrame = currentTime
         clock.advance(to: currentTime)
-        manager?.tick(at: clock.time, elapsed: clock.elapsed)
         burstRenderer.advance(by: frameDelta)
         if reduceMotion { cameraShake.reset() }
         let shake = cameraShake.advance(by: frameDelta)
         boardCamera.position = CGPoint(x: cameraCenter.x+CGFloat(shake.x),
                                        y: cameraCenter.y+CGFloat(shake.y))
-        physicsWorld.speed = clock.remainingHitstop > 0 ? 0 : 1
+        physicsWorld.speed = clock.preparing || clock.remainingHitstop > 0 ? 0 : 1
 
         if !pendingGroups.isEmpty {
             resolvePendingGroups()
@@ -297,8 +296,13 @@ final class GameScene: SKScene {
                 return
             }
         }
-        processInput()
+        // Finish the preceding physics frame before advancing the level.
+        let priorLevel = manager?.difficulty.level
+        manager?.tick(at: clock.time, elapsed: clock.elapsed)
+        if manager?.difficulty.level != priorLevel { prepareNextLevel() }
         updateStage()
+        guard !clock.preparing else { return }
+        processInput()
 
         if clock.remainingHitstop > 0 {
             motionSamples.removeAll(keepingCapacity: true)
@@ -330,6 +334,35 @@ final class GameScene: SKScene {
                 return MotionSample(position: block.position, velocity: body.velocity)
             }
         }
+    }
+
+    private func prepareNextLevel() {
+        clock.beginPreparation()
+        physicsWorld.speed = 0
+        inputs.removeAll()
+        activeTouch = nil
+        hold = nil
+        aimPlan = nil
+        preciseID = nil
+        motionSamples.removeAll()
+        pendingGroups.removeAll()
+        pendingDamage = false
+        _ = recorder.drain()
+        ceilingHazard = CeilingHazard()
+        rescue = EndlessRescue()
+        magneticContacts.removeAll()
+        fusingIDs.removeAll()
+        clusterFuse = ClusterFuse()
+        matchScanner = RestingMatchScanner()
+        cameraShake.reset()
+        boardCamera.position = cameraCenter
+        spawnBlockedUntil = 0
+        spawnCadence = SpawnCadence()
+        // The transition is not a match. Preserve the preview, score and lives.
+        fragments.removeAll()
+        for block in blocks.values { retire(block, delay: 0, level: 0) }
+        blocks.removeAll()
+        emitFragments()
     }
 
     private func updateStage() {
@@ -367,7 +400,9 @@ final class GameScene: SKScene {
             pulse.run(.sequence([.fadeAlpha(to: 0.85, duration: 0.09), .fadeOut(withDuration: 0.34),
                                  .removeFromParent()]))
         }
-        guard event != .levelUp else { return }
+        let regular = event == .levelUp
+        let factor = ScoreFactor(level: profile.level, chain: 1)
+        let newFactor = "Yeni çarpan  " + factor.caption
         boardCamera.childNode(withName: "stageBanner")?.removeFromParent()
         let brief = event == .reminder
         let banner = SKShapeNode(rectOf: CGSize(width: 286, height: 86), cornerRadius: 26)
@@ -376,10 +411,9 @@ final class GameScene: SKScene {
         banner.strokeColor = accent
         banner.lineWidth = 3
         banner.zPosition = 50
-        // Leave the center free for simultaneous board clears.
-        banner.position.y = profile.stage == .opening ? size.height * 0.08 : size.height * 0.23
+        banner.position.y = brief ? size.height * 0.23 : size.height * 0.08
         let heading = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        heading.text = title
+        heading.text = regular ? "SEVİYE \(profile.level)" : title
         heading.fontSize = 31
         heading.fontColor = accent
         heading.verticalAlignmentMode = .center
@@ -387,7 +421,7 @@ final class GameScene: SKScene {
         heading.zPosition = 1
         banner.addChild(heading)
         let detail = SKLabelNode(fontNamed: "AvenirNext-Bold")
-        detail.text = subtitle
+        detail.text = brief ? subtitle : (regular ? newFactor : subtitle + "  ·  " + newFactor)
         detail.fontSize = 15
         detail.fontColor = SKColor(red: 0.17, green: 0.19, blue: 0.42, alpha: 1)
         detail.verticalAlignmentMode = .center
@@ -401,8 +435,9 @@ final class GameScene: SKScene {
         if !reduceMotion {
             banner.run(.sequence([.scale(to: scale * 1.05, duration: 0.16), .scale(to: scale, duration: 0.11)]))
         }
-        banner.run(.sequence([.fadeIn(withDuration: 0.12), .wait(forDuration: brief ? 0.42 : 0.78),
-                              .fadeOut(withDuration: 0.28), .removeFromParent()]))
+        let duration = brief ? 1.6 : PlayClock.preparationDuration
+        banner.run(.sequence([.fadeIn(withDuration: 0.16), .wait(forDuration: duration - 0.52),
+                              .fadeOut(withDuration: 0.36), .removeFromParent()]))
     }
 
     private func updateTilt() {
@@ -618,7 +653,7 @@ final class GameScene: SKScene {
 
     override func didSimulatePhysics() {
         let events = recorder.drain()
-        guard !clock.isSuspended, manager?.isGameOver != true else { return }
+        guard !clock.isSuspended, !clock.preparing, manager?.isGameOver != true else { return }
         // Retire the visuals in this simulation pass, even during hitstop.
         // Changes to the guided body itself remain deferred to update().
         for id in incoming.keys {
