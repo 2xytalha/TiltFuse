@@ -1,5 +1,6 @@
 enum MatchFinder {
-    // Return maximal components in stable ID order. Pairs are useful for DDA.
+    // Return maximal components in stable ID order. The minimum is applied
+    // only after the entire BFS queue is exhausted; it is never a size cap.
     static func components(in board: BoardSnapshot, minimum: Int = 3) -> [[BlockID]] {
         precondition(minimum > 0)
         var graph: [BlockID: [BlockID]] = [:]

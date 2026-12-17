@@ -53,6 +53,7 @@ final class GameScene: SKScene {
     private var preciseUntil = 0.0
     private var pendingGroups: [[BlockID]] = []
     private var matchScanner = RestingMatchScanner()
+    private var clusterFuse = ClusterFuse()
     private var spawnCadence = SpawnCadence()
     private var spawnIndex = 0
     private var clock = PlayClock()
@@ -210,6 +211,7 @@ final class GameScene: SKScene {
                 activeTouch = nil
                 inputs.removeAll()
                 pendingGroups.removeAll()
+                clusterFuse = ClusterFuse()
                 return
             }
         }
@@ -387,7 +389,11 @@ final class GameScene: SKScene {
         // independent geometry scans. It also scans immediately on a contact
         // change, even if that change arrives between scheduled scans.
         if let groups = matchScanner.scan(poses: poses, physicalEdges: edges, at: clock.time) {
-            pendingGroups = groups
+            let decision = clusterFuse.inspect(components: groups, at: clock.time)
+            pendingGroups = decision.ready
+            for (id, block) in blocks {
+                block.setFusing(decision.fusing.contains(id))
+            }
         }
     }
 
@@ -503,10 +509,15 @@ final class GameScene: SKScene {
                 }
             }
         }
-        let positions = valid.flatMap { $0.map(\.position) }
-        let center = CGPoint(x: positions.map(\.x).reduce(0,+)/CGFloat(positions.count),
-                             y: positions.map(\.y).reduce(0,+)/CGFloat(positions.count))
-        showPoints(points, at: center)
+        if points > 0 {
+            let chain = Int64(manager?.multiplier ?? 1)
+            for group in valid {
+                let center = CGPoint(x: group.map { $0.position.x }.reduce(0,+)/CGFloat(group.count),
+                                     y: group.map { $0.position.y }.reduce(0,+)/CGFloat(group.count))
+                showPoints(RoundScoring.basePoints(for: group.count)*chain,
+                           clusterSize: group.count, at: center)
+            }
+        }
         clock.hitstop()
         physicsWorld.speed = 0
     }
@@ -518,7 +529,7 @@ final class GameScene: SKScene {
         body.applyImpulse(CGVector(dx: dx*body.mass/unitsPerVelocity, dy: dy*body.mass/unitsPerVelocity))
     }
 
-    private func showPoints(_ points: Int64, at center: CGPoint) {
+    private func showPoints(_ points: Int64, clusterSize: Int, at center: CGPoint) {
         let label = SKLabelNode(fontNamed: "AvenirNext-DemiBold")
         label.text = "+\(points)"
         label.fontColor = .white
@@ -527,6 +538,16 @@ final class GameScene: SKScene {
         label.zPosition = 30
         addChild(label)
         label.run(.sequence([.group([.moveBy(x: 0,y: 38,duration: 0.65),.fadeOut(withDuration: 0.65)]),.removeFromParent()]))
+        if clusterSize >= 4 {
+            let bonus = SKLabelNode(fontNamed: "AvenirNext-DemiBold")
+            bonus.text = clusterSize == 4 ? "+Combo!" : "×3!"
+            bonus.fontSize = 17
+            bonus.fontColor = SKColor(red: 1, green: 0.83, blue: 0.25, alpha: 1)
+            bonus.position = CGPoint(x: label.position.x, y: label.position.y-22)
+            bonus.zPosition = 30
+            addChild(bonus)
+            bonus.run(.sequence([.group([.moveBy(x: 0,y: 38,duration: 0.65),.fadeOut(withDuration: 0.65)]),.removeFromParent()]))
+        }
     }
 
     private func updateIncoming() {

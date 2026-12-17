@@ -37,6 +37,7 @@ final class GameManager: ObservableObject {
     @discardableResult
     func resolve(sizes: [Int], at time: Double) -> Int64 {
         guard !isGameOver else { return 0 }
+        // The scoring model applies each component bonus before the chain multiplier.
         let points = scoring.resolve(sizes: sizes, at: time)
         publish(at: time)
         return points

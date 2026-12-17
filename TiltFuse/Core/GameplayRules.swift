@@ -103,16 +103,30 @@ struct RoundScoring: Sendable {
     private(set) var bestCombo = 1
     private var lastPop: Double?
 
+    static func clusterBonus(for size: Int) -> Int {
+        switch size {
+        case 5...: return 3
+        case 4: return 2
+        case 3: return 1
+        default: return 0
+        }
+    }
+
+    static func basePoints(for size: Int) -> Int64 {
+        guard size >= 3 else { return 0 }
+        return Int64(size) * 100 * Int64(clusterBonus(for: size))
+    }
+
     @discardableResult
     mutating func resolve(sizes: [Int], at time: Double) -> Int64 {
-        let count = sizes.filter { $0 >= 3 }.reduce(0,+)
-        guard count > 0 else { return 0 }
+        let base = sizes.map { Self.basePoints(for: $0) }.reduce(0,+)
+        guard base > 0 else { return 0 }
         if let previous = lastPop, time >= previous, time - previous < Self.comboWindow {
             multiplier += 1
         } else { multiplier = 1 }
         lastPop = time
         bestCombo = max(bestCombo, multiplier)
-        let points = Int64(count) * 100 * Int64(multiplier)
+        let points = base * Int64(multiplier)
         score += points
         return points
     }

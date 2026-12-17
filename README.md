@@ -84,3 +84,9 @@ Gerçek dokunsal hissiyat ve düşüş süresi fiziksel iPhone testinde değerle
 - Beşinci hasarda fizik ve spawn durur. Final skor, cihazda saklanan en yüksek skor, yeniden oyna ve duraklatma katmanları. Alt test kontrolleri kaldırıldı; oyun sahnesi telefonun kullanılabilir portre alanına uyarlanır.
 - Üç parçalı smoothstep zorluk eğrisi: 0–50k sakin, 50–150k orta, 150–200k ileri. Hedef spawn 1.65 → 0.62 sn; başlangıç hızı 220 → 520, ivme 260 → 900, nominal azami hız 430 → 1050. En fazla iki eşzamanlı kontrollü iniş.
 - Sekiz renk açılışı, CoreMotion, fırlatma, kombo süresi ve özgün glass.wav korunur.
+
+### v0.8.1 — Full-cluster matches
+
+Connected same-color blocks remain eligible during a brief fusion window. A cluster detonates after 300 ms without membership changes, or after 750 ms at most, with all currently connected members. A broken cluster below three cancels its fuse. A subtle outline marks the active fuse.
+
+Cluster scoring is 100 points per block, multiplied by 1 for three, 2 for four, and 3 for five or more. Existing cascade combo multipliers apply on top. Four-block bursts display `+Combo!`; larger clusters display `×3!`. Separate clusters are scored independently, even if detonated on the same frame.

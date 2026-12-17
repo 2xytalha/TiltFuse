@@ -6,6 +6,7 @@ final class BlockNode: SKNode {
     let id: BlockID
     let blockColor: BlockColor
     let face: SKSpriteNode
+    private let fuseOutline = SKShapeNode()
 
     init(id: BlockID, color: BlockColor) {
         self.id = id
@@ -18,6 +19,15 @@ final class BlockNode: SKNode {
         let shine = SKSpriteNode(color: .white.withAlphaComponent(0.18), size: CGSize(width: Self.side*0.725, height: 2))
         shine.position.y = Self.side*0.375
         face.addChild(shine)
+        let inset = Self.side/2 - 3
+        fuseOutline.path = CGPath(rect: CGRect(x: -inset, y: -inset, width: inset*2, height: inset*2), transform: nil)
+        fuseOutline.strokeColor = .white.withAlphaComponent(0.9)
+        fuseOutline.lineWidth = 2
+        fuseOutline.glowWidth = 1
+        fuseOutline.fillColor = .clear
+        fuseOutline.isHidden = true
+        fuseOutline.zPosition = 1
+        face.addChild(fuseOutline)
     }
 
     required init?(coder: NSCoder) { return nil }
@@ -33,6 +43,10 @@ final class BlockNode: SKNode {
         case .green: SKColor(red: 0.12, green: 0.82, blue: 0.37, alpha: 1)
         case .orange: SKColor(red: 1.0, green: 0.51, blue: 0.12, alpha: 1)
         }
+    }
+
+    func setFusing(_ active: Bool) {
+        fuseOutline.isHidden = !active
     }
 
     func highlight(_ active: Bool) {

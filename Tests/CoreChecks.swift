@@ -30,6 +30,9 @@ enum CoreChecks {
         check("DDA pairs", [.mint, .mint, .coral, .coral], [(4, 3), (2, 1)], [[1, 2], [3, 4]], minimum: 2)
         check("five", Array(repeating: .violet, count: 5),
               [(5, 4), (2, 3), (2, 1), (3, 4)], [[1, 2, 3, 4, 5]])
+        check("unlimited twelve", Array(repeating: .mint, count: 12),
+              (1...11).map { (UInt64($0), UInt64($0 + 1)) }, [(1...12).map { UInt64($0) }])
+        ClusterFuseChecks.run()
         GameplayChecks.run()
         JuiceChecks.run()
         RestingMatchChecks.run()

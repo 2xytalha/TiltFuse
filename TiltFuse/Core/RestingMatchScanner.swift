@@ -56,7 +56,7 @@ struct RestingMatchScanner: Sendable {
             }
         }
 
-        // No dwell timer or sleeping-body requirement. Each scan uses only
+        // Detection has no dwell timer or sleeping-body requirement. Each scan uses only
         // fresh geometry and the currently reported physical contacts.
         return MatchFinder.components(in: BoardSnapshot(colors: colors, contacts: edges))
     }
