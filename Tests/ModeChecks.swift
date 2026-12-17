@@ -35,16 +35,23 @@ enum ModeChecks {
             let time = Double(114 + index)
             scoring.resolve(sizes: [3, 4], at: time)
             round.recordResolution(multiplier: scoring.multiplier, elapsed: time)
-            precondition(round.fever == index && round.bonusSeconds == 0)
+            precondition(round.fever == index && round.bonusSeconds == Double(index) * 0.5)
         }
         var expired = round
         clock.advance(to: 150)
-        expired.recordResolution(multiplier: 6, elapsed: clock.elapsed)
-        precondition(expired.remaining(at: clock.elapsed) == 0 && expired.bonusSeconds == 0)
+        expired.recordResolution(multiplier: 6, elapsed: expired.deadline)
+        precondition(expired.remaining(at: expired.deadline) == 0 && expired.bonusSeconds == 2)
+        precondition(expired.fever == 4)
+        var partial = BlitzRound()
+        partial.recordResolution(multiplier: 2, elapsed: 119.75)
+        precondition(partial.deadline == 120.5 && partial.remaining(at: 120.25) == 1)
+        partial.recordResolution(multiplier: 2, elapsed: 120.5)
+        precondition(partial.bonusSeconds == 0.5 && partial.remaining(at: 120.5) == 0)
         round.recordResolution(multiplier: 6, elapsed: 119.99)
-        precondition(round.fever == 0 && round.remaining(at: 120) == 2)
+        precondition(round.fever == 0 && round.bonusSeconds == 7.5 && round.deadline == 127.5)
+        precondition(round.remaining(at: 120.5) == 7)
         for _ in 0..<5 { round.recordResolution(multiplier: 2, elapsed: 121) }
-        precondition(round.deadline == 124 && round.remaining(at: 125) == 0)
+        precondition(round.deadline == 135 && round.remaining(at: 135) == 0)
         precondition(BlitzRound().deadline == 120)
     }
 

@@ -858,7 +858,8 @@ final class GameScene: SKScene {
         let retired = matched.union(extra)
         let previousBonus = manager.blitz.bonusSeconds
         manager.resolve(sizes: sizes, cleared: extra.count, at: clock.time, elapsed: clock.elapsed)
-        if manager.blitz.bonusSeconds > previousBonus { showFever() }
+        let earnedTime = manager.blitz.bonusSeconds - previousBonus
+        if earnedTime > 0, manager.blitz.fever == 0 { showFever(earnedTime: earnedTime) }
         let level = manager.playMatchFeedback(sizes: sizes)
         cameraShake.begin(level: level, reduceMotion: reduceMotion)
         if let hold, retired.contains(hold.id) {
@@ -902,11 +903,11 @@ final class GameScene: SKScene {
         physicsWorld.speed = 0
     }
 
-    private func showFever() {
+    private func showFever(earnedTime: Double) {
         boardCamera.childNode(withName: "fever")?.removeFromParent()
         let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         label.name = "fever"
-        label.text = "FEVER!  +\(BlitzRound.rewardSeconds) sn"
+        label.text = "FEVER!  +\(BlitzRound.bonusText(earnedTime)) sn"
         label.fontSize = 25
         label.fontColor = SKColor(red: 0.78, green: 0.10, blue: 0.36, alpha: 1)
         label.position = CGPoint(x: 0, y: size.height * 0.24)

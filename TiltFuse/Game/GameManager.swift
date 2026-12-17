@@ -16,7 +16,7 @@ final class GameManager: ObservableObject {
     @Published private(set) var mode = GameMode.endless
     @Published private(set) var blitz = BlitzRound()
     @Published private(set) var dangerSeconds: Int?
-    var timeLeft: Int { blitz.remaining(at: Double(seconds)) }
+    @Published private(set) var timeLeft = BlitzRound.duration
     var durationText: String { Self.timeText(mode == .blitz ? timeLeft : seconds) }
 
     static func record(for mode: GameMode) -> Int64 {
@@ -44,6 +44,7 @@ final class GameManager: ObservableObject {
         self.mode = mode
         highScore = Self.record(for: mode)
         blitz = BlitzRound()
+        timeLeft = BlitzRound.duration
         dangerSeconds = nil
         preview = BlockPreview(color: mode.profile(at: 0).palette.randomElement() ?? .mint)
         seconds = 0
@@ -57,8 +58,9 @@ final class GameManager: ObservableObject {
     }
 
     func expireBlitz(at elapsed: Double) -> Bool {
-        guard mode == .blitz, elapsed >= Double(blitz.deadline) else { return false }
-        seconds = blitz.deadline
+        guard mode == .blitz, elapsed >= blitz.deadline else { return false }
+        seconds = Int(blitz.deadline)
+        timeLeft = 0
         dangerSeconds = nil
         isGameOver = true
         return true
@@ -87,6 +89,7 @@ final class GameManager: ObservableObject {
         let points = scoring.resolve(sizes: sizes, cleared: cleared, at: time, difficulty: difficulty)
         if mode == .blitz, points > 0 {
             blitz.recordResolution(multiplier: scoring.multiplier, elapsed: elapsed)
+            updateTimeLeft(at: elapsed)
         }
         publish()
         return points
@@ -102,8 +105,15 @@ final class GameManager: ObservableObject {
 
     func tick(at time: Double, elapsed: Double) {
         if seconds != Int(elapsed) { seconds = Int(elapsed) }
+        updateTimeLeft(at: elapsed)
         scoring.expire(at: time)
         publish()
+    }
+
+    private func updateTimeLeft(at elapsed: Double) {
+        guard mode == .blitz else { return }
+        let remaining = blitz.remaining(at: elapsed)
+        if timeLeft != remaining { timeLeft = remaining }
     }
 
     private func publish() {

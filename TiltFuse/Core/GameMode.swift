@@ -1,3 +1,5 @@
+import Foundation
+
 enum GameMode: CaseIterable, Hashable, Sendable {
     case endless, blitz
 
@@ -27,22 +29,28 @@ enum GameMode: CaseIterable, Hashable, Sendable {
 struct BlitzRound: Sendable {
     static let duration = 120
     static let feverTarget = 5
-    static let rewardSeconds = 2
+    static let pointSeconds = 0.5
+    static let rewardSeconds = 5
     private(set) var fever = 0
-    private(set) var bonusSeconds = 0
-    var deadline: Int { Self.duration + bonusSeconds }
+    private(set) var bonusSeconds = 0.0
+    var deadline: Double { Double(Self.duration) + bonusSeconds }
+
+    static func bonusText(_ seconds: Double) -> String {
+        seconds.formatted(.number.precision(.fractionLength(0...1)))
+    }
 
     func remaining(at elapsed: Double) -> Int {
-        Int(max(0, Double(deadline) - elapsed).rounded(.up))
+        Int(max(0, deadline - elapsed).rounded(.up))
     }
 
     // A resolution can contain several clusters, but advances the chain only once.
     mutating func recordResolution(multiplier: Int, elapsed: Double) {
-        guard elapsed < Double(deadline), multiplier >= 2 else { return }
+        guard elapsed < deadline, multiplier >= 2 else { return }
         fever += 1
+        bonusSeconds += Self.pointSeconds
         if fever == Self.feverTarget {
             fever = 0
-            bonusSeconds += Self.rewardSeconds
+            bonusSeconds += Double(Self.rewardSeconds)
         }
     }
 }

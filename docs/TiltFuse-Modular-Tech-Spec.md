@@ -300,7 +300,7 @@ Tablodaki zamanlar mantıksal sınırları gösterir. Görüntü, eşik aşıld�
 
 **Taşma.** Her blok için döndürülmüş gövdenin en yüksek köşesini ölç. Çizgiyi geçmiş, tutulmayan ve kaynaşmayan blokta `isResting` veya en az 150 ms boyunca hız `< 0.12 B/s` ve açısal hız `< 0.15 rad/s` koşulu sağlanırsa 3 sn geri say. HUD en erken bitişi gösterir. Tutulan, çözülen ya da çizgi altına geri dönen blok kendi sayacını iptal eder. Başka bir riskli bloğun süresi korunur. Aynı anda son geçerli kurtarma girdisi ve süre sonu varsa o karede kaldırma ve tutma işlemleri taşma kararından önce gelir.
 
-**2-Minute Blitz.** Tur 120 aktif saniyeyle başlar. Önerilen Fever kuralı her `×2+` çözümünde tek puan, beş puanda `+2 sn` ve sayaç sıfırlamadır. Süre bittiğinde yeni temas ve giriş kabul edilmez. Önceden oluşmuş fakat bitmemiş kaynaşmalar ek süre veya puan vermez. Duraklatma süresi sayılmaz. Taşma bu modda da turu bitirir.
+**2-Minute Blitz.** Tur 120 aktif saniyeyle başlar. Fever kuralı her `×2+` çözümünde tek puan ve `+0,5 sn`, beş puanda ek `+5 sn` ve sayaç sıfırlamadır. Tam döngü `+7,5 sn` kazandırır. Süre bittiğinde yeni temas ve giriş kabul edilmez. Önceden oluşmuş fakat bitmemiş kaynaşmalar ek süre veya puan vermez. Duraklatma süresi sayılmaz. Taşma bu modda da turu bitirir.
 
 **Daily Seed.** Tur başında UTC Gregoryen tarihi sayısal `YYYYMMDD` olarak bir kez oku. Aynı gün ve `rulesVersion = 1` için aynı renk sırasını üret. Bu modda renk havuzu ve doğma aralığı puandan bağımsızdır. Öneri dört renk ve 1.25 sn aralıktır. Yardım ağırlığı devre dışıdır. İlk 100 başarılı doğma veya taşma turu sonlandırır. Son bloktan sonra mevcut eşleşmelerin tamamlanması için en çok 3 oyun saniyesi tanı. Skor kartında tarih, puan, en yüksek kombo ve kuralların sürümü görünür. Gelecek renkler veya çözüm görüntüsü bulunmaz.
 
@@ -562,7 +562,7 @@ P10’u uygula. HapticPatterns ve HapticController dosyalarını ortak FeedbackR
 ### P11 · Blitz, Daily ve tercihler
 
 ```text
-P11’i uygula. GameMode, DailySequence, ModePicker, SettingsStore, Localizable.xcstrings ve ModeChecks ekle. Endless davranışını koru. 120 sn Blitz, beşte +2 sn Fever ve UTC tabanlı Daily modunu bölüm 5’e göre kur. Aynı günlük renk dizisini sağla. Çevrimdışı, çözümü göstermeyen skor kartı hazırla. Ses, titreşim ve hareket tercihlerini sakla. Kullanılan API’lere göre PrivacyInfo.xcprivacy dosyasını güncelle. T11 ve T12’yi uygula.
+P11’i uygula. GameMode, DailySequence, ModePicker, SettingsStore, Localizable.xcstrings ve ModeChecks ekle. Endless davranışını koru. 120 sn Blitz, puan başına +0,5 sn ve beşte ek +5 sn Fever ve UTC tabanlı Daily modunu bölüm 5’e göre kur. Aynı günlük renk dizisini sağla. Çevrimdışı, çözümü göstermeyen skor kartı hazırla. Ses, titreşim ve hareket tercihlerini sakla. Kullanılan API’lere göre PrivacyInfo.xcprivacy dosyasını güncelle. T11 ve T12’yi uygula.
 ```
 
 ### P12 · Görsel sonlandırma ve cihaz performansı

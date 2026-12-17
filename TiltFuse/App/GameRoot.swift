@@ -248,7 +248,7 @@ struct GameRoot: View {
                         .accessibilityAddTraits(.isHeader)
 
                     if manager.mode == .blitz {
-                        Text("×2 ve üstü her kombo Fever’a 1 puan verir. 5 puanda +2 sn kazanırsın. Çizgiyi aşan blokları 3 saniyede kurtar.")
+                        Text("×2 ve üstü her kombo Fever’a 1 puan ve +0,5 sn kazandırır. 5 puanda ek +5 sn (toplam +7,5 sn). Çizgiyi aşan blokları 3 saniyede kurtar.")
                             .font(.footnote.weight(.medium)).multilineTextAlignment(.center)
                     }
 
@@ -308,7 +308,7 @@ struct GameRoot: View {
                     .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
             }
             if manager.mode == .blitz {
-                Text("En iyi kombo ×\(manager.bestCombo)  •  Fever +\(manager.blitz.bonusSeconds) sn")
+                Text("En iyi kombo ×\(manager.bestCombo)  •  Fever +\(BlitzRound.bonusText(manager.blitz.bonusSeconds)) sn")
                     .font(.subheadline.bold()).minimumScaleFactor(0.8).lineLimit(1)
             }
             Label("Süre  \(GameManager.timeText(manager.seconds))", systemImage: "stopwatch.fill")
@@ -398,7 +398,7 @@ private struct RoundFooter: View {
                 VStack(spacing: 4) {
                     if manager.mode == .blitz {
                         fever
-                        targetCard("Kazanılan süre", value: "+\(manager.blitz.bonusSeconds) sn", fill: TiltFuseColors.sky)
+                        targetCard("Kazanılan süre", value: "+\(BlitzRound.bonusText(manager.blitz.bonusSeconds)) sn", fill: TiltFuseColors.sky)
                     } else {
                         lives
                         levelGoal
