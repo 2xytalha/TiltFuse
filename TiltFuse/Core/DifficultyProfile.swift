@@ -3,7 +3,7 @@ import Foundation
 /// Progress is derived from play time and score, not wall time. The larger
 /// milestone wins, so simultaneous score and time thresholds don't double-level.
 struct DifficultyProfile: Equatable, Sendable {
-    static let maximumLevel = 12
+    static let maximumLevel = 81
     static let initial = Self(level: 1, colorCount: 3)
     let level: Int
     let colorCount: Int
@@ -14,9 +14,9 @@ struct DifficultyProfile: Equatable, Sendable {
         let timeStep = Int(min(Double(maximumLevel - 1), seconds / 30))
         let count: Int
         switch score {
-        case 45_000...: count = 8
-        case 30_000...: count = 7
-        case 20_000...: count = 6
+        case 80_000...: count = 8
+        case 50_000...: count = 7
+        case 25_000...: count = 6
         case 12_500...: count = 5
         case 5_000...: count = 4
         default: count = 3
@@ -25,13 +25,16 @@ struct DifficultyProfile: Equatable, Sendable {
     }
 
     private var step: Double { Double(level - 1) }
-    var spawnInterval: Double { max(1.0, SpawnCadence.interval - 0.065 * step) }
-    var startingSpeed: Double { SpawnCadence.startingSpeed + 12 * step }
-    var acceleration: Double { SpawnCadence.acceleration + 22 * step }
-    var maximumSpeed: Double { SpawnCadence.maximumSpeed + 24 * step }
+    var spawnInterval: Double {
+        max(0.22, SpawnCadence.interval / (1 + 0.04 * step + 0.0015 * step * step))
+    }
+    var startingSpeed: Double { min(1_400, SpawnCadence.startingSpeed + 15 * step) }
+    var acceleration: Double { min(3_300, SpawnCadence.acceleration + 38 * step) }
+    var maximumSpeed: Double { min(2_600, SpawnCadence.maximumSpeed + 32 * step) }
+    var maximumIncoming: Int { level >= 33 ? 3 : (level >= 13 ? 2 : 1) }
 
     var palette: [BlockColor] {
-        Array([BlockColor.mint, .coral, .violet, .honey, .blue, .rose, .lime, .orange].prefix(colorCount))
+        Array([BlockColor.mint, .coral, .violet, .honey, .blue, .rose, .green, .orange].prefix(colorCount))
     }
 
     static func starterColors<R: RandomNumberGenerator>(using random: inout R) -> [BlockColor] {

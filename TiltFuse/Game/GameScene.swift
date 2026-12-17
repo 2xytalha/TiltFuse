@@ -38,9 +38,8 @@ final class GameScene: SKScene {
                 y: point.y - boardCamera.position.y + cameraCenter.y)
     }
     private var blocks: [BlockID: BlockNode] = [:]
-    private var incomingID: BlockID?
-    private var incomingContact = false
-    private var incomingDifficulty = DifficultyProfile.initial
+    private var incoming: [BlockID: DifficultyProfile] = [:]
+    private var incomingContacts: Set<BlockID> = []
     private var nextID: UInt64 = 0
     private var activeTouch: ObjectIdentifier?
     private var inputs: [Input] = []
@@ -93,9 +92,8 @@ final class GameScene: SKScene {
         blocks[id] = node
         matchScanner.invalidate()
         if incoming, let body = node.physicsBody {
-            incomingID = id
-            incomingContact = false
-            incomingDifficulty = manager?.difficulty ?? .initial
+            self.incoming[id] = manager?.difficulty ?? .initial
+            incomingContacts.remove(id)
             body.affectedByGravity = false
             body.allowsRotation = false
             body.linearDamping = 0
@@ -199,7 +197,7 @@ final class GameScene: SKScene {
         // Sleeping bodies must respond even if no collision event wakes them.
         if abs(tiltPhysics.tilt - lastWakeTilt) >= 0.025 {
             lastWakeTilt = tiltPhysics.tilt
-            for block in blocks.values where block.id != hold?.id && block.id != incomingID {
+            for block in blocks.values where block.id != hold?.id && incoming[block.id] == nil {
                 if let body = block.physicsBody, body.isResting { body.isResting = false }
             }
         }
@@ -287,7 +285,8 @@ final class GameScene: SKScene {
         let events = recorder.drain()
         guard clock.remainingHitstop == 0 else { return }
         calibrateVelocity()
-        if let id = incomingID, let body = blocks[id]?.physicsBody {
+        for id in incoming.keys {
+            guard let body = blocks[id]?.physicsBody else { continue }
             let identifier = ObjectIdentifier(body)
             let wall = physicsBody.map { ObjectIdentifier($0) }
             // Side-wall contact must not cancel guided descent. Floor contact
@@ -298,7 +297,7 @@ final class GameScene: SKScene {
                 ($0.first == identifier && $0.second != wall) ||
                 ($0.second == identifier && $0.first != wall)
             }) {
-                incomingContact = true
+                incomingContacts.insert(id)
             }
         }
         guard pendingGroups.isEmpty else { return }
@@ -363,7 +362,7 @@ final class GameScene: SKScene {
         let level = JuiceTuning.popLevel(blockCount: valid.map(\.count).max() ?? 3,
                                        multiplier: manager?.multiplier ?? 1)
         manager?.haptics.pop(level: level)
-        manager?.audio.pop(level: level)
+        manager?.audio.pop()
         cameraShake.begin(level: level, reduceMotion: reduceMotion)
         for group in valid {
             for block in group {
@@ -373,7 +372,8 @@ final class GameScene: SKScene {
                     velocity: CGVector(dx: velocity.dx*unitsPerVelocity,dy: velocity.dy*unitsPerVelocity),
                     level: level, reduceMotion: reduceMotion)
                 blocks.removeValue(forKey: block.id)
-                if incomingID == block.id { incomingID = nil; incomingContact = false }
+                incoming.removeValue(forKey: block.id)
+                incomingContacts.remove(block.id)
                 block.physicsBody = nil
                 // The retired block is no longer part of collision or match
                 // state. Its remaining face collapses into the fragments.
@@ -435,7 +435,16 @@ final class GameScene: SKScene {
     }
 
     private func updateIncoming() {
-        guard let id = incomingID, let block = blocks[id], let body = block.physicsBody else { return }
+        // Snapshot the keys because landing retires an incoming entry.
+        for id in incoming.keys.sorted() { updateIncoming(id: id) }
+    }
+
+    private func updateIncoming(id: BlockID) {
+        guard let difficulty = incoming[id], let block = blocks[id], let body = block.physicsBody else {
+            incoming.removeValue(forKey: id)
+            incomingContacts.remove(id)
+            return
+        }
         var clearance = Double(block.position.y) - BlockLayout.side/2
         let center = PlayVector(x: Double(block.position.x), y: Double(block.position.y))
         let polygon = ContactGeometry.corners(center: center, angle: 0)
@@ -446,7 +455,7 @@ final class GameScene: SKScene {
             let otherPolygon = ContactGeometry.corners(center: center-delta, angle: Double(other.zRotation))
             clearance = min(clearance, ContactGeometry.distance(polygon, otherPolygon))
         }
-        if incomingContact || clearance <= 2 {
+        if incomingContacts.contains(id) || clearance <= 2 {
             finishIncoming(block)
             return
         }
@@ -455,7 +464,7 @@ final class GameScene: SKScene {
         // while retaining the gentle landing and normal physics after contact.
         let distanceFallen = Double(size.height) - BlockLayout.dragMargin - center.y
         let speed = calibrated ? CGFloat(SpawnCadence.approachSpeed(
-            distanceFallen: distanceFallen, clearance: clearance, difficulty: incomingDifficulty))/unitsPerVelocity : 2
+            distanceFallen: distanceFallen, clearance: clearance, difficulty: difficulty))/unitsPerVelocity : 2
         body.isResting = false
         let lateral = calibrated ? tiltPhysics.incomingHorizontalSpeed(
             verticalSpeed: Double(speed * unitsPerVelocity),
@@ -466,9 +475,9 @@ final class GameScene: SKScene {
     }
 
     private func finishIncoming(_ block: BlockNode) {
-        guard incomingID == block.id, let body = block.physicsBody else { return }
-        incomingID = nil
-        incomingContact = false
+        guard incoming.removeValue(forKey: block.id) != nil else { return }
+        incomingContacts.remove(block.id)
+        guard let body = block.physicsBody else { return }
         body.affectedByGravity = true
         body.allowsRotation = true
         body.linearDamping = 0.35
@@ -480,10 +489,10 @@ final class GameScene: SKScene {
     }
 
     private func spawnIfDue() {
-        // Delay while a block is still descending, then resume at once.
-        // A busy lane still consumes its slot. Never refill in bursts.
+        // Higher levels allow independent overlapping descents, not batches.
+        // Busy lanes consume their slot; missed slots never accumulate.
         let difficulty = manager?.difficulty ?? .initial
-        guard spawnCadence.takeSlot(at: clock.time, incoming: incomingID != nil, difficulty: difficulty),
+        guard spawnCadence.takeSlot(at: clock.time, incomingCount: incoming.count, difficulty: difficulty),
               blocks.count < SpawnCadence.maximumBlocks else { return }
         let palette = difficulty.palette
         let positions = BlockLayout.spawnLanes(width: Double(size.width)).map { CGFloat($0) }

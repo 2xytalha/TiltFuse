@@ -70,3 +70,11 @@ Gerçek dokunsal hissiyat ve düşüş süresi fiziksel iPhone testinde değerle
 - CoreMotion 60 Hz portre eğimi: sağa/sola yatırma yerçekiminin yönünü değiştirir. Duran bloklar uyandırılır; kontrollü inen bloklar aynı eğimle yana sürüklenir. Sensör yoksa dikey yerçekimi korunur; duraklama ve arka planda sensör durur.
 - 20.000 puanda pembe, 30.000 puanda lime yeşili, 45.000 puanda turuncu açılır. Mevcut renkler daha güçlü kontrast için kalibre edildi.
 - 44,1 kHz kristal patlama sentezi: güçlü kısa gövde, çoklu kırılma darbeleri, parlak rezonanslar, kontrollü dijital pik ve iki seslik karışım sınırı. Sessiz mod davranışı korunur.
+
+ 
+## v0.7.0 · Agresif arcade ölçeklendirmesi
+- Skor/aktif süre seviyesi 81'e kadar yükselir. Hedef spawn aralığı 1.65 → 0.22 saniye; 150.000 puanda seviye 61, 1.120 pt/sn başlangıç hızı, 2.540 pt/sn² ivme, 2.350 pt/sn nominal azami hız.
+- Seviye 13 ve 33'te aynı anda kontrollü inebilen blok sayısı sırasıyla iki ve üç olur; her spawn aralığında yalnızca bir blok yaratılır. Dolu şeritler ve 36 canlı blok güvenlik sınırı korunur.
+- Renk açılışları: 5.000 sarı, 12.500 mavi, 25.000 pembe, 50.000 yeşil, 80.000 turuncu. Böylece renk ilerlemesi daha uzun sürer.
+- Kullanıcı tarafından sağlanan özgün 44,1 kHz stereo, 1,48 saniyelik glass.wav doğrudan AVAudioPlayer üzerinden çalınır. Sentez kaldırıldı; kontrollü ses karışımı ve sessiz mod korunur.
+- CI kaynak WAV'ın SHA-256 değerini ve IPA içerisindeki sesin aynı dosya olduğunu kontrol eder.

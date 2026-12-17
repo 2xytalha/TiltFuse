@@ -29,8 +29,8 @@ enum BlockLayout {
 }
 
 /// Each elapsed slot can introduce exactly one block. Missed slots are not
-/// stored, and matches never restart the spawn timer. An in-flight block
-/// may defer the next slot, but never accumulate extra spawns.
+/// stored, and matches never restart the spawn timer. High levels permit
+/// overlapping descents, but each elapsed slot introduces only one block.
 struct SpawnCadence: Sendable {
     static let interval = 1.65
     static let maximumBlocks = 36
@@ -39,11 +39,11 @@ struct SpawnCadence: Sendable {
     static let maximumSpeed = 430.0
     private var lastSlot = 0.0
 
-    mutating func takeSlot(at time: Double, incoming: Bool = false,
+    mutating func takeSlot(at time: Double, incomingCount: Int = 0,
                            difficulty: DifficultyProfile = .initial) -> Bool {
         // Recalculate against the current interval so a level change can
         // speed up the very next slot without accumulating missed spawns.
-        guard !incoming, time >= lastSlot + difficulty.spawnInterval else { return false }
+        guard incomingCount < difficulty.maximumIncoming, time >= lastSlot + difficulty.spawnInterval else { return false }
         lastSlot = time
         return true
     }

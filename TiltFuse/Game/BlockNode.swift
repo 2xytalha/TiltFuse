@@ -30,7 +30,7 @@ final class BlockNode: SKNode {
         case .honey: SKColor(red: 1.0, green: 0.83, blue: 0.18, alpha: 1)
         case .blue: SKColor(red: 0.21, green: 0.46, blue: 1.0, alpha: 1)
         case .rose: SKColor(red: 1.0, green: 0.24, blue: 0.67, alpha: 1)
-        case .lime: SKColor(red: 0.59, green: 0.89, blue: 0.17, alpha: 1)
+        case .green: SKColor(red: 0.12, green: 0.82, blue: 0.37, alpha: 1)
         case .orange: SKColor(red: 1.0, green: 0.51, blue: 0.12, alpha: 1)
         }
     }

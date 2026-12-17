@@ -2,29 +2,31 @@ import Foundation
 
 enum AudioChecks {
     static func run() {
-        var lastCount = 0
-        for level in 0...2 {
-            let pcm = GlassShatterSynth.samples(level: level)
-            precondition(pcm.count > lastCount)
-            lastCount = pcm.count
-            precondition(pcm.first == 0)
-            let largest = pcm.map { abs(Int($0)) }.max() ?? 0
-            precondition(largest >= 29_485 && largest <= 29_491)
-            precondition(pcm.suffix(100).allSatisfy { abs(Int($0)) < 100 })
-            precondition(pcm == GlassShatterSynth.samples(level: level))
-            let bytes = Array(GlassShatterSynth.wav(level: level))
-            func read32(_ offset: Int) -> Int {
-                Int(bytes[offset]) | Int(bytes[offset+1]) << 8 |
-                Int(bytes[offset+2]) << 16 | Int(bytes[offset+3]) << 24
+        // Check the provided RIFF file, including optional metadata chunks.
+        let bytes = Array(try! Data(contentsOf: URL(fileURLWithPath: "TiltFuse/Resources/glass.wav")))
+        func u16(_ i: Int) -> Int { Int(bytes[i]) | Int(bytes[i+1]) << 8 }
+        func u32(_ i: Int) -> Int { u16(i) | u16(i+2) << 16 }
+        func tag(_ i: Int) -> String { String(decoding: bytes[i..<i+4], as: UTF8.self) }
+        precondition(bytes.count == 262_240 && tag(0) == "RIFF" && tag(8) == "WAVE")
+        precondition(u32(4) == bytes.count - 8)
+        var offset = 12
+        var formatFound = false
+        var samplesFound = false
+        while offset + 8 <= bytes.count {
+            let length = u32(offset+4)
+            let start = offset+8
+            precondition(start+length <= bytes.count)
+            if tag(offset) == "fmt " {
+                precondition(length >= 16)
+                precondition(u16(start)==1 && u16(start+2)==2 && u32(start+4)==44_100 && u16(start+14)==16)
+                formatFound = true
+            } else if tag(offset) == "data" {
+                precondition(length == 261_072)
+                samplesFound = true
             }
-            precondition(bytes.count == 44 + pcm.count * 2)
-            precondition(String(decoding: bytes[0..<4], as: UTF8.self) == "RIFF")
-            precondition(String(decoding: bytes[8..<12], as: UTF8.self) == "WAVE")
-            precondition(String(decoding: bytes[36..<40], as: UTF8.self) == "data")
-            precondition(read32(4) == bytes.count - 8)
-            precondition(read32(24) == GlassShatterSynth.sampleRate)
-            precondition(read32(40) == pcm.count * 2)
+            offset = start + length + length % 2
         }
-        print("PASS three deterministic non-clipping shatter cues, faded tails and valid PCM WAV headers")
+        precondition(formatFound && samplesFound)
+        print("PASS original 1.48-second stereo PCM glass.wav")
     }
 }

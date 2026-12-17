@@ -14,6 +14,8 @@ done
 app="$work/dd/Build/Products/Release-iphoneos/TiltFuse.app"
 test -x "$app/TiltFuse"
 test -s "$app/PrivacyInfo.xcprivacy"
+test -s "$app/glass.wav"
+cmp TiltFuse/Resources/glass.wav "$app/glass.wav"
 plutil -lint "$app/Info.plist"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CADisableMinimumFrameDurationOnPhone' "$app/Info.plist")" == true ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$app/Info.plist")" == iPhoneOS ]]

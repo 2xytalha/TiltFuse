@@ -39,7 +39,7 @@ enum GameplayChecks {
 
         var cadence = SpawnCadence()
         precondition(!cadence.takeSlot(at: 0))
-        precondition(!cadence.takeSlot(at: SpawnCadence.interval, incoming: true))
+        precondition(!cadence.takeSlot(at: SpawnCadence.interval, incomingCount: 1))
         precondition(cadence.takeSlot(at: 1.8))
         precondition(!cadence.takeSlot(at: 1.8))
         precondition(cadence.takeSlot(at: 20))
