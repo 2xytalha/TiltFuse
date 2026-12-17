@@ -36,11 +36,11 @@ enum GameplayChecks {
         precondition(scoring.resolve(sizes: [4], at: 0.4)==1600)
         precondition(scoring.resolve(sizes: [5], at: 0.7)==4500)
         precondition(scoring.score==6700 && scoring.bestCombo==3)
-        scoring.expire(at: 4.8)
+        scoring.expire(at: 2.49)
         precondition(scoring.multiplier==3)
-        precondition(scoring.resolve(sizes: [3],at: 4.8)==1200)
-        scoring.expire(at: 9.01)
-        precondition(scoring.multiplier==1 && scoring.resolve(sizes: [3],at: 9.01)==300)
+        precondition(scoring.resolve(sizes: [3],at: 2.49)==1200)
+        scoring.expire(at: 4.30)
+        precondition(scoring.multiplier==1 && scoring.resolve(sizes: [3],at: 4.30)==300)
         precondition(scoring.resolve(sizes: [1,2],at: 9.1)==0)
         print("PASS score batches, cascade multiplier and expiry")
 
@@ -92,6 +92,7 @@ enum GameplayChecks {
         clock.resume()
         clock.advance(to: 50)
         precondition(abs(clock.time-0.015)<0.00001)
+        precondition(abs(clock.elapsed - 0.05) < 0.00001)
         print("PASS 35 ms hitstop, resume and pause clock")
     }
 }

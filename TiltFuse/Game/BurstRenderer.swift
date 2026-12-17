@@ -45,8 +45,8 @@ final class BurstRenderer {
         let speed = hypot(velocity.dx, velocity.dy)
         emitter.emissionAngle = speed > 45 ? atan2(velocity.dy, velocity.dx) : 0
         emitter.emissionAngleRange = speed > 45 ? .pi * 1.65 : .pi * 2
-        emitter.particleSpeed = reduceMotion ? 75 : 155 + CGFloat(level) * 22 + min(65, speed * 0.10)
-        emitter.particleSpeedRange = reduceMotion ? 40 : 108
+        emitter.particleSpeed = reduceMotion ? 38 : 86 + CGFloat(level) * 9 + min(24, speed * 0.05)
+        emitter.particleSpeedRange = reduceMotion ? 20 : 52
         emitter.resetSimulation()
         parent.addChild(emitter)
         active.append(Active(emitter: emitter, end: time + JuiceTuning.shardCleanupTime))

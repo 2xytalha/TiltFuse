@@ -7,8 +7,8 @@ enum JuiceTuning {
 
     static let audioVoiceCapacity = 24
     static let particlePoolCapacity = 48
-    static let particlesPerBlock = 14
-    static let reducedParticlesPerBlock = 5
+    static let particlesPerBlock = 8
+    static let reducedParticlesPerBlock = 3
     static let shardBirthRate = 1_200.0
     static let shardLifetime = 0.31
     static let shardLifetimeRange = 0.04

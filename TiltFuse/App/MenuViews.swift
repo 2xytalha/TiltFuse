@@ -1,9 +1,54 @@
 import SwiftUI
 
 enum TiltFuseColors {
-    static let ink = Color(red: 0.045, green: 0.055, blue: 0.10)
-    static let panel = Color(red: 0.10, green: 0.13, blue: 0.22)
-    static let mint = Color(red: 0.15, green: 0.88, blue: 0.84)
+    static let ink = Color(red: 0.17, green: 0.19, blue: 0.42)
+    static let panel = Color.white
+    static let mint = Color(red: 0, green: 0.48, blue: 0.44)
+    static let lime = Color(red: 0.57, green: 1, blue: 0.71)
+    static let sky = Color(red: 0.87, green: 0.96, blue: 1)
+    static let rim = Color(red: 0.36, green: 0.54, blue: 0.98)
+    static let canvas = LinearGradient(colors: [.init(red: 0.70, green: 0.95, blue: 1),
+                                                sky, .init(red: 1, green: 0.88, blue: 0.95)],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing)
+}
+
+extension View {
+    func arcadeCard(_ radius: CGFloat = 25) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius)
+        return background(Color.white, in: shape)
+            .overlay(shape.strokeBorder(TiltFuseColors.rim, lineWidth: 3))
+            .shadow(color: TiltFuseColors.rim.opacity(0.35), radius: 0, y: 5)
+    }
+}
+
+private struct FloatingTiles: View {
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var drifting = false
+    private let colors: [Color] = [.pink, .orange, .cyan, .purple, .green, .yellow]
+
+    var body: some View {
+        GeometryReader { geo in
+            ForEach(0..<12, id: \.self) { i in
+                let side = CGFloat(31 + i % 4 * 9)
+                let x = geo.size.width * CGFloat((i * 37 + 7) % 100) / 100
+                let y = geo.size.height * (CGFloat(i) + 0.5) / 12
+                let duration = 2.4 + Double(i % 5) * 0.45
+                let moving = drifting && !reduced
+                RoundedRectangle(cornerRadius: 11)
+                    .fill(colors[i % colors.count].opacity(0.65))
+                    .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(.white, lineWidth: 3))
+                    .frame(width: side, height: side)
+                    .rotationEffect(.degrees(Double(i * 29) + (moving ? 25 : 0)))
+                    .position(x: x, y: y)
+                    .offset(y: moving ? (i.isMultiple(of: 2) ? 24 : -24) : 0)
+                    .animation(reduced ? nil : .easeInOut(duration: duration)
+                        .repeatForever(autoreverses: true), value: drifting)
+            }
+        }
+        .onAppear { drifting = true }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
 }
 
 struct MainMenu: View {
@@ -12,119 +57,79 @@ struct MainMenu: View {
     let openSettings: () -> Void
 
     var body: some View {
-        GeometryReader { geometry in
+        GeometryReader { geo in
             ScrollView {
-                VStack(spacing: 0) {
-                    HStack {
-                        Spacer()
-                        Button(action: openSettings) {
-                            Image(systemName: "gearshape")
-                                .font(.system(size: 20, weight: .semibold))
-                                .frame(width: 48, height: 48)
-                                .background(TiltFuseColors.panel, in: RoundedRectangle(cornerRadius: 15))
-                        }
-                        .buttonStyle(ArcadePressStyle(cornerRadius: 15))
-                        .accessibilityLabel("Ayarlar")
+                VStack(spacing: 20) {
+                    HStack(spacing: 0) {
+                        Text("Tilt").foregroundStyle(TiltFuseColors.rim)
+                        Text("Fuse").foregroundStyle(.pink)
                     }
-                    Spacer(minLength: 28)
-                    VStack(spacing: 24) {
-                        VStack(spacing: 18) {
-                            Image(systemName: "square.stack.3d.up.fill")
-                                .font(.system(size: 48, weight: .medium))
-                                .foregroundStyle(TiltFuseColors.mint.gradient)
-                                .frame(width: 106, height: 106)
-                                .background(TiltFuseColors.panel, in: RoundedRectangle(cornerRadius: 32))
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: 32)
-                                        .strokeBorder(TiltFuseColors.mint.opacity(0.27), lineWidth: 1)
-                                }
-                                .accessibilityHidden(true)
-                            Text("TiltFuse")
-                                .font(.largeTitle.weight(.heavy))
-                                .accessibilityAddTraits(.isHeader)
-                        }
-                        VStack(spacing: 7) {
-                            Label("En Yüksek Skor", systemImage: "trophy.fill")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(TiltFuseColors.mint)
-                            Text(highScore.formatted())
-                                .font(.system(.title, design: .rounded, weight: .bold))
-                                .monospacedDigit()
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.65)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 18)
-                        .background(TiltFuseColors.panel.opacity(0.86), in: RoundedRectangle(cornerRadius: 19))
-                        .accessibilityElement(children: .combine)
-
-                        MenuAction("Başla", symbol: "play.fill", action: start)
+                    .font(.system(size: 61, weight: .black, design: .rounded))
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .accessibilityElement(children: .combine)
+                    VStack(spacing: 4) {
+                        Label("En Yüksek Skor", systemImage: "trophy.fill").font(.headline)
+                        Text(highScore.formatted()).font(.system(.largeTitle, design: .rounded, weight: .heavy))
                     }
-                    .frame(maxWidth: 340)
-                    .frame(maxWidth: .infinity)
-                    Spacer(minLength: 36)
+                    MenuAction("Başla", symbol: "play.fill", action: start)
+                    MenuAction("Ayarlar", symbol: "gearshape.fill", primary: false, action: openSettings)
                 }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 16)
-                .frame(minHeight: geometry.size.height)
+                .padding(24).frame(maxWidth: 340).arcadeCard().padding(24)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .background {
-            RadialGradient(colors: [TiltFuseColors.panel, TiltFuseColors.ink],
-                           center: .init(x: 0.5, y: 0.38), startRadius: 25, endRadius: 450)
-                .ignoresSafeArea()
+        .background(FloatingTiles().ignoresSafeArea())
+    }
+}
+
+struct AudioLevels: View {
+    @Binding var music: Double
+    @Binding var effects: Double
+
+    var body: some View {
+        VStack(spacing: 8) {
+            VolumeTrack(title: "Müzik", symbol: "music.note", tint: .indigo, value: $music)
+            VolumeTrack(title: "Ses Efektleri", symbol: "speaker.wave.2.fill", tint: .pink, value: $effects)
         }
     }
 }
 
-struct AudioPreferenceToggles: View {
-    @Binding var musicEnabled: Bool
-    @Binding var soundEffectsEnabled: Bool
+private struct VolumeTrack: View {
+    let title: String
+    let symbol: String
+    let tint: Color
+    @Binding var value: Double
 
     var body: some View {
         VStack(spacing: 0) {
-            Toggle(isOn: $musicEnabled) {
-                Label("Müzik", systemImage: "music.note")
-            }
-            .padding(.vertical, 8)
-            Divider()
-            Toggle(isOn: $soundEffectsEnabled) {
-                Label("Ses Efektleri", systemImage: "speaker.wave.2")
-            }
-            .padding(.vertical, 8)
-        }
-        .tint(TiltFuseColors.mint)
-    }
-}
-
-struct AudioSettingsSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    @Binding var musicEnabled: Bool
-    @Binding var soundEffectsEnabled: Bool
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                AudioPreferenceToggles(musicEnabled: $musicEnabled, soundEffectsEnabled: $soundEffectsEnabled)
-                    .padding(16)
-                    .background(TiltFuseColors.panel, in: RoundedRectangle(cornerRadius: 20))
-                    .frame(maxWidth: 460)
-                    .padding(20)
-                    .frame(maxWidth: .infinity)
-            }
-            .background(TiltFuseColors.ink.ignoresSafeArea())
-            .navigationTitle("Ayarlar")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Bitti") { dismiss() }
-                        .buttonStyle(ArcadePressStyle(cornerRadius: 10))
-                        .tint(TiltFuseColors.mint)
+            HStack {
+                Label(title, systemImage: symbol)
+                Spacer()
+                Text(value, format: .percent.precision(.fractionLength(0))).monospacedDigit()
+            }.font(.subheadline.bold())
+            GeometryReader { geo in
+                let width = max(1, geo.size.width - 26)
+                let x = width * CGFloat(value)
+                ZStack(alignment: .leading) {
+                    Capsule().fill(TiltFuseColors.sky).frame(height: 12)
+                    Capsule().fill(tint).frame(width: x + 13, height: 12)
+                    Circle().fill(.white).overlay(Circle().strokeBorder(tint, lineWidth: 4))
+                        .frame(width: 26, height: 26).offset(x: x)
                 }
-            }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                    value = Double(min(1, max(0, (drag.location.x - 13) / width)))
+                })
+            }.frame(height: 44)
         }
-        .preferredColorScheme(.dark)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(Text(value, format: .percent.precision(.fractionLength(0))))
+        .accessibilityAdjustableAction { direction in
+            value = max(0, min(1, value + (direction == .increment ? 0.01 : -0.01)))
+        }
     }
 }
 
@@ -145,11 +150,12 @@ struct MenuAction: View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .font(.headline)
-                .foregroundStyle(primary ? TiltFuseColors.ink : Color.white)
+                .foregroundStyle(TiltFuseColors.ink)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(primary ? TiltFuseColors.mint : TiltFuseColors.ink.opacity(0.72),
+                .background(primary ? TiltFuseColors.lime : TiltFuseColors.sky,
                             in: RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(primary ? TiltFuseColors.mint : TiltFuseColors.rim, lineWidth: 2.5))
         }
         .buttonStyle(ArcadePressStyle(cornerRadius: 14))
     }

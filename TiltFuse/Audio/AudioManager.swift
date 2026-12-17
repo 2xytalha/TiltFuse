@@ -2,6 +2,8 @@ import AVFoundation
 
 @MainActor
 final class AudioManager {
+    var musicVolume: Float = 0.32 { didSet { music?.volume = musicVolume } }
+    var effectsVolume: Float = 1
     private var music: AVAudioPlayer?
     private var voices: [AVAudioPlayer] = []
     private var comboVoices: [AVAudioPlayer] = []
@@ -40,7 +42,7 @@ final class AudioManager {
             guard let url = Bundle.main.url(forResource: "bgm-32s", withExtension: "wav"),
                   let player = try? AVAudioPlayer(contentsOf: url) else { return }
             player.numberOfLoops = -1
-            player.volume = 0.32
+            player.volume = musicVolume
             _ = player.prepareToPlay()
             music = player
         }
@@ -73,7 +75,7 @@ final class AudioManager {
     private func playAccent(_ pool: [AVAudioPlayer], volume: Float) {
         guard let player = pool.first(where: { !$0.isPlaying }) else { return }
         player.currentTime = 0
-        player.volume = volume
+        player.volume = volume * effectsVolume
         _ = player.play()
     }
 
@@ -116,7 +118,7 @@ final class AudioManager {
         let voice = voices[index]
         cursor = (index + 1) % voices.count
         let glassGain = reward.rows > 0 || reward.combo ? 0.48 : 0.88
-        voice.volume = Float(glassGain / Double(playingCount + 1).squareRoot())
+        voice.volume = Float(glassGain / Double(playingCount + 1).squareRoot()) * effectsVolume
         voice.currentTime = 0
         _ = voice.play()
     }

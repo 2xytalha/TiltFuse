@@ -97,7 +97,7 @@ enum ContactGeometry {
 }
 
 struct RoundScoring: Sendable {
-    static let comboWindow = 4.2
+    static let comboWindow = 1.8
     private(set) var score: Int64 = 0
     private(set) var multiplier = 1
     private(set) var bestCombo = 1
@@ -137,6 +137,7 @@ struct RoundScoring: Sendable {
 
 // The scene continues updating while only the physics world is stopped.
 struct PlayClock: Sendable {
+    private(set) var elapsed: Double = 0
     private(set) var time: Double = 0
     private(set) var remainingHitstop: Double = 0
     private(set) var isSuspended = false
@@ -147,6 +148,7 @@ struct PlayClock: Sendable {
         guard let last = previous else { previous = timestamp; return }
         previous = timestamp
         let delta = max(0, timestamp - last)
+        elapsed += delta
         let frozen = min(remainingHitstop, delta)
         remainingHitstop = max(0, remainingHitstop - frozen)
         time += delta - frozen

@@ -2,6 +2,13 @@ import SwiftUI
 
 @MainActor
 final class GameManager: ObservableObject {
+    @Published private(set) var seconds = 0
+    var durationText: String { String(format: "%02d:%02d", seconds / 60, seconds % 60) }
+
+    func updateElapsed(_ elapsed: Double) {
+        if seconds != Int(elapsed) { seconds = Int(elapsed) }
+    }
+
     @Published private(set) var score: Int64 = 0
     @Published private(set) var multiplier = 1
     @Published private(set) var bestCombo = 1
@@ -17,6 +24,7 @@ final class GameManager: ObservableObject {
     let tilt = TiltController()
 
     func reset() {
+        seconds = 0
         haptics.stopPlayers()
         audio.stopEffects()
         scoring = RoundScoring()

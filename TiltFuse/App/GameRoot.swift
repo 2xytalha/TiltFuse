@@ -11,8 +11,10 @@ struct GameRoot: View {
     @State private var showingSettings = false
     @State private var manuallyPaused = false
     @State private var flashOpacity = 0.0
-    @AppStorage("tiltfuse.musicEnabled") private var musicEnabled = true
-    @AppStorage("tiltfuse.soundEffectsEnabled") private var soundEffectsEnabled = true
+    @AppStorage("tiltfuse.musicVolume") private var musicVolume: Double =
+        (UserDefaults.standard.object(forKey: "tiltfuse.musicEnabled") as? Bool) == false ? 0 : 0.32
+    @AppStorage("tiltfuse.effectsVolume") private var effectsVolume: Double =
+        (UserDefaults.standard.object(forKey: "tiltfuse.soundEffectsEnabled") as? Bool) == false ? 0 : 1
     @AppStorage("tiltfuse.tiltEnabled") private var tiltEnabled = true
     @AppStorage("tiltfuse.tiltSensitivity") private var tiltSensitivity = 1
     @State private var recenterQueued = false
@@ -27,25 +29,38 @@ struct GameRoot: View {
 
     private var playback: AudioPlayback {
         AudioPlayback(active: phase == .active, inGame: showingGame, paused: manuallyPaused,
-                      gameOver: manager.isGameOver, musicEnabled: musicEnabled,
-                      effectsEnabled: soundEffectsEnabled)
+                      gameOver: manager.isGameOver, musicEnabled: musicVolume > 0,
+                      effectsEnabled: effectsVolume > 0)
     }
 
     var body: some View {
         Group {
             if showingGame {
                 gameplay
+            } else if showingSettings {
+                ScrollView {
+                    VStack(spacing: 22) {
+                        Label("Ayarlar", systemImage: "gearshape.fill").font(.title.bold())
+                        AudioLevels(music: $musicVolume, effects: $effectsVolume)
+                        MenuAction("Tamam", symbol: "checkmark") { showingSettings = false }
+                    }
+                    .padding(22).frame(maxWidth: 350).arcadeCard().padding(20)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .defaultScrollAnchor(.center)
             } else {
                 MainMenu(highScore: manager.highScore, start: startGame) { showingSettings = true }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(ink.ignoresSafeArea())
-        .preferredColorScheme(.dark)
-        .sheet(isPresented: $showingSettings) {
-            AudioSettingsSheet(musicEnabled: $musicEnabled, soundEffectsEnabled: $soundEffectsEnabled)
-        }
+        .foregroundStyle(ink)
+        .background(TiltFuseColors.canvas.ignoresSafeArea())
+        .preferredColorScheme(.light)
+        .onChange(of: musicVolume) { _, volume in manager.audio.musicVolume = Float(volume) }
+        .onChange(of: effectsVolume) { _, volume in manager.audio.effectsVolume = Float(volume) }
         .onAppear {
+            manager.audio.musicVolume = Float(musicVolume)
+            manager.audio.effectsVolume = Float(effectsVolume)
             if isPlaying {
                 scene?.resumeRound()
                 resumeServices()
@@ -110,12 +125,7 @@ struct GameRoot: View {
                 .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .strokeBorder(
-                            LinearGradient(colors: [mint.opacity(0.70), .white.opacity(0.17),
-                                                    .indigo.opacity(0.66), mint.opacity(0.41)],
-                                           startPoint: .topLeading, endPoint: .bottomTrailing),
-                            lineWidth: 1.6
-                        )
+                        .strokeBorder(TiltFuseColors.rim, lineWidth: 3)
                         .allowsHitTesting(false)
                 }
                 .onAppear { createSceneIfNeeded(for: geometry.size) }
@@ -136,40 +146,50 @@ struct GameRoot: View {
 
     private var hud: some View {
         VStack(spacing: 10) {
-            HStack(alignment: .center, spacing: 12) {
+            HStack(alignment: .center, spacing: 5) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("SKOR").font(.caption2.weight(.semibold)).tracking(1.4).foregroundStyle(.secondary)
                     Text(manager.score.formatted())
-                        .font(.system(size: 35, weight: .bold, design: .rounded))
+                        .font(.system(size: 25, weight: .bold, design: .rounded))
                         .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
                 }
-                Spacer(minLength: 5)
-                VStack(alignment: .trailing, spacing: 3) {
-                    Text("KOMBO").font(.caption2.weight(.semibold)).tracking(1.4).foregroundStyle(.secondary)
-                    Text("×\(manager.multiplier)")
-                        .font(.system(size: 25, weight: .heavy, design: .rounded))
-                        .monospacedDigit().foregroundStyle(manager.multiplier > 1 ? mint : .white)
-                        .lineLimit(1).minimumScaleFactor(0.65)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(spacing: 3) {
+                    Text("SÜRE").font(.caption2.bold()).tracking(1.4)
+                    Text(manager.durationText)
+                        .font(.system(size: 21, weight: .heavy, design: .rounded)).monospacedDigit()
                 }
-                Button {
-                    scene?.suspend()
-                    manuallyPaused = true
-                } label: {
-                    Image(systemName: "pause.fill")
-                        .font(.system(size: 17, weight: .semibold))
-                        .frame(width: 44, height: 44)
-                        .background(panel, in: RoundedRectangle(cornerRadius: 15))
+                .foregroundStyle(Color.indigo)
+                .layoutPriority(1)
+                HStack(spacing: 4) {
+                    VStack(alignment: .trailing, spacing: 3) {
+                        Text("KOMBO").font(.caption2.weight(.semibold)).tracking(1.4).foregroundStyle(.secondary)
+                        Text("×\(manager.multiplier)")
+                            .font(.system(size: 21, weight: .heavy, design: .rounded))
+                            .monospacedDigit().foregroundStyle(manager.multiplier > 1 ? mint : ink)
+                            .lineLimit(1).minimumScaleFactor(0.65)
+                    }
+                    Button {
+                        scene?.suspend()
+                        manuallyPaused = true
+                    } label: {
+                        Image(systemName: "pause.fill")
+                            .font(.system(size: 17, weight: .semibold))
+                            .frame(width: 44, height: 44)
+                            .background(TiltFuseColors.sky, in: RoundedRectangle(cornerRadius: 15))
+                    }
+                    .buttonStyle(ArcadePressStyle(cornerRadius: 15))
+                    .accessibilityLabel("Duraklat")
+                    .disabled(!isPlaying)
                 }
-                .buttonStyle(ArcadePressStyle(cornerRadius: 15))
-                .accessibilityLabel("Duraklat")
-                .disabled(!isPlaying)
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
             HStack(spacing: 8) {
                 HStack(spacing: 5) {
                     ForEach(0..<RoundLives.maximum, id: \.self) { index in
                         Image(systemName: index < manager.lives ? "heart.fill" : "heart")
                             .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(index < manager.lives ? danger : .white.opacity(0.20))
+                            .foregroundStyle(index < manager.lives ? danger : TiltFuseColors.rim)
                     }
                 }
                 .accessibilityElement(children: .ignore)
@@ -188,7 +208,7 @@ struct GameRoot: View {
             }
         }
         .padding(12)
-        .background(panel.opacity(0.78), in: RoundedRectangle(cornerRadius: 20))
+        .arcadeCard(20)
     }
 
     private var pauseOverlay: some View {
@@ -200,10 +220,7 @@ struct GameRoot: View {
                         .foregroundStyle(mint)
                         .accessibilityAddTraits(.isHeader)
 
-                    AudioPreferenceToggles(musicEnabled: $musicEnabled, soundEffectsEnabled: $soundEffectsEnabled)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 4)
-                        .background(ink, in: RoundedRectangle(cornerRadius: 14))
+                    AudioLevels(music: $musicVolume, effects: $effectsVolume)
 
                     DisclosureGroup("Eğim Ayarları") {
                         VStack(spacing: 10) {
@@ -236,19 +253,19 @@ struct GameRoot: View {
                 }
                 .padding(20)
                 .frame(maxWidth: 340)
-                .background(panel, in: RoundedRectangle(cornerRadius: 25))
+                .arcadeCard()
                 .padding(16)
                 .frame(maxWidth: .infinity, minHeight: geometry.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .background(.black.opacity(0.76))
+        .background(TiltFuseColors.canvas)
         .disabled(phase != .active)
     }
 
     private var gameOverOverlay: some View {
         ZStack {
-            Color.black.opacity(0.78)
+            TiltFuseColors.canvas
             VStack(spacing: 18) {
                 Image(systemName: "heart.slash.fill")
                     .font(.system(size: 30, weight: .bold)).foregroundStyle(danger)
@@ -259,6 +276,8 @@ struct GameRoot: View {
                         .font(.system(size: 42, weight: .heavy, design: .rounded))
                         .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                 }
+                Label("Süre  \(manager.durationText)", systemImage: "stopwatch.fill")
+                    .font(.title3.bold()).monospacedDigit().foregroundStyle(.indigo)
                 HStack {
                     Image(systemName: "trophy.fill").foregroundStyle(.yellow)
                     Text("En Yüksek Skor").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
@@ -266,7 +285,7 @@ struct GameRoot: View {
                     Text(manager.highScore.formatted()).font(.subheadline.bold()).monospacedDigit()
                 }
                 .padding(12)
-                .background(ink, in: RoundedRectangle(cornerRadius: 12))
+                .background(TiltFuseColors.sky, in: RoundedRectangle(cornerRadius: 12))
                 MenuAction("Yeniden Oyna", symbol: "arrow.clockwise") { restart() }
                 Button("Ana Menü") { returnToMainMenu() }
                     .buttonStyle(ArcadePressStyle(cornerRadius: 10))
@@ -276,7 +295,7 @@ struct GameRoot: View {
             }
             .padding(24)
             .frame(maxWidth: 300)
-            .background(panel, in: RoundedRectangle(cornerRadius: 25))
+            .arcadeCard()
         }
         .disabled(phase != .active)
     }

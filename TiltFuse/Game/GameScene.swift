@@ -73,7 +73,7 @@ final class GameScene: SKScene {
         let scene = GameScene(size: size)
         scene.manager = manager
         scene.scaleMode = .aspectFit
-        scene.backgroundColor = SKColor(red: 0.065, green: 0.085, blue: 0.16, alpha: 1)
+        scene.backgroundColor = SKColor(red: 0.86, green: 0.97, blue: 1, alpha: 1)
         scene.physicsWorld.gravity = CGVector(dx: 0, dy: CGFloat(JuiceTuning.gravity))
         scene.boardCamera.position = scene.cameraCenter
         scene.addChild(scene.boardCamera)
@@ -214,6 +214,7 @@ final class GameScene: SKScene {
         frameDelta = previousFrame.map { max(0, currentTime - $0) } ?? 0
         previousFrame = currentTime
         clock.advance(to: currentTime)
+        manager?.updateElapsed(clock.elapsed)
         burstRenderer.advance(by: frameDelta)
         if reduceMotion { cameraShake.reset() }
         let shake = cameraShake.advance(by: frameDelta)
@@ -666,7 +667,6 @@ final class GameScene: SKScene {
             let share = group.count == largestCluster ? bonus : 0
             if share > 0 { bonus = 0 }
             if group.count >= 5, let color = group.first?.blockColor {
-                showPulse(at: center)
                 let nearest = blocks.values.filter { $0.blockColor == color && $0.id != hold?.id }.sorted {
                     hypot($0.position.x - center.x, $0.position.y - center.y)
                         < hypot($1.position.x - center.x, $1.position.y - center.y)
@@ -681,7 +681,7 @@ final class GameScene: SKScene {
             }
             if points > 0 {
                 let earned = RoundScoring.basePoints(for: group.count) * chain + share
-                showPoints(earned, clusterSize: group.count, bonus: share, at: center)
+                showPoints(earned, color: BlockNode.tint(group[0].blockColor), at: center)
             }
         }
         clock.hitstop()
@@ -695,62 +695,34 @@ final class GameScene: SKScene {
         body.applyImpulse(CGVector(dx: dx*body.mass/unitsPerVelocity, dy: dy*body.mass/unitsPerVelocity))
     }
 
-    private func showPulse(at center: CGPoint) {
-        let pulse = SKSpriteNode(texture: ArcadeTextures.pulse)
-        pulse.position = center
-        pulse.zPosition = 18
-        pulse.blendMode = .add
-        let radius = hypot(max(center.x, size.width - center.x), max(center.y, size.height - center.y))
-        let extent = radius * 2.6
-        pulse.size = CGSize(width: extent, height: extent)
-        pulse.setScale(reduceMotion ? 0.95 : 0.04)
-        pulse.alpha = reduceMotion ? 0.18 : 0.85
-        addChild(pulse)
-        let grow = SKAction.scale(to: 1, duration: 0.48)
-        grow.timingMode = .easeOut
-        let fade = SKAction.sequence([.wait(forDuration: 0.12), .fadeOut(withDuration: 0.36)])
-        pulse.run(.sequence([.group([grow, fade]), .removeFromParent()]))
-    }
-
-    private func showPoints(_ points: Int64, clusterSize: Int, bonus: Int64, at center: CGPoint) {
+    private func showPoints(_ points: Int64, color: SKColor, at center: CGPoint) {
         let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         label.text = "+\(points)"
         label.verticalAlignmentMode = .center
-        label.fontSize = clusterSize >= 5 ? 30 : 26
-        label.fontColor = clusterSize >= 4 ? .yellow : .white
+        label.fontSize = 19
+        label.fontColor = color
         label.zPosition = 30
         let shadow = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         shadow.text = label.text
         shadow.fontSize = label.fontSize
         shadow.verticalAlignmentMode = .center
-        shadow.fontColor = SKColor(red: 0.09, green: 0.12, blue: 0.36, alpha: 0.95)
-        shadow.position.y = -2
+        shadow.fontColor = SKColor(red: 0.19, green: 0.16, blue: 0.42, alpha: 0.84)
+        shadow.position.y = -1.5
         shadow.zPosition = -1
         label.addChild(shadow)
-        let glow = SKSpriteNode(texture: ArcadeTextures.scoreGlow)
-        glow.size = CGSize(width: label.frame.width + 72, height: 74)
-        glow.zPosition = -2
-        label.addChild(glow)
-        if clusterSize >= 4 {
-            let caption = SKLabelNode(fontNamed: "AvenirNext-Bold")
-            caption.text = bonus > 0 ? "Temizlik +\(bonus)" : (clusterSize == 4 ? "+Combo!" : "×3!")
-            caption.fontSize = 15
-            caption.position.y = -28
-            label.addChild(caption)
-        }
-        let margin = min(size.width / 2, label.calculateAccumulatedFrame().width * 0.55)
+        let margin = label.frame.width * 0.57 + 4
         label.position = CGPoint(x: min(size.width - margin, max(margin, center.x)),
-                                 y: min(size.height - 24, max(38, center.y)))
+                                 y: min(size.height - 32, max(16, center.y + 9)))
         addChild(label)
-        let rise = min(reduceMotion ? 6 : 58, size.height - label.position.y - 22)
-        let drift = SKAction.moveBy(x: 0, y: rise, duration: 0.80)
-        drift.timingMode = .easeOut
-        let fade = SKAction.sequence([.wait(forDuration: 0.38), .fadeOut(withDuration: 0.42)])
         if !reduceMotion {
-            label.setScale(0.76)
-            label.run(.sequence([.scale(to: 1.16, duration: 0.12), .scale(to: 1, duration: 0.13)]))
+            label.setScale(0.78)
+            let jump = SKAction.moveBy(x: 0, y: 15, duration: 0.13)
+            jump.timingMode = .easeOut
+            label.run(.sequence([.group([jump, .scale(to: 1.12, duration: 0.13)]),
+                                 .group([.moveBy(x: 0, y: -5, duration: 0.11),
+                                         .scale(to: 1, duration: 0.11)])]))
         }
-        label.run(.sequence([.group([drift, fade]), .removeFromParent()]))
+        label.run(.sequence([.wait(forDuration: 0.26), .fadeOut(withDuration: 0.21), .removeFromParent()]))
     }
 
     private func updateIncoming() {
