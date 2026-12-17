@@ -31,13 +31,20 @@ enum ProgressionChecks {
         precondition(DifficultyProfile.at(score: 5_000, elapsed: 0).palette == [.mint,.coral,.violet,.honey])
         precondition(DifficultyProfile.at(score: 12_499, elapsed: 0).palette.count == 4)
         precondition(DifficultyProfile.at(score: 12_500, elapsed: 0).palette == [.mint,.coral,.violet,.honey,.blue])
+        precondition(DifficultyProfile.at(score: 19_999, elapsed: 0).palette.count == 5)
+        precondition(DifficultyProfile.at(score: 20_000, elapsed: 0).palette.last == .rose)
+        precondition(DifficultyProfile.at(score: 29_999, elapsed: 0).palette.count == 6)
+        precondition(DifficultyProfile.at(score: 30_000, elapsed: 0).palette.last == .lime)
+        precondition(DifficultyProfile.at(score: 44_999, elapsed: 0).palette.count == 7)
+        precondition(DifficultyProfile.at(score: 45_000, elapsed: 0).palette.last == .orange)
+        precondition(highest.palette.count == 8 && Set(highest.palette).count == 8)
         var random = SystemRandomNumberGenerator()
         for _ in 0..<100 {
             let colors = DifficultyProfile.starterColors(using: &random)
             precondition(colors.count == 4 && Set(colors) == Set(initial.palette))
             precondition(initial.palette.allSatisfy { color in colors.filter { $0 == color }.count <= 2 })
         }
-        print("PASS starter colors, no starter triple, score-only fourth and fifth color unlocks")
+        print("PASS starter colors, no starter triple, score-only fourth through eighth color unlocks")
 
         var cadence = SpawnCadence()
         precondition(!cadence.takeSlot(at: 1.1, difficulty: initial))

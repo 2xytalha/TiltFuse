@@ -47,7 +47,7 @@ struct GameRoot: View {
                         }
                     }
             }
-            Text("Tut, fırlat ve aynı renklerden en az üçünü birleştir.")
+            Text("Telefonu eğ, blokları fırlat ve aynı renkten en az üçünü birleştir.")
                 .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
             HStack(spacing: 16) {
                 Button(manuallyPaused ? "Devam et" : "Duraklat") {
@@ -70,13 +70,13 @@ struct GameRoot: View {
         .onAppear {
             if scene == nil { scene = GameScene.makeDemo(manager: manager) }
             scene?.reduceMotion = reduceMotion
-            if !paused { manager.haptics.resume(); manager.audio.resume() }
+            if !paused { manager.haptics.resume(); manager.audio.resume(); manager.tilt.resume() }
         }
-        .onDisappear { manager.haptics.suspend(); manager.audio.suspend(); scene?.suspend() }
+        .onDisappear { manager.haptics.suspend(); manager.audio.suspend(); manager.tilt.suspend(); scene?.suspend() }
         .onChange(of: reduceMotion) { _, value in scene?.reduceMotion = value }
         .onChange(of: paused) { _, value in
-            if value { manager.haptics.suspend(); manager.audio.suspend() }
-            else { manager.haptics.resume(); manager.audio.resume() }
+            if value { manager.haptics.suspend(); manager.audio.suspend(); manager.tilt.suspend() }
+            else { manager.haptics.resume(); manager.audio.resume(); manager.tilt.resume() }
         }
         .onChange(of: phase) { _, next in
             if next != .active {

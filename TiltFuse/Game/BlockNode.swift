@@ -24,12 +24,14 @@ final class BlockNode: SKNode {
 
     static func tint(_ color: BlockColor) -> SKColor {
         switch color {
-        case .mint: SKColor(red: 0.36, green: 0.89, blue: 0.80, alpha: 1)
-        case .coral: SKColor(red: 0.97, green: 0.56, blue: 0.42, alpha: 1)
-        case .violet: SKColor(red: 0.67, green: 0.56, blue: 1, alpha: 1)
-        case .honey: SKColor(red: 0.99, green: 0.79, blue: 0.36, alpha: 1)
-        case .blue: SKColor(red: 0.36, green: 0.65, blue: 0.99, alpha: 1)
-        case .rose: SKColor(red: 0.99, green: 0.46, blue: 0.68, alpha: 1)
+        case .mint: SKColor(red: 0.15, green: 0.88, blue: 0.84, alpha: 1)
+        case .coral: SKColor(red: 0.97, green: 0.26, blue: 0.32, alpha: 1)
+        case .violet: SKColor(red: 0.61, green: 0.36, blue: 0.99, alpha: 1)
+        case .honey: SKColor(red: 1.0, green: 0.83, blue: 0.18, alpha: 1)
+        case .blue: SKColor(red: 0.21, green: 0.46, blue: 1.0, alpha: 1)
+        case .rose: SKColor(red: 1.0, green: 0.24, blue: 0.67, alpha: 1)
+        case .lime: SKColor(red: 0.59, green: 0.89, blue: 0.17, alpha: 1)
+        case .orange: SKColor(red: 1.0, green: 0.51, blue: 0.12, alpha: 1)
         }
     }
 

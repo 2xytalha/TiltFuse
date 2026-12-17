@@ -28,6 +28,8 @@ final class GameScene: SKScene {
     private let burstRenderer = BurstRenderer()
     private let boardCamera = SKCameraNode()
     private var cameraShake = CameraShake()
+    private var tiltPhysics = TiltPhysics()
+    private var lastWakeTilt = 0.0
     var reduceMotion = false
 
     private var cameraCenter: CGPoint { CGPoint(x: size.width/2, y: size.height/2) }
@@ -137,6 +139,8 @@ final class GameScene: SKScene {
         inputs = [.cancel]
         clock.suspend()
         cameraShake.reset()
+        tiltPhysics = TiltPhysics()
+        lastWakeTilt = 0
         previousFrame = nil
         motionSamples.removeAll(keepingCapacity: true)
     }
@@ -163,6 +167,7 @@ final class GameScene: SKScene {
             return
         }
 
+        updateTilt()
         if let hold, let body = blocks[hold.id]?.physicsBody, let block = blocks[hold.id] {
             let dx = hold.target.x - block.position.x, dy = hold.target.y - block.position.y
             let target = PlayVector(x: Double(dx)*24, y: Double(dy)*24).limited(to: 1050)
@@ -183,6 +188,19 @@ final class GameScene: SKScene {
                 guard let body = block.physicsBody, body.allContactedBodies().isEmpty,
                       block.id != hold?.id else { return nil }
                 return MotionSample(position: block.position, velocity: body.velocity)
+            }
+        }
+    }
+
+    private func updateTilt() {
+        tiltPhysics.update(gravityX: manager?.tilt.gravityX(), delta: frameDelta)
+        let gravity = tiltPhysics.gravity
+        physicsWorld.gravity = CGVector(dx: CGFloat(gravity.x), dy: CGFloat(gravity.y))
+        // Sleeping bodies must respond even if no collision event wakes them.
+        if abs(tiltPhysics.tilt - lastWakeTilt) >= 0.025 {
+            lastWakeTilt = tiltPhysics.tilt
+            for block in blocks.values where block.id != hold?.id && block.id != incomingID {
+                if let body = block.physicsBody, body.isResting { body.isResting = false }
             }
         }
     }
@@ -271,8 +289,14 @@ final class GameScene: SKScene {
         calibrateVelocity()
         if let id = incomingID, let body = blocks[id]?.physicsBody {
             let identifier = ObjectIdentifier(body)
-            if !body.allContactedBodies().isEmpty || events.contains(where: {
-                $0.first == identifier || $0.second == identifier
+            let wall = physicsBody.map { ObjectIdentifier($0) }
+            // Side-wall contact must not cancel guided descent. Floor contact
+            // is handled by the clearance check; real block contact ends it.
+            if body.allContactedBodies().contains(where: {
+                $0.categoryBitMask & PhysicsCategory.block != 0
+            }) || events.contains(where: {
+                ($0.first == identifier && $0.second != wall) ||
+                ($0.second == identifier && $0.first != wall)
             }) {
                 incomingContact = true
             }
@@ -433,7 +457,11 @@ final class GameScene: SKScene {
         let speed = calibrated ? CGFloat(SpawnCadence.approachSpeed(
             distanceFallen: distanceFallen, clearance: clearance, difficulty: incomingDifficulty))/unitsPerVelocity : 2
         body.isResting = false
-        body.velocity = CGVector(dx: 0, dy: -speed)
+        let lateral = calibrated ? tiltPhysics.incomingHorizontalSpeed(
+            verticalSpeed: Double(speed * unitsPerVelocity),
+            previous: Double(body.velocity.dx * unitsPerVelocity),
+            centerX: center.x, width: Double(size.width), delta: frameDelta) : 0
+        body.velocity = CGVector(dx: CGFloat(lateral)/unitsPerVelocity, dy: -speed)
         body.angularVelocity = 0
     }
 
@@ -458,14 +486,19 @@ final class GameScene: SKScene {
         guard spawnCadence.takeSlot(at: clock.time, incoming: incomingID != nil, difficulty: difficulty),
               blocks.count < SpawnCadence.maximumBlocks else { return }
         let palette = difficulty.palette
-        let positions: [CGFloat] = [60,140,220,300]
+        let positions = BlockLayout.spawnLanes(width: Double(size.width)).map { CGFloat($0) }
         let spawnY = size.height-CGFloat(BlockLayout.dragMargin)
         let candidates = (0..<positions.count).map { offset in
             CGPoint(x: positions[(spawnIndex+offset)%positions.count], y: spawnY)
         }
         guard let position = candidates.first(where: { candidate in
-            !blocks.values.contains { block in
-                hypot(block.position.x-candidate.x,block.position.y-candidate.y) < CGFloat(BlockLayout.spawnClearance)
+            let center = PlayVector(x: Double(candidate.x), y: Double(candidate.y))
+            let polygon = ContactGeometry.corners(center: center, angle: 0)
+            return !blocks.values.contains { block in
+                let other = PlayVector(x: Double(block.position.x), y: Double(block.position.y))
+                guard (other-center).length < BlockLayout.spawnClearance else { return false }
+                let occupied = ContactGeometry.corners(center: other, angle: Double(block.zRotation))
+                return ContactGeometry.distance(polygon, occupied) < 2
             }
         }) else { return }
         addBlock(color: palette.randomElement() ?? .mint, at: position, incoming: true)

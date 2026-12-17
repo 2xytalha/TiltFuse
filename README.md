@@ -25,7 +25,7 @@ Swift uygulama dosyalarını içteki `TiltFuse/` klasörüne ekle. Xcode bu klas
 
 ## v0.2.0 · Oynanış prototipi
 
-Blokları tek parmakla tutup herhangi bir yöne fırlat. Aynı renkli üç veya daha fazla temas eden blok birlikte patlar ve puan kazanılır. 4.2 saniye içinde yeni bir eşleşme kombo çarpanını yükseltir. Her patlama kısa bir 35 ms fizik duruşu üretir. Yukarıdan tek yeni blok iner; hedef aralık 1.65 saniyeden 1.0 saniyeye kademeli düşer. Bu test yapısında Fuse Window, sensör ve tam Endless oyun sonu sistemi henüz yoktur.
+Blokları tek parmakla tutup herhangi bir yöne fırlat. Aynı renkli üç veya daha fazla temas eden blok birlikte patlar ve puan kazanılır. 4.2 saniye içinde yeni bir eşleşme kombo çarpanını yükseltir. Her patlama kısa bir 35 ms fizik duruşu üretir. Yukarıdan tek yeni blok iner; hedef aralık 1.65 saniyeden 1.0 saniyeye kademeli düşer. Bu test yapısında Fuse Window ve tam Endless oyun sonu sistemi henüz yoktur.
 
 ## v0.3.0 · Oyun hissiyatı
 
@@ -63,3 +63,10 @@ Gerçek dokunsal hissiyat ve düşüş süresi fiziksel iPhone testinde değerle
 - Tekil spawn hedefi 1.65 → 1.0 sn, iniş başlangıç hızı 220 → 352, ivme 260 → 502, azami hız 430 → 694 sahne birimi/s (ivme için /s²). Yeni gelen bloklar seviyelerini spawn anında alır; eldeki ve atılan blokların fizik değerleri korunur.
 - Dört başlangıç bloğunda üç renk (mint, coral, violet); 5.000 puanda honey, 12.500 puanda blue açılır. Üst panel mevcut seviyeyi ve renkleri gösterir.
 - Harici dosya gerektirmeyen üç kısa PCM kristal patlama sesi, AVAudioPlayer ile önceden hazırlanmış iki seslik eşzamanlı çalma sınırı. iOS sessiz moduna uyar, duraklatıldığında ses kesilir.
+
+ 
+## v0.6.0 · Tilt kimliği
+- Blok fizik kenarı 47 → 64 (+%36,2), görsel kenar 45 → 62 (+%37,8). Dört başlangıç bloğu, tutma sınırları ve spawn şeritleri yeniden düzenlendi.
+- CoreMotion 60 Hz portre eğimi: sağa/sola yatırma yerçekiminin yönünü değiştirir. Duran bloklar uyandırılır; kontrollü inen bloklar aynı eğimle yana sürüklenir. Sensör yoksa dikey yerçekimi korunur; duraklama ve arka planda sensör durur.
+- 20.000 puanda pembe, 30.000 puanda lime yeşili, 45.000 puanda turuncu açılır. Mevcut renkler daha güçlü kontrast için kalibre edildi.
+- 44,1 kHz kristal patlama sentezi: güçlü kısa gövde, çoklu kırılma darbeleri, parlak rezonanslar, kontrollü dijital pik ve iki seslik karışım sınırı. Sessiz mod davranışı korunur.

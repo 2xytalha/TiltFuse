@@ -2,7 +2,7 @@ import Foundation
 
 /// Single source of truth for visual size, collision shape, and match padding.
 enum BlockLayout {
-    static let side = 47.0
+    static let side = 64.0
     static let chamferFraction = 0.12
     static let faceInset = 1.0
     static let matchPadding = 9.5
@@ -15,9 +15,15 @@ enum BlockLayout {
     static let dragMargin = ceil(radius) + 2
     static let spawnClearance = 2 * radius + 2
 
+    static func spawnLanes(width: Double) -> [Double] {
+        let margin = dragMargin + 5
+        let span = max(0, width - 2 * margin)
+        return (0..<4).map { margin + span * Double($0) / 3 }
+    }
+
     static func starterPositions<R: RandomNumberGenerator>(using random: inout R) -> [PlayVector] {
-        [32.0, 91, 150, 209, 268, 327].shuffled(using: &random).prefix(4).map {
-            PlayVector(x: $0 + Double.random(in: -3...3, using: &random), y: side/2+1)
+        [36.0, 108, 180, 252, 324].shuffled(using: &random).prefix(4).map {
+            PlayVector(x: $0 + Double.random(in: -2...2, using: &random), y: side/2+1)
         }
     }
 }

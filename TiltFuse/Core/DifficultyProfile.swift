@@ -12,7 +12,15 @@ struct DifficultyProfile: Equatable, Sendable {
         let scoreStep = Int(min(Int64(maximumLevel - 1), max(0, score) / 2_500))
         let seconds = elapsed.isFinite ? max(0, elapsed) : 0
         let timeStep = Int(min(Double(maximumLevel - 1), seconds / 30))
-        let count = score >= 12_500 ? 5 : (score >= 5_000 ? 4 : 3)
+        let count: Int
+        switch score {
+        case 45_000...: count = 8
+        case 30_000...: count = 7
+        case 20_000...: count = 6
+        case 12_500...: count = 5
+        case 5_000...: count = 4
+        default: count = 3
+        }
         return Self(level: 1 + max(scoreStep, timeStep), colorCount: count)
     }
 
@@ -23,7 +31,7 @@ struct DifficultyProfile: Equatable, Sendable {
     var maximumSpeed: Double { SpawnCadence.maximumSpeed + 24 * step }
 
     var palette: [BlockColor] {
-        Array([BlockColor.mint, .coral, .violet, .honey, .blue].prefix(colorCount))
+        Array([BlockColor.mint, .coral, .violet, .honey, .blue, .rose, .lime, .orange].prefix(colorCount))
     }
 
     static func starterColors<R: RandomNumberGenerator>(using random: inout R) -> [BlockColor] {

@@ -9,6 +9,7 @@ final class GameManager: ObservableObject {
     private var scoring = RoundScoring()
     let haptics = HapticController()
     let audio = GlassAudioController()
+    let tilt = TiltController()
 
     func reset() {
         haptics.stopPlayers()

@@ -20,7 +20,7 @@ final class GlassAudioController {
                     var pair: [AVAudioPlayer] = []
                     for _ in 0..<2 {
                         let player = try AVAudioPlayer(data: sound)
-                        player.volume = 0.58
+                        player.volume = 0.94
                         _ = player.prepareToPlay()
                         pair.append(player)
                     }
@@ -54,8 +54,11 @@ final class GlassAudioController {
         let candidates = voices[min(2, max(0, level))]
         let voice = candidates.first(where: { !$0.isPlaying }) ?? candidates[0]
         // Limit overlapping impacts so a cascade cannot clip or overwhelm.
-        let otherPlaying = voices.flatMap { $0 }.filter { $0 !== voice && $0.isPlaying }
-        if otherPlaying.count >= 2 { otherPlaying[0].stop() }
+        var otherPlaying = voices.flatMap { $0 }.filter { $0 !== voice && $0.isPlaying }
+        while otherPlaying.count >= 2 { otherPlaying.removeFirst().stop() }
+        for other in otherPlaying { other.volume = 0.48 }
+        voice.volume = otherPlaying.isEmpty ? 0.94 : 0.48
+        if voice.isPlaying { voice.stop() }
         voice.currentTime = 0
         _ = voice.play()
     }

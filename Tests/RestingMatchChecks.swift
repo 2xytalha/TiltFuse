@@ -85,7 +85,7 @@ enum RestingMatchChecks {
         print("PASS rotated enlarged bodies, held/removed blocks and stale contact IDs")
 
         var random = SystemRandomNumberGenerator()
-        precondition(abs(side/40-1.175)<0.000001)
+        precondition(abs(side/47-64.0/47)<0.000001 && side/47 >= 1.35 && side/47 <= 1.40)
         for _ in 0..<100 {
             let positions = BlockLayout.starterPositions(using: &random)
             precondition(positions.count == 4)
@@ -97,8 +97,11 @@ enum RestingMatchChecks {
                 }
             }
         }
+        let lanes = BlockLayout.spawnLanes(width: 360)
+        precondition(lanes.count == 4)
+        precondition(lanes.allSatisfy { $0 >= BlockLayout.dragMargin && $0 <= 360-BlockLayout.dragMargin })
         precondition(BlockLayout.spawnClearance>2*BlockLayout.radius)
         precondition(BlockLayout.dragMargin>BlockLayout.radius)
-        print("PASS 17.5 percent resize, four random floor blocks and spawn clearance")
+        print("PASS 36 percent resize, four random floor blocks and spawn clearance")
     }
 }

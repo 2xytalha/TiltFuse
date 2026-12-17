@@ -9,7 +9,7 @@ enum AudioChecks {
             lastCount = pcm.count
             precondition(pcm.first == 0)
             let largest = pcm.map { abs(Int($0)) }.max() ?? 0
-            precondition(largest > 5_000 && largest <= 27_854)
+            precondition(largest >= 29_485 && largest <= 29_491)
             precondition(pcm.suffix(100).allSatisfy { abs(Int($0)) < 100 })
             precondition(pcm == GlassShatterSynth.samples(level: level))
             let bytes = Array(GlassShatterSynth.wav(level: level))
