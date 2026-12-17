@@ -76,8 +76,10 @@ final class GameManager: ObservableObject {
     private func publish() {
         let progress = DifficultyProfile.at(elapsed: Double(seconds))
         if difficulty != progress {
-            scoring.resetChain()
-            if difficulty.stage != progress.stage { audio.setStage(progress.stage) }
+            if difficulty.stage != progress.stage {
+                scoring.resetChain()
+                audio.setStage(progress.stage)
+            }
             difficulty = progress
         }
         if score != scoring.score { score = scoring.score }

@@ -450,7 +450,7 @@ private struct RoundFooter: View {
     }
 
     private var combo: some View {
-        let animate = !reduceMotion && (manager.score > 0 || manager.difficulty.level > 1)
+        let animate = !reduceMotion && manager.score > 0
         return VStack(spacing: 2) {
             Text("KOMBO").font(.system(size: 10, weight: .bold, design: .rounded))
             Text(manager.factor.caption)
@@ -459,7 +459,7 @@ private struct RoundFooter: View {
                 .monospacedDigit()
                 .minimumScaleFactor(0.6)
                 .padding(.horizontal, 8)
-                .keyframeAnimator(initialValue: CGFloat(1), trigger: [manager.score, Int64(manager.difficulty.level)]) { content, scale in
+                .keyframeAnimator(initialValue: CGFloat(1), trigger: manager.score) { content, scale in
                     let factor = animate ? scale : 1
                     content.scaleEffect(factor).offset(y: -14 * (factor - 1))
                 } keyframes: { _ in

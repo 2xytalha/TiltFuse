@@ -72,32 +72,38 @@ struct DifficultyProfile: Equatable, Sendable {
     }
 }
 
-/// A scheduled reminder must never replace an actual level transition.
+/// Numeric levels update the HUD and pace silently. Only a change of
+/// difficulty stage can request a board reset and preparation break.
 struct StageSignals {
     static let reminderInterval = 25.0
     enum Event: Equatable {
-        case announce(DifficultyProfile.Stage)
-        case levelUp
+        case intro
+        case transition(DifficultyProfile.Stage)
         case reminder
     }
 
     private var previous: DifficultyProfile?
     private var nextReminder = Double.infinity
+    private var quietUntil = 0.0
 
     mutating func advance(_ profile: DifficultyProfile, elapsed: Double) -> Event? {
         defer { previous = profile }
-        if previous?.stage != profile.stage {
+        guard let previous else {
+            if profile.stage == .hard { nextReminder = elapsed + Self.reminderInterval }
+            return profile.stage == .opening ? .intro : nil
+        }
+        if previous.stage != profile.stage {
             nextReminder = profile.stage == .hard ? elapsed + Self.reminderInterval : .infinity
-            return .announce(profile.stage)
+            switch (previous.stage, profile.stage) {
+            case (.opening, .medium), (.medium, .hard): return .transition(profile.stage)
+            default: return nil
+            }
         }
-        if previous?.level != profile.level {
-            if elapsed >= nextReminder { nextReminder = elapsed + Self.reminderInterval }
-            return .levelUp
-        }
-        if elapsed >= nextReminder {
-            nextReminder = elapsed + Self.reminderInterval
-            return .reminder
-        }
-        return nil
+        // Avoid an independent danger reminder landing on the same level
+        // boundary, including frame-time rounding just after the tick.
+        if previous.level != profile.level { quietUntil = elapsed + 2 }
+        guard elapsed >= nextReminder else { return nil }
+        nextReminder = elapsed + Self.reminderInterval
+        return elapsed >= quietUntil ? .reminder : nil
     }
 }

@@ -6,25 +6,45 @@ enum ProgressionChecks {
         func event(_ t: Double) -> StageSignals.Event? {
             cues.advance(.at(elapsed: t), elapsed: t)
         }
-        precondition(event(0) == .announce(.opening))
+        precondition(event(0) == .intro)
         precondition(event(19.999) == nil)
-        precondition(event(20) == .levelUp)
-        precondition(event(199.99) == .levelUp)
-        precondition(event(200) == .announce(.medium))
+        precondition(event(20) == nil)
+        precondition(event(199.99) == nil)
+        precondition(event(200) == .transition(.medium))
         precondition(event(201) == nil)
-        precondition(event(799.99) == .levelUp)
-        precondition(event(800) == .announce(.hard))
-        precondition(event(820) == .levelUp)
+        precondition(event(799.99) == nil)
+        precondition(event(800) == .transition(.hard))
+        precondition(event(820) == nil)
         precondition(event(824.99) == nil)
         precondition(event(825) == .reminder)
         precondition(event(825) == nil)
-        precondition(event(840) == .levelUp)
+        precondition(event(840) == nil)
         precondition(event(850) == .reminder)
-        precondition(event(860) == .levelUp)
+        precondition(event(860) == nil)
         precondition(event(875) == .reminder)
-        precondition(event(880) == .levelUp)
-        precondition(event(900) == .levelUp)
-        print("PASS survival stages and level priority over recurring reminders")
+        precondition(event(880) == nil)
+        precondition(event(900) == nil)
+        precondition(event(900.01) == nil)
+        precondition(event(920) == nil)
+        precondition(event(925) == .reminder)
+
+        // Exercise all 81 levels twice on each boundary, including the
+        // repeated timestamp while survival time is frozen in preparation.
+        var run = StageSignals()
+        var transitions: [Int] = []
+        for second in 0...1_620 {
+            let time = Double(second)
+            let level = DifficultyProfile.at(elapsed: time)
+            let signal = run.advance(level, elapsed: time)
+            if case .some(.transition(_)) = signal { transitions.append(second) }
+            if second > 0 && second <= 1_600 && second.isMultiple(of: 20)
+                && second != 200 && second != 800 {
+                precondition(signal == nil)
+            }
+            precondition(run.advance(level, elapsed: time) == nil)
+        }
+        precondition(transitions == [200, 800])
+        print("PASS exactly two preparations per round and silent ordinary levels")
     }
 
     private static func checkPreparation() {

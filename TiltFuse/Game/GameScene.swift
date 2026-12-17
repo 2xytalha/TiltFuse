@@ -297,9 +297,7 @@ final class GameScene: SKScene {
             }
         }
         // Finish the preceding physics frame before advancing the level.
-        let priorLevel = manager?.difficulty.level
         manager?.tick(at: clock.time, elapsed: clock.elapsed)
-        if manager?.difficulty.level != priorLevel { prepareNextLevel() }
         updateStage()
         guard !clock.preparing else { return }
         processInput()
@@ -336,7 +334,7 @@ final class GameScene: SKScene {
         }
     }
 
-    private func prepareNextLevel() {
+    private func prepareNextStage() {
         clock.beginPreparation()
         physicsWorld.speed = 0
         inputs.removeAll()
@@ -368,6 +366,7 @@ final class GameScene: SKScene {
     private func updateStage() {
         guard let profile = manager?.difficulty,
               let event = stageSignals.advance(profile, elapsed: clock.elapsed) else { return }
+        if case .transition = event { prepareNextStage() }
         let accent: SKColor
         let title: String
         let subtitle: String
@@ -400,7 +399,6 @@ final class GameScene: SKScene {
             pulse.run(.sequence([.fadeAlpha(to: 0.85, duration: 0.09), .fadeOut(withDuration: 0.34),
                                  .removeFromParent()]))
         }
-        let regular = event == .levelUp
         let factor = ScoreFactor(level: profile.level, chain: 1)
         let newFactor = "Yeni çarpan  " + factor.caption
         boardCamera.childNode(withName: "stageBanner")?.removeFromParent()
@@ -413,7 +411,7 @@ final class GameScene: SKScene {
         banner.zPosition = 50
         banner.position.y = brief ? size.height * 0.23 : size.height * 0.08
         let heading = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        heading.text = regular ? "SEVİYE \(profile.level)" : title
+        heading.text = title
         heading.fontSize = 31
         heading.fontColor = accent
         heading.verticalAlignmentMode = .center
@@ -421,7 +419,7 @@ final class GameScene: SKScene {
         heading.zPosition = 1
         banner.addChild(heading)
         let detail = SKLabelNode(fontNamed: "AvenirNext-Bold")
-        detail.text = brief ? subtitle : (regular ? newFactor : subtitle + "  ·  " + newFactor)
+        detail.text = brief ? subtitle : subtitle + "  ·  " + newFactor
         detail.fontSize = 15
         detail.fontColor = SKColor(red: 0.17, green: 0.19, blue: 0.42, alpha: 1)
         detail.verticalAlignmentMode = .center
