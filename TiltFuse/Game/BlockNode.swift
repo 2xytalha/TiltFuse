@@ -2,7 +2,7 @@ import SpriteKit
 
 @MainActor
 final class BlockNode: SKNode {
-    static let side: CGFloat = 40
+    static let side = CGFloat(BlockLayout.side)
     let id: BlockID
     let blockColor: BlockColor
     let face: SKSpriteNode
@@ -10,13 +10,13 @@ final class BlockNode: SKNode {
     init(id: BlockID, color: BlockColor) {
         self.id = id
         blockColor = color
-        face = SKSpriteNode(color: Self.tint(color), size: CGSize(width: Self.side-2, height: Self.side-2))
+        face = SKSpriteNode(color: Self.tint(color), size: CGSize(width: Self.side-2*CGFloat(BlockLayout.faceInset), height: Self.side-2*CGFloat(BlockLayout.faceInset)))
         super.init()
         physicsBody = BodyFactory.block(side: Self.side)
         addChild(face)
         // Small highlight gives the face depth without allocating textures.
-        let shine = SKSpriteNode(color: .white.withAlphaComponent(0.18), size: CGSize(width: 29, height: 2))
-        shine.position.y = 15
+        let shine = SKSpriteNode(color: .white.withAlphaComponent(0.18), size: CGSize(width: Self.side*0.725, height: 2))
+        shine.position.y = Self.side*0.375
         face.addChild(shine)
     }
 

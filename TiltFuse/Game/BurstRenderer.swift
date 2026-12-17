@@ -37,7 +37,7 @@ final class BurstRenderer {
             emitter.particleScaleSpeed = -1.15
             emitter.particleRotationRange = .pi*2
             emitter.particleRotationSpeed = 4.5
-            emitter.particlePositionRange = CGVector(dx: 30, dy: 30)
+            emitter.particlePositionRange = CGVector(dx: CGFloat(BlockLayout.side*0.75), dy: CGFloat(BlockLayout.side*0.75))
             emitter.particleSpeed = 155
             emitter.particleSpeedRange = 95
             emitter.yAcceleration = -300

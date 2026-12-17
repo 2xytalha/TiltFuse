@@ -9,17 +9,9 @@ enum PhysicsCategory {
 enum BodyFactory {
     static func block(side: CGFloat) -> SKPhysicsBody {
         precondition(side.isFinite && side > 0)
-        let h = side * 0.5
-        let k = h - side * 0.12
+        let vertices = ContactGeometry.corners(center: .zero, angle: 0, side: Double(side))
         let path = CGMutablePath()
-        path.move(to: CGPoint(x: -k, y: -h))
-        path.addLine(to: CGPoint(x: k, y: -h))
-        path.addLine(to: CGPoint(x: h, y: -k))
-        path.addLine(to: CGPoint(x: h, y: k))
-        path.addLine(to: CGPoint(x: k, y: h))
-        path.addLine(to: CGPoint(x: -k, y: h))
-        path.addLine(to: CGPoint(x: -h, y: k))
-        path.addLine(to: CGPoint(x: -h, y: -k))
+        path.addLines(between: vertices.map { CGPoint(x: CGFloat($0.x), y: CGFloat($0.y)) })
         path.closeSubpath()
         let body = SKPhysicsBody(polygonFrom: path)
         body.isDynamic = true

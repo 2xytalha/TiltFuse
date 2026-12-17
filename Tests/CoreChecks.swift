@@ -32,5 +32,6 @@ enum CoreChecks {
               [(5, 4), (2, 3), (2, 1), (3, 4)], [[1, 2, 3, 4, 5]])
         GameplayChecks.run()
         JuiceChecks.run()
+        RestingMatchChecks.run()
     }
 }

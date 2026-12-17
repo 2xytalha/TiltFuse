@@ -44,8 +44,7 @@ final class GameScene: SKScene {
     private var preciseID: BlockID?
     private var preciseUntil = 0.0
     private var pendingGroups: [[BlockID]] = []
-    private var nearPairs: Set<ContactEdge> = []
-    private var nextScan = 0.0
+    private var matchScanner = RestingMatchScanner()
     private var nextSpawn = 0.0
     private var spawnIndex = 0
     private var clock = PlayClock()
@@ -79,8 +78,10 @@ final class GameScene: SKScene {
         let singles: [BlockColor] = [.violet, .honey, .mint, .coral]
         for column in 0..<4 {
             let x = 60 + CGFloat(column) * 80
-            for offset in [-20.0, 20.0] {
-                scene.addBlock(color: palette[column], at: CGPoint(x: x+CGFloat(offset), y: 100+CGFloat(column%2)*18))
+            for member in 0..<2 {
+                let position = BlockLayout.initialPairPosition(column: column, member: member)
+                scene.addBlock(color: palette[column],
+                               at: CGPoint(x: CGFloat(position.x), y: CGFloat(position.y)))
             }
             scene.addBlock(color: singles[column], at: CGPoint(x: x, y: 310+CGFloat(column%2)*36))
         }
@@ -94,6 +95,7 @@ final class GameScene: SKScene {
         node.position = position
         node.zPosition = 1
         blocks[id] = node
+        matchScanner.invalidate()
         unassistedDrops.insert(id)
         addChild(node)
     }
@@ -224,6 +226,7 @@ final class GameScene: SKScene {
         body.velocity = .zero
         body.angularVelocity = 0
         block.highlight(true)
+        matchScanner.invalidate()
         hold = Hold(id: block.id, offset: CGPoint(x: block.position.x-neutral.x, y: block.position.y-neutral.y),
                     target: block.position, samples: [sample(neutral, time)])
         manager?.haptics.grab()
@@ -236,7 +239,7 @@ final class GameScene: SKScene {
     private func moveHold(to point: CGPoint, time: Double) {
         guard var item = hold else { return }
         // Keep the root inside the board. Its physical body remains dynamic.
-        let margin: CGFloat = 30
+        let margin = CGFloat(BlockLayout.dragMargin)
         item.target = CGPoint(x: min(size.width-margin, max(margin, point.x+item.offset.x)),
                               y: min(size.height-margin, max(margin, point.y+item.offset.y)))
         if item.samples.last?.time == time { item.samples.removeLast() }
@@ -248,6 +251,7 @@ final class GameScene: SKScene {
     private func finishHold(throwAt time: Double?) {
         guard let item = hold else { return }
         hold = nil
+        matchScanner.invalidate()
         guard let block = blocks[item.id], let body = block.physicsBody else { return }
         body.affectedByGravity = true
         body.isResting = false
@@ -277,11 +281,15 @@ final class GameScene: SKScene {
         guard pendingGroups.isEmpty else { return }
 
         let eligible = blocks.filter { $0.key != hold?.id }
-        var colors: [BlockID: BlockColor] = [:]
         var bodyIDs: [ObjectIdentifier: BlockID] = [:]
+        var poses: [MatchPose] = []
+        poses.reserveCapacity(eligible.count)
         for (id, block) in eligible {
-            colors[id] = block.blockColor
-            if let body = block.physicsBody { bodyIDs[ObjectIdentifier(body)] = id }
+            guard let body = block.physicsBody else { continue }
+            bodyIDs[ObjectIdentifier(body)] = id
+            poses.append(MatchPose(id: id, color: block.blockColor,
+                                   center: PlayVector(x: Double(block.position.x), y: Double(block.position.y)),
+                                   angle: Double(block.zRotation), resting: body.isResting))
         }
         var edges: Set<ContactEdge> = []
         for event in events {
@@ -294,30 +302,12 @@ final class GameScene: SKScene {
             }
         }
 
-        // Both real contacts and a 20 Hz geometry fallback for settled bodies.
-        if clock.time >= nextScan {
-            nextScan = clock.time + 0.05
-            var candidates: Set<ContactEdge> = []
-            let ordered = eligible.values.sorted { $0.id < $1.id }
-            for i in ordered.indices {
-                let a = ordered[i]
-                for b in ordered.dropFirst(i+1) where a.blockColor == b.blockColor {
-                    guard isSlow(a), isSlow(b),
-                          hypot(a.position.x-b.position.x,a.position.y-b.position.y) <= 59 else { continue }
-                    let polygonA = ContactGeometry.corners(center: PlayVector(x: Double(a.position.x), y: Double(a.position.y)), angle: Double(a.zRotation))
-                    let polygonB = ContactGeometry.corners(center: PlayVector(x: Double(b.position.x), y: Double(b.position.y)), angle: Double(b.zRotation))
-                    if ContactGeometry.distance(polygonA,polygonB) <= 2.5 { candidates.insert(ContactEdge(a.id,b.id)) }
-                }
-            }
-            edges.formUnion(candidates.intersection(nearPairs))
-            nearPairs = candidates
+        // The scanner uses the exact live poses, true contacts, and 20 Hz
+        // independent geometry scans. It also scans immediately on a contact
+        // change, even if that change arrives between scheduled scans.
+        if let groups = matchScanner.scan(poses: poses, physicalEdges: edges, at: clock.time) {
+            pendingGroups = groups
         }
-        pendingGroups = MatchFinder.components(in: BoardSnapshot(colors: colors, contacts: edges))
-    }
-
-    private func isSlow(_ block: BlockNode) -> Bool {
-        guard let body = block.physicsBody else { return false }
-        return body.isResting || (hypot(body.velocity.dx, body.velocity.dy)*unitsPerVelocity < 30 && abs(body.angularVelocity)<0.4)
     }
 
     private func calibrateVelocity() {
@@ -346,7 +336,6 @@ final class GameScene: SKScene {
         pendingGroups.removeAll(keepingCapacity: true)
         let valid = groups.map { $0.compactMap { blocks[$0] } }.filter { $0.count >= 3 }
         guard !valid.isEmpty else { return }
-        let popped = Set(valid.flatMap { $0.map(\.id) })
         let points = manager?.resolve(sizes: valid.map(\.count), at: clock.time) ?? 0
         let level = JuiceTuning.popLevel(blockCount: valid.map(\.count).max() ?? 3,
                                        multiplier: manager?.multiplier ?? 1)
@@ -370,7 +359,7 @@ final class GameScene: SKScene {
                 if preciseID == block.id { preciseID = nil }
             }
         }
-        nearPairs = nearPairs.filter { !popped.contains($0.low) && !popped.contains($0.high) }
+        matchScanner.invalidate()
         // Four blocks produce a physical shock; five or more attract at most
         // two remaining matching blocks. No extra score until genuine contact.
         for group in valid where group.count >= 4 {
@@ -426,9 +415,17 @@ final class GameScene: SKScene {
         guard blocks.count < 12, clock.time >= nextSpawn else { return }
         let palette: [BlockColor] = [.mint,.coral,.violet,.honey]
         let positions: [CGFloat] = [60,140,220,300]
-        let x = positions[spawnIndex % positions.count]
-        let position = CGPoint(x: x, y: size.height-32)
-        guard !blocks.values.contains(where: { hypot($0.position.x-position.x,$0.position.y-position.y)<60 }) else {
+        // Recheck all lanes before delaying a spawn. The conservative radius
+        // includes rotation, so larger blocks cannot be born overlapping.
+        let spawnY = size.height-CGFloat(BlockLayout.dragMargin)
+        let candidates = (0..<positions.count).map { offset in
+            CGPoint(x: positions[(spawnIndex+offset)%positions.count], y: spawnY)
+        }
+        guard let position = candidates.first(where: { candidate in
+            !blocks.values.contains { block in
+                hypot(block.position.x-candidate.x,block.position.y-candidate.y) < CGFloat(BlockLayout.spawnClearance)
+            }
+        }) else {
             nextSpawn = clock.time+0.12
             return
         }

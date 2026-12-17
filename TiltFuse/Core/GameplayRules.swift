@@ -34,9 +34,9 @@ struct ThrowModel {
 
 // Geometry follows the physical chamfered square, even when the face is enlarged.
 enum ContactGeometry {
-    static func corners(center: PlayVector, angle: Double, side: Double = 40) -> [PlayVector] {
+    static func corners(center: PlayVector, angle: Double, side: Double = BlockLayout.side) -> [PlayVector] {
         let h = side / 2
-        let k = h - side * 0.12
+        let k = h - side * BlockLayout.chamferFraction
         let c = cos(angle), s = sin(angle)
         return [(-k,-h),(k,-h),(h,-k),(h,k),(k,h),(-k,h),(-h,k),(-h,-k)].map { x,y in
             center + PlayVector(x: x*c-y*s, y: x*s+y*c)

@@ -35,3 +35,10 @@ Blokları tek parmakla tutup herhangi bir yöne fırlat. Aynı renkli üç veya 
 - Yerçekimi 9.8'den 7.056'ya (−%28) indi. Üstten bırakılan ve henüz temas etmemiş blokların uzun düşüş hızı ayrıca önceki teorik hızın %72'sinde sınırlandırılır. Atış ve şok impulsları korunur.
 
 Gerçek dokunsal hissiyat ve düşüş süresi fiziksel iPhone testinde değerlendirilmelidir. Ses sentezi, Fuse Window ve zorluk sistemi sonraki aşamalardadır.
+
+## v0.3.1 · Duran bloklarda eşleşme
+
+- 40 → 47 sahne birimli fizik gövdesi (+%17.5), 38 → 45 görsel yüz.
+- 4.5 birim gerçek çokgen yüzey toleransı ve 20 Hz yeniden kurulan temas grafı. Duran kümeler çarpışma bildirimi olmadan da bulunur. Hareketli veya uykuya geçmemiş yakın çiftler için 45 ms kalıcılık kontrol edilir.
+- Yeni gerçek temaslar düzenli taramayı beklemeden mevcut geometriyle birleştirilir. Ayrılmış çiftler, eldeki blok ve emekli blok kimlikleri eşleşme oluşturmaz.
+- Başlangıç konumları, spawn alanı ve parmak sınırları yeni boyuta uyarlandı. Yerçekimi, atış, titreşim ve kombo kuralları korunur.
