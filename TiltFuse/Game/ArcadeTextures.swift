@@ -77,6 +77,17 @@ enum ArcadeTextures {
                color: .white, width: 2.1)
     }
 
+    static let sparkle = render(size: CGSize(width: 16, height: 16), scale: 2) { context in
+        context.setFillColor(SKColor.white.cgColor)
+        context.move(to: CGPoint(x: 8, y: 0))
+        for point in [CGPoint(x: 10, y: 6), CGPoint(x: 16, y: 8), CGPoint(x: 10, y: 10),
+                      CGPoint(x: 8, y: 16), CGPoint(x: 6, y: 10), CGPoint(x: 0, y: 8), CGPoint(x: 6, y: 6)] {
+            context.addLine(to: point)
+        }
+        context.closePath()
+        context.fillPath()
+    }
+
     static func board(size: CGSize) -> SKTexture {
         if let backdrop, backdrop.size == size { return backdrop.texture }
         let texture = render(size: size, scale: 2) { context in

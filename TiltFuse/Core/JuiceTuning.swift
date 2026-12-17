@@ -2,7 +2,7 @@ import Foundation
 
 enum JuiceTuning {
     // Preserve launch impulses and the existing physics-world clock.
-    static let descentScale = 0.72
+    static let descentScale = 0.80
     static let gravity = -9.8 * descentScale
 
     static let audioVoiceCapacity = 24

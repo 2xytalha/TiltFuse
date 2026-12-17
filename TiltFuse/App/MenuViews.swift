@@ -1,4 +1,21 @@
 import SwiftUI
+import AudioToolbox
+import UIKit
+
+@MainActor
+enum ArcadeFeedback {
+    private static let impact = UIImpactFeedbackGenerator(style: .light)
+
+    static func click() {
+        let defaults = UserDefaults.standard
+        let legacy = (defaults.object(forKey: "tiltfuse.soundEffectsEnabled") as? Bool) ?? true
+        let volume = defaults.object(forKey: "tiltfuse.effectsVolume") as? Double
+        if (volume ?? (legacy ? 1 : 0)) > 0 {
+            AudioServicesPlaySystemSound(1104)
+        }
+        impact.impactOccurred()
+    }
+}
 
 enum TiltFuseColors {
     static let ink = Color(red: 0.17, green: 0.19, blue: 0.42)
@@ -17,7 +34,6 @@ extension View {
         let shape = RoundedRectangle(cornerRadius: radius)
         return background(Color.white, in: shape)
             .overlay(shape.strokeBorder(TiltFuseColors.rim, lineWidth: 3))
-            .shadow(color: TiltFuseColors.rim.opacity(0.35), radius: 0, y: 5)
     }
 }
 
@@ -147,7 +163,10 @@ struct MenuAction: View {
     }
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            ArcadeFeedback.click()
+            action()
+        } label: {
             Label(title, systemImage: symbol)
                 .font(.headline)
                 .foregroundStyle(TiltFuseColors.ink)
@@ -172,10 +191,76 @@ struct ArcadePressStyle: ButtonStyle {
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius)
                     .strokeBorder(.white.opacity(pressed ? 0.8 : 0), lineWidth: 1.5)
-                    .shadow(color: TiltFuseColors.mint.opacity(0.95), radius: 5)
                     .allowsHitTesting(false)
             }
             .scaleEffect(pressed && !reduceMotion ? 1.025 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.10), value: pressed)
+    }
+}
+
+
+struct TiltOptions: View {
+    @Binding var enabled: Bool
+    @Binding var sensitivity: Int
+    let queued: Bool
+    let recenter: () -> Void
+    @State private var expanded = false
+    private let names = ["Düşük", "Normal", "Yüksek"]
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Button {
+                ArcadeFeedback.click()
+                expanded.toggle()
+            } label: {
+                HStack {
+                    Label("Eğim Ayarları", systemImage: "gyroscope")
+                    Spacer()
+                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                }.frame(minHeight: 44)
+            }
+            .buttonStyle(ArcadePressStyle(cornerRadius: 12))
+            if expanded {
+                Button {
+                    ArcadeFeedback.click()
+                    enabled.toggle()
+                } label: {
+                    HStack {
+                        Text("Eğim kontrolü")
+                        Spacer()
+                        chip(enabled ? "Açık" : "Kapalı", selected: enabled)
+                    }
+                }
+                .buttonStyle(ArcadePressStyle(cornerRadius: 12))
+                if enabled {
+                    HStack(spacing: 5) {
+                        ForEach(names.indices, id: \.self) { index in
+                            Button {
+                                ArcadeFeedback.click()
+                                sensitivity = index
+                            } label: {
+                                chip(names[index], selected: sensitivity == index)
+                            }
+                            .buttonStyle(ArcadePressStyle(cornerRadius: 12))
+                            .accessibilityAddTraits(sensitivity == index ? .isSelected : [])
+                        }
+                    }
+                    MenuAction(queued ? "Merkezleme bekliyor" : "Eğimi merkezle",
+                               symbol: "scope", primary: false, action: recenter)
+                        .disabled(queued)
+                }
+            }
+        }
+        .font(.subheadline.bold())
+        .padding(12)
+        .arcadeCard(18)
+    }
+
+    private func chip(_ title: String, selected: Bool) -> some View {
+        Text(title).font(.footnote.bold()).lineLimit(1).minimumScaleFactor(0.7)
+            .frame(minWidth: 56, maxWidth: .infinity, minHeight: 44)
+            .background(selected ? TiltFuseColors.lime : TiltFuseColors.sky, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(selected ? TiltFuseColors.mint : TiltFuseColors.rim, lineWidth: 2))
     }
 }

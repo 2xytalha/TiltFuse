@@ -40,7 +40,19 @@ final class GameScene: SKScene {
     private var magneticContacts: [ContactEdge: Double] = [:]
     private var aimPlan: (source: BlockID, target: BlockID, start: Double, end: Double)?
     private var fusingIDs: Set<BlockID> = []
-    var reduceMotion = false
+    private let spectrum = SKSpriteNode()
+    private var lastHueUpdate = -1.0
+    var reduceMotion = false {
+        didSet {
+            guard reduceMotion != oldValue else { return }
+            spectrum.colorBlendFactor = reduceMotion ? 0 : 0.35
+            for id in incoming.keys {
+                if let block = blocks[id] {
+                    if reduceMotion { stopTrail(block) } else { startTrail(block) }
+                }
+            }
+        }
+    }
 
     private var cameraCenter: CGPoint { CGPoint(x: size.width/2, y: size.height/2) }
     private func neutralPoint(_ point: CGPoint) -> CGPoint {
@@ -79,7 +91,11 @@ final class GameScene: SKScene {
         scene.addChild(scene.boardCamera)
         scene.camera = scene.boardCamera
         // Anchor the background to the camera so shake never exposes empty edges.
-        let backdrop = SKSpriteNode(texture: ArcadeTextures.board(size: size), color: .white, size: size)
+        let backdrop = scene.spectrum
+        backdrop.texture = ArcadeTextures.board(size: size)
+        backdrop.size = size
+        backdrop.color = .white
+        backdrop.colorBlendFactor = 0.35
         backdrop.zPosition = -10
         scene.boardCamera.addChild(backdrop)
         scene.physicsWorld.contactDelegate = scene.recorder
@@ -156,6 +172,40 @@ final class GameScene: SKScene {
             body.usesPreciseCollisionDetection = true
         }
         addChild(node)
+        if incoming && !reduceMotion { startTrail(node) }
+    }
+
+    private func startTrail(_ block: BlockNode) {
+        let tint = BlockNode.tint(block.blockColor)
+        for stars in [false, true] {
+            let emitter = SKEmitterNode()
+            emitter.name = "descent"
+            emitter.targetNode = self
+            emitter.zPosition = -1
+            emitter.position.y = BlockNode.side * (stars ? 0.28 : 0.43)
+            emitter.particleTexture = stars ? ArcadeTextures.sparkle : ArcadeTextures.tile(block.blockColor)
+            emitter.particleColor = tint
+            emitter.particleColorBlendFactor = 1
+            emitter.particleBlendMode = .alpha
+            emitter.particleBirthRate = stars ? 17 : 55
+            emitter.particleLifetime = stars ? 0.26 : 0.13
+            emitter.particlePositionRange = CGVector(dx: BlockNode.side * (stars ? 1.48 : 0.48), dy: 6)
+            emitter.particleScale = stars ? 0.74 : 0.41
+            emitter.particleScaleSpeed = stars ? -2.4 : -3
+            emitter.particleAlpha = stars ? 0.96 : 0.19
+            emitter.particleAlphaSpeed = stars ? -3.6 : -1.45
+            emitter.emissionAngle = .pi / 2
+            emitter.emissionAngleRange = .pi
+            emitter.particleSpeed = stars ? 56 : 8
+            emitter.particleRotationSpeed = stars ? 3 : 0
+            block.addChild(emitter)
+        }
+    }
+
+    private func stopTrail(_ block: BlockNode) {
+        for child in block.children where child.name == "descent" {
+            child.removeFromParent()
+        }
     }
 
     // A single touch owns the current drag. UIKit touch callbacks only enqueue
@@ -215,6 +265,11 @@ final class GameScene: SKScene {
         previousFrame = currentTime
         clock.advance(to: currentTime)
         manager?.updateElapsed(clock.elapsed)
+        if !reduceMotion, clock.elapsed - lastHueUpdate >= 1.0 / 24.0 {
+            lastHueUpdate = clock.elapsed
+            let hue = (0.52 + clock.elapsed / 96).truncatingRemainder(dividingBy: 1)
+            spectrum.color = SKColor(hue: CGFloat(hue), saturation: 0.42, brightness: 1, alpha: 1)
+        }
         burstRenderer.advance(by: frameDelta)
         if reduceMotion { cameraShake.reset() }
         let shake = cameraShake.advance(by: frameDelta)
@@ -637,6 +692,7 @@ final class GameScene: SKScene {
                 velocity: CGVector(dx: velocity.dx*unitsPerVelocity,dy: velocity.dy*unitsPerVelocity),
                 level: level, reduceMotion: reduceMotion)
             blocks.removeValue(forKey: block.id)
+            stopTrail(block)
             incoming.removeValue(forKey: block.id)
             incomingContacts.remove(block.id)
             spawnProtected.remove(block.id)
@@ -702,14 +758,6 @@ final class GameScene: SKScene {
         label.fontSize = 19
         label.fontColor = color
         label.zPosition = 30
-        let shadow = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        shadow.text = label.text
-        shadow.fontSize = label.fontSize
-        shadow.verticalAlignmentMode = .center
-        shadow.fontColor = SKColor(red: 0.19, green: 0.16, blue: 0.42, alpha: 0.84)
-        shadow.position.y = -1.5
-        shadow.zPosition = -1
-        label.addChild(shadow)
         let margin = label.frame.width * 0.57 + 4
         label.position = CGPoint(x: min(size.width - margin, max(margin, center.x)),
                                  y: min(size.height - 32, max(16, center.y + 9)))
@@ -767,6 +815,7 @@ final class GameScene: SKScene {
 
     private func finishIncoming(_ block: BlockNode) {
         guard incoming.removeValue(forKey: block.id) != nil else { return }
+        stopTrail(block)
         incomingContacts.remove(block.id)
         guard let body = block.physicsBody else { return }
         body.affectedByGravity = true

@@ -6,7 +6,7 @@ struct BlockID: Hashable, Comparable, Sendable {
 }
 
 enum BlockColor: UInt8, CaseIterable, Hashable, Sendable {
-    case mint, coral, violet, honey, blue, rose, green, orange
+    case mint, coral, violet, honey, blue, rose, green, orange, lime, indigo, ice
 }
 
 struct ContactEdge: Hashable, Sendable {

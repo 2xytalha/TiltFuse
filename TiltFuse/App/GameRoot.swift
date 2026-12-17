@@ -170,6 +170,7 @@ struct GameRoot: View {
                             .lineLimit(1).minimumScaleFactor(0.65)
                     }
                     Button {
+                        ArcadeFeedback.click()
                         scene?.suspend()
                         manuallyPaused = true
                     } label: {
@@ -222,28 +223,10 @@ struct GameRoot: View {
 
                     AudioLevels(music: $musicVolume, effects: $effectsVolume)
 
-                    DisclosureGroup("Eğim Ayarları") {
-                        VStack(spacing: 10) {
-                            Toggle("Eğim kontrolü", isOn: $tiltEnabled)
-                            if tiltEnabled {
-                                Picker("Eğim hassasiyeti", selection: $tiltSensitivity) {
-                                    Text("Düşük").tag(0)
-                                    Text("Normal").tag(1)
-                                    Text("Yüksek").tag(2)
-                                }
-                                .pickerStyle(.segmented)
-                                Button(recenterQueued ? "Devam edince merkezlenecek" : "Eğimi yeniden merkezle") {
-                                    manager.tilt.recenter()
-                                    recenterQueued = true
-                                }
-                                .buttonStyle(ArcadePressStyle(cornerRadius: 10))
-                                .disabled(recenterQueued)
-                                .font(.subheadline)
-                            }
-                        }
-                        .padding(.top, 8)
+                    TiltOptions(enabled: $tiltEnabled, sensitivity: $tiltSensitivity, queued: recenterQueued) {
+                        manager.tilt.recenter()
+                        recenterQueued = true
                     }
-                    .tint(mint)
 
                     VStack(spacing: 8) {
                         MenuAction("Devam Et", symbol: "play.fill") { manuallyPaused = false }
@@ -287,7 +270,10 @@ struct GameRoot: View {
                 .padding(12)
                 .background(TiltFuseColors.sky, in: RoundedRectangle(cornerRadius: 12))
                 MenuAction("Yeniden Oyna", symbol: "arrow.clockwise") { restart() }
-                Button("Ana Menü") { returnToMainMenu() }
+                Button("Ana Menü") {
+                    ArcadeFeedback.click()
+                    returnToMainMenu()
+                }
                     .buttonStyle(ArcadePressStyle(cornerRadius: 10))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)

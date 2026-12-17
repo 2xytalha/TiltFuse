@@ -34,6 +34,9 @@ final class BlockNode: SKNode {
         case .rose: SKColor(red: 1.00, green: 0.19, blue: 0.72, alpha: 1)
         case .green: SKColor(red: 0.24, green: 0.86, blue: 0.28, alpha: 1)
         case .orange: SKColor(red: 1.00, green: 0.46, blue: 0.045, alpha: 1)
+        case .lime: SKColor(red: 0.74, green: 0.95, blue: 0.04, alpha: 1)
+        case .indigo: SKColor(red: 0.21, green: 0.13, blue: 0.73, alpha: 1)
+        case .ice: SKColor(red: 0.26, green: 0.79, blue: 1.00, alpha: 1)
         }
     }
 

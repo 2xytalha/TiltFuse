@@ -2,8 +2,8 @@ import Foundation
 
 enum JuiceChecks {
     static func run() {
-        precondition(abs(JuiceTuning.gravity - (-7.056)) < 0.00001)
-        print("PASS preserved 28 percent gravity reduction for thrown and landed blocks")
+        precondition(abs(JuiceTuning.gravity - (-7.84)) < 0.00001)
+        print("PASS updated gravity for thrown and landed blocks")
 
         precondition(JuiceTuning.throwLevel(speed: 0, deltaSpeed: 960) == nil)
         precondition(JuiceTuning.throwLevel(speed: 65, deltaSpeed: 65) == 0)
