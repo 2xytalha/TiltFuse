@@ -13,7 +13,16 @@ final class GameManager: ObservableObject {
         String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
 
-    var durationText: String { Self.timeText(seconds) }
+    @Published private(set) var mode = GameMode.endless
+    @Published private(set) var blitz = BlitzRound()
+    @Published private(set) var dangerSeconds: Int?
+    var timeLeft: Int { blitz.remaining(at: Double(seconds)) }
+    var durationText: String { Self.timeText(mode == .blitz ? timeLeft : seconds) }
+
+    static func record(for mode: GameMode) -> Int64 {
+        Int64(UserDefaults.standard.integer(forKey: mode.recordKey))
+    }
+
     var factor: ScoreFactor { ScoreFactor(level: difficulty.level, chain: multiplier) }
     var lastFactor: ScoreFactor { scoring.lastFactor }
 
@@ -23,7 +32,7 @@ final class GameManager: ObservableObject {
     @Published private(set) var difficulty = DifficultyProfile.initial
     @Published private(set) var lives = RoundLives.maximum
     @Published private(set) var isGameOver = false
-    @Published private(set) var highScore = Int64(UserDefaults.standard.integer(forKey: "tiltfuse.highScore"))
+    @Published private(set) var highScore = GameManager.record(for: .endless)
     @Published private(set) var damageSerial = 0
     private var health = RoundLives()
     private var scoring = RoundScoring()
@@ -31,8 +40,12 @@ final class GameManager: ObservableObject {
     let audio = AudioManager()
     let tilt = TiltController()
 
-    func reset() {
-        preview = BlockPreview(color: DifficultyProfile.initial.palette.randomElement() ?? .mint)
+    func reset(mode: GameMode) {
+        self.mode = mode
+        highScore = Self.record(for: mode)
+        blitz = BlitzRound()
+        dangerSeconds = nil
+        preview = BlockPreview(color: mode.profile(at: 0).palette.randomElement() ?? .mint)
         seconds = 0
         haptics.stopPlayers()
         audio.stopEffects()
@@ -43,8 +56,25 @@ final class GameManager: ObservableObject {
         publish()
     }
 
+    func expireBlitz(at elapsed: Double) -> Bool {
+        guard mode == .blitz, elapsed >= Double(blitz.deadline) else { return false }
+        seconds = blitz.deadline
+        dangerSeconds = nil
+        isGameOver = true
+        return true
+    }
+
+    func updateOverflow(_ countdown: Int?) {
+        guard mode == .blitz, !isGameOver, dangerSeconds != countdown else { return }
+        dangerSeconds = countdown
+        if countdown == 0 {
+            haptics.damage()
+            isGameOver = true
+        }
+    }
+
     func damage() {
-        guard health.lose() else { return }
+        guard mode == .endless, health.lose() else { return }
         lives = health.remaining
         damageSerial += 1
         haptics.damage()
@@ -52,9 +82,12 @@ final class GameManager: ObservableObject {
     }
 
     @discardableResult
-    func resolve(sizes: [Int], cleared: Int, at time: Double) -> Int64 {
-        guard !isGameOver else { return 0 }
+    func resolve(sizes: [Int], cleared: Int, at time: Double, elapsed: Double) -> Int64 {
+        guard !isGameOver, !expireBlitz(at: elapsed) else { return 0 }
         let points = scoring.resolve(sizes: sizes, cleared: cleared, at: time, difficulty: difficulty)
+        if mode == .blitz, points > 0 {
+            blitz.recordResolution(multiplier: scoring.multiplier, elapsed: elapsed)
+        }
         publish()
         return points
     }
@@ -74,7 +107,7 @@ final class GameManager: ObservableObject {
     }
 
     private func publish() {
-        let progress = DifficultyProfile.at(elapsed: Double(seconds))
+        let progress = mode.profile(at: Double(seconds))
         if difficulty != progress {
             if difficulty.stage != progress.stage {
                 scoring.resetChain()
@@ -85,7 +118,7 @@ final class GameManager: ObservableObject {
         if score != scoring.score { score = scoring.score }
         if score > highScore {
             highScore = score
-            UserDefaults.standard.set(highScore, forKey: "tiltfuse.highScore")
+            UserDefaults.standard.set(highScore, forKey: mode.recordKey)
         }
         if multiplier != scoring.multiplier { multiplier = scoring.multiplier }
         if bestCombo != scoring.bestCombo { bestCombo = scoring.bestCombo }

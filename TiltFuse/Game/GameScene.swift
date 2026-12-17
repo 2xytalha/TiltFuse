@@ -30,6 +30,7 @@ final class GameScene: SKScene {
     private let boardCamera = SKCameraNode()
     private let ceiling = SKShapeNode()
     private var ceilingHazard = CeilingHazard()
+    private var overflow = BlitzOverflow()
     private var pendingDamage = false
     private var ceilingY: CGFloat { CGFloat(CeilingLayout.ceilingY(height: Double(size.height))) }
     private var cameraShake = CameraShake()
@@ -160,7 +161,7 @@ final class GameScene: SKScene {
         matchScanner.invalidate()
         if incoming, let body = node.physicsBody {
             self.incoming[id] = manager?.difficulty ?? .initial
-            spawnProtected.insert(id)
+            if manager?.mode == .endless { spawnProtected.insert(id) }
             incomingContacts.remove(id)
             body.affectedByGravity = false
             body.allowsRotation = false
@@ -273,6 +274,11 @@ final class GameScene: SKScene {
         frameDelta = previousFrame.map { max(0, currentTime - $0) } ?? 0
         previousFrame = currentTime
         clock.advance(to: currentTime)
+        // Expiry wins over touches and matches queued by the previous frame.
+        if manager?.expireBlitz(at: clock.elapsed) == true {
+            freezeFinishedRound()
+            return
+        }
         burstRenderer.advance(by: frameDelta)
         if reduceMotion { cameraShake.reset() }
         let shake = cameraShake.advance(by: frameDelta)
@@ -288,19 +294,23 @@ final class GameScene: SKScene {
             pendingDamage = false
             manager?.damage()
             if manager?.isGameOver == true {
-                physicsWorld.speed = 0
-                activeTouch = nil
-                inputs.removeAll()
-                pendingGroups.removeAll()
-                clusterFuse = ClusterFuse()
+                freezeFinishedRound()
                 return
             }
         }
         // Finish the preceding physics frame before advancing the level.
         manager?.tick(at: clock.time, elapsed: clock.elapsed)
-        updateStage()
+        if manager?.mode == .endless { updateStage() }
         guard !clock.preparing else { return }
         processInput()
+        // A last-frame grab or completed fusion can still rescue a full board.
+        if let manager, manager.mode == .blitz {
+            manager.updateOverflow(blitzCountdown())
+            if manager.isGameOver {
+                freezeFinishedRound()
+                return
+            }
+        }
 
         if clock.remainingHitstop > 0 {
             motionSamples.removeAll(keepingCapacity: true)
@@ -332,6 +342,33 @@ final class GameScene: SKScene {
                 return MotionSample(position: block.position, velocity: body.velocity)
             }
         }
+    }
+
+    private func freezeFinishedRound() {
+        physicsWorld.speed = 0
+        isPaused = true
+        activeTouch = nil
+        hold = nil
+        inputs.removeAll()
+        pendingGroups.removeAll()
+        clusterFuse = ClusterFuse()
+    }
+
+    private func blitzCountdown() -> Int? {
+        let line = CeilingLayout.dangerY(height: Double(size.height))
+        var samples: [BlitzOverflow.Sample] = []
+        for (id, block) in blocks {
+            let y = Double(block.position.y)
+            guard y + BlockLayout.radius >= line, incoming[id] == nil,
+                  id != hold?.id, !fusingIDs.contains(id), let body = block.physicsBody else { continue }
+            let center = PlayVector(x: Double(block.position.x), y: y)
+            let corners = ContactGeometry.corners(center: center, angle: Double(block.zRotation))
+            guard corners.contains(where: { $0.y >= line }) else { continue }
+            let speed = hypot(body.velocity.dx, body.velocity.dy) * unitsPerVelocity
+            samples.append(.init(id: id, resting: body.isResting, speed: Double(speed),
+                                 spin: Double(body.angularVelocity)))
+        }
+        return overflow.inspect(samples, at: clock.time)
     }
 
     private func prepareNextStage() {
@@ -595,6 +632,7 @@ final class GameScene: SKScene {
         guard let block = selected, let body = block.physicsBody else { return }
         magneticContacts = magneticContacts.filter { edge, _ in edge.low != block.id && edge.high != block.id }
         if preciseID == block.id { preciseID = nil }
+        overflow.rescue(block.id)
         finishIncoming(block)
         body.usesPreciseCollisionDetection = false
         body.isResting = false
@@ -678,7 +716,7 @@ final class GameScene: SKScene {
                 aimPlan = nil
             }
         }
-        inspectCeiling(events: events)
+        if manager?.mode == .endless { inspectCeiling(events: events) }
         guard pendingGroups.isEmpty else { return }
 
         let eligible = blocks.filter { $0.key != hold?.id }
@@ -716,7 +754,7 @@ final class GameScene: SKScene {
             let decision = clusterFuse.inspect(components: groups, at: clock.time)
             pendingGroups = decision.ready
             fusingIDs = decision.fusing.union(decision.ready.joined())
-            checkRescue()
+            if manager?.mode == .endless { checkRescue() }
             for (id, block) in blocks {
                 block.setFusing(decision.fusing.contains(id))
             }
@@ -818,7 +856,9 @@ final class GameScene: SKScene {
         }
         let extra = reward.extraBlocks(poses: poses, matched: matched, crosses: crosses)
         let retired = matched.union(extra)
-        manager.resolve(sizes: sizes, cleared: extra.count, at: clock.time)
+        let previousBonus = manager.blitz.bonusSeconds
+        manager.resolve(sizes: sizes, cleared: extra.count, at: clock.time, elapsed: clock.elapsed)
+        if manager.blitz.bonusSeconds > previousBonus { showFever() }
         let level = manager.playMatchFeedback(sizes: sizes)
         cameraShake.begin(level: level, reduceMotion: reduceMotion)
         if let hold, retired.contains(hold.id) {
@@ -860,6 +900,20 @@ final class GameScene: SKScene {
         }
         clock.hitstop()
         physicsWorld.speed = 0
+    }
+
+    private func showFever() {
+        boardCamera.childNode(withName: "fever")?.removeFromParent()
+        let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        label.name = "fever"
+        label.text = "FEVER!  +\(BlitzRound.rewardSeconds) sn"
+        label.fontSize = 25
+        label.fontColor = SKColor(red: 0.78, green: 0.10, blue: 0.36, alpha: 1)
+        label.position = CGPoint(x: 0, y: size.height * 0.24)
+        label.zPosition = 100
+        boardCamera.addChild(label)
+        let rise = SKAction.moveBy(x: 0, y: reduceMotion ? 0 : 16, duration: 0.32)
+        label.run(.sequence([rise, .wait(forDuration: 0.45), .fadeOut(withDuration: 0.22), .removeFromParent()]))
     }
 
     private func retire(_ block: BlockNode, delay: Double, level: Int) {
@@ -1082,7 +1136,9 @@ final class GameScene: SKScene {
                 return ContactGeometry.distance(polygon, occupied) < 2
             }
         }) else { return }
-        let next = rescue.color(forSuccessfulSpawn: palette, roll: Double.random(in: 0..<1))
+        let next = manager.mode == .endless
+            ? rescue.color(forSuccessfulSpawn: palette, roll: Double.random(in: 0..<1))
+            : (palette.randomElement() ?? .mint)
         let color = manager.consumePreview(next: next)
         addBlock(color: color, at: position, incoming: true)
         spawnIndex += 1

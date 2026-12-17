@@ -81,8 +81,7 @@ private struct FloatingTiles: View {
 }
 
 struct MainMenu: View {
-    let highScore: Int64
-    let start: () -> Void
+    let start: (GameMode) -> Void
     let openSettings: () -> Void
 
     var body: some View {
@@ -96,11 +95,14 @@ struct MainMenu: View {
                     .font(.system(size: 61, weight: .black, design: .rounded))
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .accessibilityElement(children: .combine)
-                    VStack(spacing: 4) {
-                        Label("En Yüksek Skor", systemImage: "trophy.fill").font(.headline)
-                        Text(highScore.formatted()).font(.system(.largeTitle, design: .rounded, weight: .heavy))
+                    Text("OYUN MODU SEÇ")
+                        .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                        .tracking(1.4)
+                    VStack(spacing: 12) {
+                        ForEach(GameMode.allCases, id: \.self) { mode in
+                            modeButton(mode)
+                        }
                     }
-                    MenuAction("Başla", symbol: "play.fill", action: start)
                     MenuAction("Ayarlar", symbol: "gearshape.fill", primary: false, action: openSettings)
                 }
                 .padding(24).frame(maxWidth: 340).arcadeCard().padding(24)
@@ -109,6 +111,37 @@ struct MainMenu: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .background(FloatingTiles().ignoresSafeArea())
+    }
+
+    private func modeButton(_ mode: GameMode) -> some View {
+        let timed = mode == .blitz
+        let accent = timed ? Color(red: 0.76, green: 0.12, blue: 0.35) : TiltFuseColors.mint
+        let fill = timed ? Color(red: 1, green: 0.92, blue: 0.90) : Color(red: 0.84, green: 1, blue: 0.94)
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        return Button {
+            ArcadeFeedback.click()
+            start(mode)
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Image(systemName: timed ? "bolt.fill" : "infinity").foregroundStyle(accent)
+                    Text(mode.title).font(.system(size: 19, weight: .heavy, design: .rounded))
+                    Spacer(minLength: 2)
+                    Image(systemName: "play.fill").font(.caption).foregroundStyle(accent)
+                }
+                Text(timed ? "2 dakika • Kombolarla süre kazan" : "5 can • Sınırsız süre")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                Label("Rekor  \(GameManager.record(for: mode).formatted())", systemImage: "trophy.fill")
+                    .font(.system(.caption, design: .rounded, weight: .bold))
+                    .monospacedDigit().foregroundStyle(accent)
+            }
+            .lineLimit(1).minimumScaleFactor(0.72)
+            .padding(14)
+            .background(fill, in: shape)
+            .overlay(shape.strokeBorder(accent.opacity(0.55), lineWidth: 2))
+        }
+        .buttonStyle(ArcadePressStyle(cornerRadius: 18))
+        .accessibilityHint("Oyunu başlatır")
     }
 }
 

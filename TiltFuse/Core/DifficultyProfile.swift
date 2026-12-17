@@ -43,6 +43,12 @@ struct DifficultyProfile: Equatable, Sendable {
         return Self(level: 1 + step, colorCount: count, paceStep: step)
     }
 
+    // A short, capped ramp with no stage changes or passive score boosts.
+    static func blitz(elapsed: Double) -> Self {
+        let fraction = min(1, max(0, elapsed / Double(BlitzRound.duration)))
+        return Self(level: 1, colorCount: 4, paceStep: 10 + Int(18 * fraction))
+    }
+
     // Reach a noticeable pace early and taper the increase near the cap.
     private var pace: Double {
         let base = pow(Double(paceStep) / Double(Self.maximumLevel - 1), 0.55)

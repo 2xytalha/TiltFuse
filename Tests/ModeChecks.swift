@@ -1,0 +1,70 @@
+enum ModeChecks {
+    static func run() {
+        precondition(GameMode.endless.recordKey == "tiltfuse.highScore")
+        precondition(GameMode.blitz.recordKey != GameMode.endless.recordKey)
+        let opening = GameMode.blitz.profile(at: 0)
+        let finish = GameMode.blitz.profile(at: 120)
+        precondition(opening.spawnInterval < DifficultyProfile.initial.spawnInterval)
+        precondition(finish.spawnInterval < opening.spawnInterval)
+        precondition(finish.maximumSpeed > opening.maximumSpeed)
+        precondition(finish == GameMode.blitz.profile(at: 900))
+        precondition(finish.level == 1 && finish.colorCount == 4 && finish.stage == .opening)
+        precondition(GameMode.endless.profile(at: 900).stage == .hard)
+        checkClockAndFever()
+        checkOverflow()
+        print("PASS Blitz active time, Fever, overflow saves and mode isolation")
+    }
+
+    private static func checkClockAndFever() {
+        var round = BlitzRound()
+        var clock = PlayClock()
+        clock.advance(to: 0)
+        precondition(round.remaining(at: clock.elapsed) == 120)
+        clock.advance(to: 118)
+        clock.suspend()
+        clock.advance(to: 140)
+        clock.resume()
+        clock.advance(to: 148)
+        precondition(round.remaining(at: clock.elapsed) == 2)
+        clock.hitstop(seconds: 0.25)
+        clock.advance(to: 149)
+        precondition(clock.time == 118.75 && round.remaining(at: clock.elapsed) == 1)
+
+        var scoring = RoundScoring()
+        for index in 0...4 {
+            let time = Double(114 + index)
+            scoring.resolve(sizes: [3, 4], at: time)
+            round.recordResolution(multiplier: scoring.multiplier, elapsed: time)
+            precondition(round.fever == index && round.bonusSeconds == 0)
+        }
+        var expired = round
+        clock.advance(to: 150)
+        expired.recordResolution(multiplier: 6, elapsed: clock.elapsed)
+        precondition(expired.remaining(at: clock.elapsed) == 0 && expired.bonusSeconds == 0)
+        round.recordResolution(multiplier: 6, elapsed: 119.99)
+        precondition(round.fever == 0 && round.remaining(at: 120) == 2)
+        for _ in 0..<5 { round.recordResolution(multiplier: 2, elapsed: 121) }
+        precondition(round.deadline == 124 && round.remaining(at: 125) == 0)
+        precondition(BlitzRound().deadline == 120)
+    }
+
+    private static func checkOverflow() {
+        let a = BlitzOverflow.Sample(id: BlockID(rawValue: 1), resting: true, speed: 0, spin: 0)
+        let b = BlitzOverflow.Sample(id: BlockID(rawValue: 2), resting: true, speed: 0, spin: 0)
+        let slow = BlitzOverflow.Sample(id: a.id, resting: false, speed: 1, spin: -0.1)
+        let moving = BlitzOverflow.Sample(id: a.id, resting: false, speed: 40, spin: 0)
+        let rotating = BlitzOverflow.Sample(id: a.id, resting: false, speed: 0, spin: -0.5)
+        var risk = BlitzOverflow()
+        precondition(risk.inspect([a], at: 0) == 3)
+        precondition(risk.inspect([a, b], at: 1) == 2)
+        risk.rescue(a.id)
+        precondition(risk.inspect([moving, b], at: 3) == 1)
+        precondition(risk.inspect([], at: 4) == nil)
+        precondition(risk.inspect([slow], at: 5) == nil)
+        precondition(risk.inspect([rotating], at: 5.1) == nil)
+        precondition(risk.inspect([slow], at: 5.2) == nil)
+        precondition(risk.inspect([slow], at: 5.34) == nil)
+        precondition(risk.inspect([slow], at: 5.36) == 3)
+        precondition(risk.inspect([slow], at: 8.36) == 0)
+    }
+}

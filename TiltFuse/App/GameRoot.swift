@@ -48,7 +48,7 @@ struct GameRoot: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .defaultScrollAnchor(.center)
             } else {
-                MainMenu(highScore: manager.highScore, start: startGame) { showingSettings = true }
+                MainMenu(start: startGame) { showingSettings = true }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -154,6 +154,16 @@ struct GameRoot: View {
                     .id(ObjectIdentifier(scene))
                     .allowsHitTesting(isPlaying)
             }
+            if isPlaying, let remaining = manager.dangerSeconds {
+                Label("TAŞMA  \(remaining) sn", systemImage: "exclamationmark.triangle.fill")
+                    .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                    .monospacedDigit().foregroundStyle(.white)
+                    .padding(.horizontal, 14).padding(.vertical, 6)
+                    .background(Color(red: 0.81, green: 0.08, blue: 0.19), in: Capsule())
+                    .padding(.top, 10)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .allowsHitTesting(false)
+            }
             if manager.isGameOver { gameOverOverlay }
             else if manuallyPaused || phase != .active { pauseOverlay }
             frame.fill(danger.opacity(flashOpacity))
@@ -180,7 +190,7 @@ struct GameRoot: View {
             .accessibilityLabel("Skor \(manager.score.formatted())")
 
             VStack(spacing: 4) {
-                Text("SV \(manager.difficulty.level)")
+                Text(manager.mode == .blitz ? "BLITZ" : "SV \(manager.difficulty.level)")
                     .font(.system(size: 14, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                 HStack(spacing: manager.difficulty.colorCount > 8 ? 1.5 : 3) {
@@ -194,16 +204,18 @@ struct GameRoot: View {
             .padding(.horizontal, 9)
             .hudCard(Color(red: 0.93, green: 0.98, blue: 0.94))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Seviye \(manager.difficulty.level), \(manager.difficulty.colorCount) renk")
+            .accessibilityLabel(manager.mode == .blitz ? "Blitz, \(manager.difficulty.colorCount) renk"
+                                : "Seviye \(manager.difficulty.level), \(manager.difficulty.colorCount) renk")
 
             VStack(spacing: 1) {
-                Text("SÜRE")
+                Text(manager.mode == .blitz ? "KALAN" : "SÜRE")
                 Text(manager.durationText)
                     .font(.system(size: 17, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                     .minimumScaleFactor(0.7)
             }
             .padding(.horizontal, 6)
+            .foregroundStyle(manager.mode == .blitz && manager.timeLeft <= 10 ? Color.red : ink)
             .hudCard(Color(red: 0.94, green: 0.92, blue: 1))
             .frame(width: 74)
             .accessibilityElement(children: .combine)
@@ -235,6 +247,11 @@ struct GameRoot: View {
                         .foregroundStyle(mint)
                         .accessibilityAddTraits(.isHeader)
 
+                    if manager.mode == .blitz {
+                        Text("×2 ve üstü her kombo Fever’a 1 puan verir. 5 puanda +2 sn kazanırsın. Çizgiyi aşan blokları 3 saniyede kurtar.")
+                            .font(.footnote.weight(.medium)).multilineTextAlignment(.center)
+                    }
+
                     AudioLevels(music: $musicVolume, effects: $effectsVolume)
 
                     TiltOptions(enabled: $tiltEnabled, sensitivity: $tiltSensitivity, queued: recenterQueued) {
@@ -263,45 +280,65 @@ struct GameRoot: View {
     private var gameOverOverlay: some View {
         ZStack {
             TiltFuseColors.spectrum(elapsed: reduceMotion ? 0 : (scene?.elapsed ?? 0))
-            VStack(spacing: 12) {
-                Image(systemName: "heart.slash.fill")
-                    .font(.system(size: 30, weight: .bold)).foregroundStyle(danger)
-                Text("Oyun Bitti").font(.title.bold())
-                VStack(spacing: 4) {
-                    Text("FINAL SKOR").font(.caption2.bold()).tracking(1.5).foregroundStyle(.secondary)
-                    Text(manager.score.formatted())
-                        .font(.system(size: 42, weight: .heavy, design: .rounded))
-                        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-                }
-                Label("Süre  \(manager.durationText)", systemImage: "stopwatch.fill")
-                    .font(.title3.bold()).monospacedDigit().foregroundStyle(.indigo)
-                HStack {
-                    Image(systemName: "trophy.fill").foregroundStyle(.yellow)
-                    Text("En Yüksek Skor").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    Spacer()
-                    Text(manager.highScore.formatted()).font(.subheadline.bold()).monospacedDigit()
-                }
-                .padding(12)
-                .background(TiltFuseColors.sky, in: RoundedRectangle(cornerRadius: 12))
-                MenuAction("Yeniden Oyna", symbol: "arrow.clockwise") { restart() }
-                Button("Ana Menü") {
-                    ArcadeFeedback.click()
-                    returnToMainMenu()
-                }
-                    .buttonStyle(ArcadePressStyle(cornerRadius: 10))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(minHeight: 44)
+            ScrollView {
+                resultCard
             }
-            .padding(24)
-            .frame(maxWidth: 300)
-            .arcadeCard()
+            .scrollBounceBehavior(.basedOnSize)
+            .defaultScrollAnchor(.center)
         }
         .disabled(phase != .active)
     }
 
-    private func startGame() {
-        restart()
+    private var resultCard: some View {
+        VStack(spacing: 12) {
+            if manager.mode == .blitz {
+                Label(manager.mode.title, systemImage: "bolt.fill")
+                    .font(.headline.bold()).foregroundStyle(.pink)
+                Text(manager.dangerSeconds == 0 ? "Tahta taştı" : "Süre doldu")
+                    .font(.title.bold())
+            } else {
+                Image(systemName: "heart.slash.fill")
+                    .font(.system(size: 30, weight: .bold)).foregroundStyle(danger)
+                Text("Oyun Bitti").font(.title.bold())
+            }
+            VStack(spacing: 4) {
+                Text("FINAL SKOR").font(.caption2.bold()).tracking(1.5).foregroundStyle(.secondary)
+                Text(manager.score.formatted())
+                    .font(.system(size: 42, weight: .heavy, design: .rounded))
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            }
+            if manager.mode == .blitz {
+                Text("En iyi kombo ×\(manager.bestCombo)  •  Fever +\(manager.blitz.bonusSeconds) sn")
+                    .font(.subheadline.bold()).minimumScaleFactor(0.8).lineLimit(1)
+            }
+            Label("Süre  \(GameManager.timeText(manager.seconds))", systemImage: "stopwatch.fill")
+                .font(.title3.bold()).monospacedDigit().foregroundStyle(.indigo)
+            HStack {
+                Image(systemName: "trophy.fill").foregroundStyle(.yellow)
+                Text("En Yüksek Skor").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Spacer()
+                Text(manager.highScore.formatted()).font(.subheadline.bold()).monospacedDigit()
+            }
+            .padding(12)
+            .background(TiltFuseColors.sky, in: RoundedRectangle(cornerRadius: 12))
+            MenuAction("Yeniden Oyna", symbol: "arrow.clockwise") { restart() }
+            Button("Ana Menü") {
+                ArcadeFeedback.click()
+                returnToMainMenu()
+            }
+                .buttonStyle(ArcadePressStyle(cornerRadius: 10))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(minHeight: 44)
+        }
+        .padding(24)
+        .frame(maxWidth: 300)
+        .arcadeCard()
+        .frame(maxWidth: .infinity)
+    }
+
+    private func startGame(_ mode: GameMode) {
+        restart(mode: mode)
         showingGame = true
     }
 
@@ -315,9 +352,9 @@ struct GameRoot: View {
         flashOpacity = 0
     }
 
-    private func restart() {
+    private func restart(mode: GameMode? = nil) {
         scene?.suspend()
-        manager.reset()
+        manager.reset(mode: mode ?? manager.mode)
         let replacement = GameScene.makeDemo(manager: manager)
         replacement.reduceMotion = reduceMotion
         scene = replacement
@@ -359,15 +396,25 @@ private struct RoundFooter: View {
             let wing = max(0, (geometry.size.width - side) / 2 - gap)
             HStack(spacing: gap) {
                 VStack(spacing: 4) {
-                    lives
-                    levelGoal
+                    if manager.mode == .blitz {
+                        fever
+                        targetCard("Kazanılan süre", value: "+\(manager.blitz.bonusSeconds) sn", fill: TiltFuseColors.sky)
+                    } else {
+                        lives
+                        levelGoal
+                    }
                 }
                 .frame(width: wing)
                 preview
                     .frame(width: side, height: side)
                 VStack(spacing: 4) {
                     combo
-                    factorGoal
+                    if manager.mode == .blitz {
+                        targetCard("En iyi kombo", value: "×\(manager.bestCombo)",
+                                   fill: Color(red: 0.94, green: 0.91, blue: 1))
+                    } else {
+                        factorGoal
+                    }
                 }
                 .frame(width: wing)
             }
@@ -375,6 +422,23 @@ private struct RoundFooter: View {
             .lineLimit(1)
             .minimumScaleFactor(0.76)
         }
+    }
+
+    private var fever: some View {
+        VStack(spacing: 3) {
+            Text("FEVER  +\(BlitzRound.rewardSeconds) sn")
+            HStack(spacing: 4) {
+                ForEach(0..<BlitzRound.feverTarget, id: \.self) { index in
+                    Capsule()
+                        .fill(index < manager.blitz.fever ? Color.pink : Color.white)
+                        .frame(maxWidth: 13, maxHeight: 9)
+                }
+            }
+            .padding(.horizontal, 10)
+        }
+        .hudCard(Color(red: 1, green: 0.86, blue: 0.90))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Fever \(manager.blitz.fever) / \(BlitzRound.feverTarget)")
     }
 
     private var levelGoal: some View {

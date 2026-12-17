@@ -34,6 +34,7 @@ enum CoreChecks {
               (1...11).map { (UInt64($0), UInt64($0 + 1)) }, [(1...12).map { UInt64($0) }])
         ClusterFuseChecks.run()
         GameplayChecks.run()
+        ModeChecks.run()
         JuiceChecks.run()
         RestingMatchChecks.run()
         ProgressionChecks.run()
