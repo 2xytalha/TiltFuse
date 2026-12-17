@@ -30,5 +30,6 @@ enum CoreChecks {
         check("DDA pairs", [.mint, .mint, .coral, .coral], [(4, 3), (2, 1)], [[1, 2], [3, 4]], minimum: 2)
         check("five", Array(repeating: .violet, count: 5),
               [(5, 4), (2, 3), (2, 1), (3, 4)], [[1, 2, 3, 4, 5]])
+        GameplayChecks.run()
     }
 }

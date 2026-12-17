@@ -1,0 +1,128 @@
+import Foundation
+
+struct PlayVector: Equatable, Sendable {
+    var x: Double
+    var y: Double
+    static let zero = Self(x: 0, y: 0)
+
+    static func + (a: Self, b: Self) -> Self { .init(x: a.x + b.x, y: a.y + b.y) }
+    static func - (a: Self, b: Self) -> Self { .init(x: a.x - b.x, y: a.y - b.y) }
+    static func * (a: Self, b: Double) -> Self { .init(x: a.x * b, y: a.y * b) }
+    var length: Double { hypot(x, y) }
+    func dot(_ other: Self) -> Double { x * other.x + y * other.y }
+    func limited(to maximum: Double) -> Self {
+        let speed = length
+        return speed > maximum && speed > 0 ? self * (maximum / speed) : self
+    }
+}
+
+struct DragSample: Sendable {
+    let position: PlayVector
+    let time: Double
+}
+
+struct ThrowModel {
+    static func velocity(samples: [DragSample], at time: Double, gain: Double = 0.9) -> PlayVector {
+        let recent = samples.filter { $0.time >= time - 0.080001 && $0.time <= time }
+            .suffix(8)
+        guard let first = recent.first, let last = recent.last,
+              last.time - first.time >= 0.012, time - last.time <= 0.08 else { return .zero }
+        let delta = last.position - first.position
+        return (delta * (gain / (last.time - first.time))).limited(to: 960)
+    }
+}
+
+// Geometry follows the physical chamfered square, even when the face is enlarged.
+enum ContactGeometry {
+    static func corners(center: PlayVector, angle: Double, side: Double = 40) -> [PlayVector] {
+        let h = side / 2
+        let k = h - side * 0.12
+        let c = cos(angle), s = sin(angle)
+        return [(-k,-h),(k,-h),(h,-k),(h,k),(k,h),(-k,h),(-h,k),(-h,-k)].map { x,y in
+            center + PlayVector(x: x*c-y*s, y: x*s+y*c)
+        }
+    }
+
+    static func distance(_ a: [PlayVector], _ b: [PlayVector]) -> Double {
+        guard !a.isEmpty, !b.isEmpty else { return .infinity }
+        // A separating axis exists exactly when convex polygons do not overlap.
+        var separated = false
+        for polygon in [a,b] {
+            for i in polygon.indices {
+                let edge = polygon[(i+1)%polygon.count] - polygon[i]
+                let normal = PlayVector(x: -edge.y, y: edge.x)
+                let aa = a.map { $0.dot(normal) }, bb = b.map { $0.dot(normal) }
+                if let aMin = aa.min(), let aMax = aa.max(),
+                   let bMin = bb.min(), let bMax = bb.max(),
+                   aMax < bMin || bMax < aMin {
+                    separated = true
+                    break
+                }
+            }
+            if separated { break }
+        }
+        if !separated { return 0 }
+
+        func pointDistance(_ point: PlayVector, to p: PlayVector, _ q: PlayVector) -> Double {
+            let edge = q-p, lengthSquared = edge.dot(edge)
+            guard lengthSquared > 0 else { return (point-p).length }
+            let t = min(1, max(0, (point-p).dot(edge)/lengthSquared))
+            return (point-(p+edge*t)).length
+        }
+        var answer = Double.infinity
+        for (points, edges) in [(a,b),(b,a)] {
+            for point in points {
+                for i in edges.indices {
+                    answer = min(answer, pointDistance(point, to: edges[i], edges[(i+1)%edges.count]))
+                }
+            }
+        }
+        return answer
+    }
+}
+
+struct RoundScoring: Sendable {
+    private(set) var score: Int64 = 0
+    private(set) var multiplier = 1
+    private(set) var bestCombo = 1
+    private var lastPop: Double?
+
+    @discardableResult
+    mutating func resolve(sizes: [Int], at time: Double) -> Int64 {
+        let count = sizes.filter { $0 >= 3 }.reduce(0,+)
+        guard count > 0 else { return 0 }
+        if let previous = lastPop, time >= previous, time - previous < 2.5 {
+            multiplier += 1
+        } else { multiplier = 1 }
+        lastPop = time
+        bestCombo = max(bestCombo, multiplier)
+        let points = Int64(count) * 100 * Int64(multiplier)
+        score += points
+        return points
+    }
+    mutating func expire(at time: Double) {
+        if let previous = lastPop, time - previous >= 2.5 { multiplier = 1; lastPop = nil }
+    }
+}
+
+// The scene continues updating while only the physics world is stopped.
+struct PlayClock: Sendable {
+    private(set) var time: Double = 0
+    private(set) var remainingHitstop: Double = 0
+    private var previous: Double?
+
+    mutating func advance(to timestamp: Double) {
+        guard let last = previous else { previous = timestamp; return }
+        previous = timestamp
+        let delta = max(0, timestamp - last)
+        let frozen = min(remainingHitstop, delta)
+        remainingHitstop = max(0, remainingHitstop - frozen)
+        time += delta - frozen
+    }
+
+    mutating func hitstop(seconds: Double = 0.035) {
+        remainingHitstop = max(remainingHitstop, seconds)
+    }
+
+    mutating func suspend() { previous = nil }
+}

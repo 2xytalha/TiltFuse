@@ -4,39 +4,48 @@ import SwiftUI
 @MainActor
 struct GameRoot: View {
     @Environment(\.scenePhase) private var phase
+    @StateObject private var manager = GameManager()
     @State private var scene: GameScene?
     @State private var manuallyPaused = false
 
     private var paused: Bool { phase != .active || manuallyPaused }
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 12) {
             HStack {
-                Text("TiltFuse").font(.title.bold())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("PUAN").font(.caption.bold()).foregroundStyle(.secondary)
+                    Text(manager.score.formatted()).font(.largeTitle.bold()).monospacedDigit()
+                }
                 Spacer()
-                Text("Fizik denemesi").font(.subheadline).foregroundStyle(.secondary)
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("KOMBO").font(.caption.bold()).foregroundStyle(.secondary)
+                    Text("×\(manager.multiplier)").font(.title2.bold()).monospacedDigit()
+                        .foregroundStyle(manager.multiplier > 1 ? .orange : .primary)
+                }
             }
             if let scene {
-                SpriteView(
-                    scene: scene,
-                    isPaused: paused,
-                    preferredFramesPerSecond: paused ? 30 : 120
-                )
-                .id(ObjectIdentifier(scene))
-                .aspectRatio(GameScene.boardSize.width / GameScene.boardSize.height, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay {
-                    if paused {
-                        Text("Duraklatıldı").bold().padding().background(.regularMaterial, in: Capsule())
+                SpriteView(scene: scene, isPaused: paused, preferredFramesPerSecond: paused ? 30 : 120)
+                    .id(ObjectIdentifier(scene))
+                    .aspectRatio(GameScene.boardSize.width / GameScene.boardSize.height, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay {
+                        if paused {
+                            Text("Duraklatıldı").bold().padding().background(.regularMaterial, in: Capsule())
+                        }
                     }
-                }
             }
+            Text("Tut, fırlat ve aynı renklerden en az üçünü birleştir.")
+                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
             HStack(spacing: 16) {
                 Button(manuallyPaused ? "Devam et" : "Duraklat") {
+                    if !manuallyPaused { scene?.suspend() }
                     manuallyPaused.toggle()
                 }
-                Button("Yeniden bırak") {
-                    scene = GameScene.makeDemo()
+                Button("Yeniden başla") {
+                    scene?.suspend()
+                    manager.reset()
+                    scene = GameScene.makeDemo(manager: manager)
                     manuallyPaused = false
                 }
             }
@@ -46,10 +55,13 @@ struct GameRoot: View {
         }
         .padding()
         .onAppear {
-            if scene == nil { scene = GameScene.makeDemo() }
+            if scene == nil { scene = GameScene.makeDemo(manager: manager) }
         }
         .onChange(of: phase) { _, next in
-            if next != .active { manuallyPaused = true }
+            if next != .active {
+                scene?.suspend()
+                manuallyPaused = true
+            }
         }
     }
 }

@@ -8,13 +8,13 @@ iPhone için serbest fizik tabanlı Match-3+ projesi. **TiltFuse geçici kod ad�
 
 1. ZIP içeriğini, gizli `.github` klasörü dahil, repo köküne koy. `TiltFuse.xcodeproj`, `TiltFuse/`, `ci/` ve `.github/` aynı seviyede olmalı.
 2. `main` push’unda, PR açıldığında veya **Actions → TiltFuse · Verify and unsigned IPA** üzerinden doğrulamayı çalıştır. Normal iş için Apple anahtarı gerekmez.
-3. Günlükte Xcode 26.3, iOS 26.2 SDK, Swift 6.2.x, on BFS kontrolü ve iki iPhone derlemesini kontrol et. Çıktı **Artifacts** altında imzasız IPA ve SHA-256 özetidir. Telefonda açmadan önce IPA’yı uygun sertifikayla imzala.
-4. Cihazda 12 blok düşer. **Duraklat** konumları korur, **Yeniden bırak** sahneyi sıfırlar. İlk derleme geçince teknik brifteki P02 ile devam et.
+3. Günlükte Xcode 26.3, iOS 26.2 SDK, Swift 6.2.x, BFS ve oyun kuralları kontrolleri ve iki iPhone derlemesini kontrol et. Çıktı **Artifacts** altında imzasız IPA ve SHA-256 özetidir. Telefonda açmadan önce IPA’yı uygun sertifikayla imzala.
+4. Cihazda 12 blok düşer. **Duraklat** konumları korur, **Yeniden başla** sahneyi sıfırlar. Güncel mekanikleri aşağıdaki v0.2.0 bölümünde dene.
 
 ## Paketin sınırı
 
-- SwiftUI ve SpriteKit başlangıcı hazırdır. Temas grafını çözen saf Swift kodu bağımsızdır. Sahne bağlantısı P04’tedir.
-- Sürükleme P03’te, kaynaşma P05’te, puan ve zincir P06’da eklenir. Oynanabilir hedef için P01–P06’yı sırayla tamamla.
+- SwiftUI ve SpriteKit başlangıcı hazırdır. Temas grafını çözen saf Swift kodu sahneye bağlanmıştır.
+- Sürükleme, eşleşme ve puanlı patlamalar v0.2 prototipinde bulunur. Kaynaşma sonraki aşamadır.
 - `Tests/` yalnızca macOS komut satırı testleridir. Simülatör ve paket yöneticisi kullanılmaz.
 - TestFlight, yalnızca `main` üzerinde elle çalıştırılan ikinci bir iş akışıdır. Mağaza ikonu ve gerçek kimlik bilgileri bu pakette yoktur. P13 öncesinde yükleme başlatma.
 - Bu şablonun hazırlandığı ortamda Xcode yoktu. Gerçek iOS derlemesi, cihaz testi ve yükleme durumu ancak ilgili çalışma sonuçlarıyla doğrulanabilir.
@@ -22,3 +22,7 @@ iPhone için serbest fizik tabanlı Match-3+ projesi. **TiltFuse geçici kod ad�
 ## Katkı ve dosya üyeliği
 
 Swift uygulama dosyalarını içteki `TiltFuse/` klasörüne ekle. Xcode bu klasörü hedefle eşleştirir. `Config/Info.plist` tek plist girdisidir. `Tests/` ve `ci/` betiklerini uygulama klasörünün dışında tut. Uygulamada paket bağımlılığı yoktur. Kimlik bilgileri veya imzalama dosyaları repoya girmez.
+
+## v0.2.0 · Oynanış prototipi
+
+Blokları tek parmakla tutup herhangi bir yöne fırlat. Aynı renkli üç veya daha fazla temas eden blok birlikte patlar ve puan kazanılır. 2.5 saniye içinde yeni bir eşleşme kombo çarpanını yükseltir. Her patlama kısa bir 35 ms fizik duruşu üretir. Patlayan blokların yerine yukarıdan yenileri düşer. Bu test yapısında Fuse Window, sensör, ses ve tam Endless zorluk sistemi henüz yoktur.

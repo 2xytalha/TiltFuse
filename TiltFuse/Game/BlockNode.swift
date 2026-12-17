@@ -1,0 +1,41 @@
+import SpriteKit
+
+@MainActor
+final class BlockNode: SKNode {
+    static let side: CGFloat = 40
+    let id: BlockID
+    let blockColor: BlockColor
+    let face: SKSpriteNode
+
+    init(id: BlockID, color: BlockColor) {
+        self.id = id
+        blockColor = color
+        face = SKSpriteNode(color: Self.tint(color), size: CGSize(width: Self.side-2, height: Self.side-2))
+        super.init()
+        physicsBody = BodyFactory.block(side: Self.side)
+        addChild(face)
+        // Small highlight gives the face depth without allocating textures.
+        let shine = SKSpriteNode(color: .white.withAlphaComponent(0.18), size: CGSize(width: 29, height: 2))
+        shine.position.y = 15
+        face.addChild(shine)
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    static func tint(_ color: BlockColor) -> SKColor {
+        switch color {
+        case .mint: SKColor(red: 0.36, green: 0.89, blue: 0.80, alpha: 1)
+        case .coral: SKColor(red: 0.97, green: 0.56, blue: 0.42, alpha: 1)
+        case .violet: SKColor(red: 0.67, green: 0.56, blue: 1, alpha: 1)
+        case .honey: SKColor(red: 0.99, green: 0.79, blue: 0.36, alpha: 1)
+        case .blue: SKColor(red: 0.36, green: 0.65, blue: 0.99, alpha: 1)
+        case .rose: SKColor(red: 0.99, green: 0.46, blue: 0.68, alpha: 1)
+        }
+    }
+
+    func highlight(_ active: Bool) {
+        zPosition = active ? 10 : 1
+        face.setScale(active ? 1.12 : 1)
+        face.alpha = active ? 0.95 : 1
+    }
+}
