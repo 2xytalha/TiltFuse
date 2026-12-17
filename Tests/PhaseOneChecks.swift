@@ -21,6 +21,15 @@ enum PhaseOneChecks {
                          - EndlessRescue.areaBelow(outline, line: 60)) < 0.0001)
         print("PASS rescue threshold, two weighted spawns, 65 percent reset and rotated area")
 
+        let delta = 1.0 / 60
+        precondition(ColorMagnet.correction(gap: 7, relativeClosingSpeed: 0, captured: false, delta: delta) > 0)
+        precondition(ColorMagnet.correction(gap: 22, relativeClosingSpeed: 0, captured: false, delta: delta) == 0)
+        precondition(ColorMagnet.correction(gap: 38, relativeClosingSpeed: -200, captured: true, delta: delta) == 0)
+        let correction = ColorMagnet.correction(gap: 9, relativeClosingSpeed: -200, captured: true, delta: delta)
+        precondition(correction > 96 && correction <= ColorMagnet.maximumCorrection)
+        precondition(ColorMagnet.correction(gap: 9, relativeClosingSpeed: 500, captured: true, delta: delta) == 0)
+        print("PASS short-range magnet, fast throw preservation, and rebound braking")
+
         var shake = ShakeCooldown()
         precondition(!shake.observe(acceleration: 1.5, at: 0))
         precondition(!shake.observe(acceleration: 1.8, at: 0.05))

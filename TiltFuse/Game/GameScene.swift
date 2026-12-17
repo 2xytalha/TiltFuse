@@ -37,9 +37,7 @@ final class GameScene: SKScene {
     private var lastWakeTilt = 0.0
     private var rescue = EndlessRescue()
     private var nextRescueCheck = 0.0
-    private var shakeCooldown = ShakeCooldown()
-    private var lastMotionTimestamp: Double?
-    private var shuffleRequested = false
+    private var magneticContacts: [ContactEdge: Double] = [:]
     private var aimPlan: (source: BlockID, target: BlockID, start: Double, end: Double)?
     private var fusingIDs: Set<BlockID> = []
     var reduceMotion = false
@@ -185,13 +183,8 @@ final class GameScene: SKScene {
         inputs.append(.cancel)
     }
 
-    func requestShuffle() { shuffleRequested = true }
-
     func suspend() {
-        shuffleRequested = false
         aimPlan = nil
-        shakeCooldown.clearGesture()
-        lastMotionTimestamp = nil
         activeTouch = nil
         inputs = [.cancel]
         clock.suspend()
@@ -240,7 +233,7 @@ final class GameScene: SKScene {
         }
 
         updateTilt()
-        updateShuffle()
+        updateColorMagnet()
         applyAimAssist()
         if let hold, let body = blocks[hold.id]?.physicsBody, let block = blocks[hold.id] {
             let dx = hold.target.x - block.position.x, dy = hold.target.y - block.position.y
@@ -280,25 +273,52 @@ final class GameScene: SKScene {
         }
     }
 
-    private func updateShuffle() {
-        var shouldShuffle = false
-        if shuffleRequested {
-            shuffleRequested = false
-            shouldShuffle = shakeCooldown.trigger(at: clock.time)
+    private func updateColorMagnet() {
+        guard frameDelta > 0 else { return }
+        magneticContacts = magneticContacts.filter { edge, expiry in
+            expiry >= clock.time && blocks[edge.low] != nil && blocks[edge.high] != nil
         }
-        if let sample = manager?.tilt.sample, sample.timestamp != lastMotionTimestamp {
-            lastMotionTimestamp = sample.timestamp
-            if shakeCooldown.observe(acceleration: sample.acceleration, at: clock.time) { shouldShuffle = true }
-        }
-        if shouldShuffle {
-            aimPlan = nil
-            let safeTop = CeilingLayout.dangerY(height: Double(size.height)) - BlockLayout.radius
-            for id in blocks.keys.sorted() where id != hold?.id && incoming[id] == nil && !fusingIDs.contains(id) {
-                guard let block = blocks[id], Double(block.position.y) < safeTop else { continue }
-                push(block, dx: CGFloat.random(in: -90...90), dy: CGFloat.random(in: 256...384))
+        let candidates = blocks.values.filter { $0.id != hold?.id && incoming[$0.id] == nil }
+        let groups = Dictionary(grouping: candidates, by: \.blockColor)
+        var impulses: [BlockID: PlayVector] = [:]
+        for group in groups.values where group.count >= 2 {
+            let ordered = group.sorted { $0.id < $1.id }
+            let outlines = ordered.map { block in
+                ContactGeometry.corners(center: .init(x: Double(block.position.x), y: Double(block.position.y)),
+                                        angle: Double(block.zRotation))
+            }
+            for (i, first) in ordered.enumerated() {
+                guard let a = first.physicsBody else { continue }
+                for j in ordered.indices.dropFirst(i + 1) {
+                    let second = ordered[j]
+                    guard let b = second.physicsBody else { continue }
+                    let offset = PlayVector(x: Double(second.position.x - first.position.x),
+                                            y: Double(second.position.y - first.position.y))
+                    let captured = magneticContacts[ContactEdge(first.id, second.id)] != nil
+                    let reach = captured ? ColorMagnet.captureReach : ColorMagnet.reach
+                    let distance = offset.length
+                    guard distance > 0, distance <= 2 * BlockLayout.radius + reach else { continue }
+                    let gap = ContactGeometry.distance(outlines[i], outlines[j])
+                    let axis = offset * (1 / distance)
+                    let relative = PlayVector(x: Double((a.velocity.dx - b.velocity.dx) * unitsPerVelocity),
+                                              y: Double((a.velocity.dy - b.velocity.dy) * unitsPerVelocity))
+                    let change = ColorMagnet.correction(gap: gap, relativeClosingSpeed: relative.dot(axis),
+                                                       captured: captured, delta: frameDelta)
+                    // Leave settled, touching blocks asleep. Only wake a moving
+                    // contact or a pair with a visible gap to close.
+                    guard change > 0.01, gap > 2 || relative.dot(axis) < -6 else { continue }
+                    impulses[first.id, default: .zero] = impulses[first.id, default: .zero] + axis * change
+                    impulses[second.id, default: .zero] = impulses[second.id, default: .zero] - axis * change
+                }
             }
         }
-        manager?.showShuffleCooldown(shakeCooldown.remaining(at: clock.time))
+        for (id, impulse) in impulses {
+            guard let body = blocks[id]?.physicsBody else { continue }
+            let change = impulse.limited(to: ColorMagnet.maximumCorrection)
+            body.isResting = false
+            body.applyImpulse(CGVector(dx: CGFloat(change.x) * body.mass / unitsPerVelocity,
+                                       dy: CGFloat(change.y) * body.mass / unitsPerVelocity))
+        }
     }
 
     private func occupiedArea(of block: BlockNode) -> Double {
@@ -394,6 +414,7 @@ final class GameScene: SKScene {
             return first == second ? a.id < b.id : first < second
         }
         guard let block = selected, let body = block.physicsBody else { return }
+        magneticContacts = magneticContacts.filter { edge, _ in edge.low != block.id && edge.high != block.id }
         if preciseID == block.id { preciseID = nil }
         finishIncoming(block)
         body.usesPreciseCollisionDetection = false
@@ -498,6 +519,12 @@ final class GameScene: SKScene {
             for other in body.allContactedBodies() {
                 if let otherID = bodyIDs[ObjectIdentifier(other)] { edges.insert(ContactEdge(id,otherID)) }
             }
+        }
+
+        for edge in edges {
+            guard let first = blocks[edge.low], let second = blocks[edge.high],
+                  first.blockColor == second.blockColor else { continue }
+            magneticContacts[edge] = clock.time + ColorMagnet.captureDuration
         }
 
         // The scanner uses the exact live poses, true contacts, and 60 Hz

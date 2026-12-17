@@ -119,18 +119,6 @@ struct GameRoot: View {
                 .accessibilityLabel("Duraklat")
                 .disabled(paused)
             }
-            Button {
-                scene?.requestShuffle()
-            } label: {
-                Label(manager.shuffleSeconds == 0 ? "Karıştır" : "Karıştır · \(manager.shuffleSeconds) sn",
-                      systemImage: "shuffle")
-                    .font(.caption.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(ink.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(manager.shuffleSeconds == 0 ? mint : Color.secondary)
-            .disabled(paused || scene == nil || manager.shuffleSeconds > 0)
             HStack(spacing: 8) {
                 HStack(spacing: 5) {
                     ForEach(0..<RoundLives.maximum, id: \.self) { index in

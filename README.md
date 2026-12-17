@@ -97,3 +97,9 @@ Cluster scoring is 100 points per block, multiplied by 1 for three, 2 for four, 
 - A double shake or the Karıştır button lifts eligible blocks and starts a shared eight-second cooldown in active gameplay time.
 - At 70% board occupancy, the next two successful spawns give colors of existing isolated pairs a 1.275 weighted chance. Falling to 65% rearms the trigger.
 - A throw aimed at an unobstructed same-color pair can receive a single correction in the final 15% of its predicted approach, capped at 4° without increasing its speed.
+
+## v0.9.1 · Phase 1 balance
+
+- Speed now follows the displayed level, advancing every 20 active seconds or 2,500 points. Spawn intervals taper from 1.65 to 0.46 seconds.
+- The shake gesture and Karıştır button are temporarily inactive.
+- Nearby blocks of the same color attract. A recent same-color collision briefly damps any separation, giving a real three-block match time to settle. Two blocks do not score.
