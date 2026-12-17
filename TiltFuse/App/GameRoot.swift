@@ -19,6 +19,17 @@ struct GameRoot: View {
                     Text(manager.score.formatted()).font(.largeTitle.bold()).monospacedDigit()
                 }
                 Spacer()
+                VStack(spacing: 3) {
+                    Text("SEVİYE").font(.caption.bold()).foregroundStyle(.secondary)
+                    Text("\(manager.difficulty.level)").font(.title2.bold()).monospacedDigit()
+                    HStack(spacing: 3) {
+                        ForEach(manager.difficulty.palette, id: \.self) { color in
+                            Circle().fill(Color(uiColor: BlockNode.tint(color))).frame(width: 7, height: 7)
+                        }
+                    }
+                    .accessibilityLabel("\(manager.difficulty.colorCount) renk")
+                }
+                Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("KOMBO").font(.caption.bold()).foregroundStyle(.secondary)
                     Text("×\(manager.multiplier)").font(.title2.bold()).monospacedDigit()
@@ -59,13 +70,13 @@ struct GameRoot: View {
         .onAppear {
             if scene == nil { scene = GameScene.makeDemo(manager: manager) }
             scene?.reduceMotion = reduceMotion
-            if !paused { manager.haptics.resume() }
+            if !paused { manager.haptics.resume(); manager.audio.resume() }
         }
-        .onDisappear { manager.haptics.suspend(); scene?.suspend() }
+        .onDisappear { manager.haptics.suspend(); manager.audio.suspend(); scene?.suspend() }
         .onChange(of: reduceMotion) { _, value in scene?.reduceMotion = value }
         .onChange(of: paused) { _, value in
-            if value { manager.haptics.suspend() }
-            else { manager.haptics.resume() }
+            if value { manager.haptics.suspend(); manager.audio.suspend() }
+            else { manager.haptics.resume(); manager.audio.resume() }
         }
         .onChange(of: phase) { _, next in
             if next != .active {

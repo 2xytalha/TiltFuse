@@ -31,19 +31,24 @@ struct SpawnCadence: Sendable {
     static let startingSpeed = 220.0
     static let acceleration = 260.0
     static let maximumSpeed = 430.0
-    private(set) var nextSlot = SpawnCadence.interval
+    private var lastSlot = 0.0
 
-    mutating func takeSlot(at time: Double, incoming: Bool = false) -> Bool {
-        guard !incoming, time >= nextSlot else { return false }
-        nextSlot = time + Self.interval
+    mutating func takeSlot(at time: Double, incoming: Bool = false,
+                           difficulty: DifficultyProfile = .initial) -> Bool {
+        // Recalculate against the current interval so a level change can
+        // speed up the very next slot without accumulating missed spawns.
+        guard !incoming, time >= lastSlot + difficulty.spawnInterval else { return false }
+        lastSlot = time
         return true
     }
 
-    static func approachSpeed(distanceFallen: Double, clearance: Double) -> Double {
+    static func approachSpeed(distanceFallen: Double, clearance: Double,
+                              difficulty: DifficultyProfile = .initial) -> Double {
         // v² = v₀² + 2as: gravity-like acceleration from actual travel
         // rather than elapsed wall time. Brake only immediately before impact.
-        let falling = min(maximumSpeed, sqrt(startingSpeed * startingSpeed +
-                          2 * acceleration * max(0, distanceFallen)))
+        let initial = difficulty.startingSpeed
+        let falling = min(difficulty.maximumSpeed, sqrt(initial * initial +
+                          2 * difficulty.acceleration * max(0, distanceFallen)))
         return min(falling, max(65, clearance * 30))
     }
 }

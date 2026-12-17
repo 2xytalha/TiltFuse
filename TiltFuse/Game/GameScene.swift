@@ -38,6 +38,7 @@ final class GameScene: SKScene {
     private var blocks: [BlockID: BlockNode] = [:]
     private var incomingID: BlockID?
     private var incomingContact = false
+    private var incomingDifficulty = DifficultyProfile.initial
     private var nextID: UInt64 = 0
     private var activeTouch: ObjectIdentifier?
     private var inputs: [Input] = []
@@ -74,8 +75,7 @@ final class GameScene: SKScene {
         scene.physicsBody = walls
 
         var random = SystemRandomNumberGenerator()
-        let palette: [BlockColor] = [.mint, .coral, .violet, .honey]
-        let colors = palette.shuffled(using: &random)
+        let colors = DifficultyProfile.starterColors(using: &random)
         for (position, color) in zip(BlockLayout.starterPositions(using: &random), colors) {
             scene.addBlock(color: color, at: CGPoint(x: CGFloat(position.x), y: CGFloat(position.y)))
         }
@@ -93,6 +93,7 @@ final class GameScene: SKScene {
         if incoming, let body = node.physicsBody {
             incomingID = id
             incomingContact = false
+            incomingDifficulty = manager?.difficulty ?? .initial
             body.affectedByGravity = false
             body.allowsRotation = false
             body.linearDamping = 0
@@ -338,6 +339,7 @@ final class GameScene: SKScene {
         let level = JuiceTuning.popLevel(blockCount: valid.map(\.count).max() ?? 3,
                                        multiplier: manager?.multiplier ?? 1)
         manager?.haptics.pop(level: level)
+        manager?.audio.pop(level: level)
         cameraShake.begin(level: level, reduceMotion: reduceMotion)
         for group in valid {
             for block in group {
@@ -429,7 +431,7 @@ final class GameScene: SKScene {
         // while retaining the gentle landing and normal physics after contact.
         let distanceFallen = Double(size.height) - BlockLayout.dragMargin - center.y
         let speed = calibrated ? CGFloat(SpawnCadence.approachSpeed(
-            distanceFallen: distanceFallen, clearance: clearance))/unitsPerVelocity : 2
+            distanceFallen: distanceFallen, clearance: clearance, difficulty: incomingDifficulty))/unitsPerVelocity : 2
         body.isResting = false
         body.velocity = CGVector(dx: 0, dy: -speed)
         body.angularVelocity = 0
@@ -452,9 +454,10 @@ final class GameScene: SKScene {
     private func spawnIfDue() {
         // Delay while a block is still descending, then resume at once.
         // A busy lane still consumes its slot. Never refill in bursts.
-        guard spawnCadence.takeSlot(at: clock.time, incoming: incomingID != nil),
+        let difficulty = manager?.difficulty ?? .initial
+        guard spawnCadence.takeSlot(at: clock.time, incoming: incomingID != nil, difficulty: difficulty),
               blocks.count < SpawnCadence.maximumBlocks else { return }
-        let palette: [BlockColor] = [.mint,.coral,.violet,.honey]
+        let palette = difficulty.palette
         let positions: [CGFloat] = [60,140,220,300]
         let spawnY = size.height-CGFloat(BlockLayout.dragMargin)
         let candidates = (0..<positions.count).map { offset in

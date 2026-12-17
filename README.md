@@ -25,7 +25,7 @@ Swift uygulama dosyalarını içteki `TiltFuse/` klasörüne ekle. Xcode bu klas
 
 ## v0.2.0 · Oynanış prototipi
 
-Blokları tek parmakla tutup herhangi bir yöne fırlat. Aynı renkli üç veya daha fazla temas eden blok birlikte patlar ve puan kazanılır. 4.2 saniye içinde yeni bir eşleşme kombo çarpanını yükseltir. Her patlama kısa bir 35 ms fizik duruşu üretir. Yukarıdan yaklaşık her 1.65 saniyede bir tek yeni blok iner. Bu test yapısında Fuse Window, sensör, ses ve tam Endless zorluk sistemi henüz yoktur.
+Blokları tek parmakla tutup herhangi bir yöne fırlat. Aynı renkli üç veya daha fazla temas eden blok birlikte patlar ve puan kazanılır. 4.2 saniye içinde yeni bir eşleşme kombo çarpanını yükseltir. Her patlama kısa bir 35 ms fizik duruşu üretir. Yukarıdan tek yeni blok iner; hedef aralık 1.65 saniyeden 1.0 saniyeye kademeli düşer. Bu test yapısında Fuse Window, sensör ve tam Endless oyun sonu sistemi henüz yoktur.
 
 ## v0.3.0 · Oyun hissiyatı
 
@@ -56,3 +56,10 @@ Gerçek dokunsal hissiyat ve düşüş süresi fiziksel iPhone testinde değerle
 - 1.65 saniye hedef tekil spawn aralığı. Önceki blok hâlâ kontrollü inişteyse sıradaki spawn iniş tamamlanana kadar ertelenir.
 - İniş 220 sahne birimi/s ile başlar, 260 birim/s² ivmeyle 430 birim/s üst sınırına kadar hızlanır. Temas öncesi kısa frenleme korunur.
 - Yan yana ve alt alta bloklar için 9.5 birim yüzey toleransı, köşelerde 7.5 birim. 60 Hz tarama, yakınlık bekleme süresi kaldırıldı.
+
+ 
+## v0.5.0 · Dinamik zorluk ve kristal ses
+- Seviye = 1 + max(skor / 2.500, aktif oyun süresi / 30 saniye), tam sayıya aşağı yuvarlanır ve 12 ile sınırlandırılır. Duraklatma ve hitstop ömrü ilerletmez.
+- Tekil spawn hedefi 1.65 → 1.0 sn, iniş başlangıç hızı 220 → 352, ivme 260 → 502, azami hız 430 → 694 sahne birimi/s (ivme için /s²). Yeni gelen bloklar seviyelerini spawn anında alır; eldeki ve atılan blokların fizik değerleri korunur.
+- Dört başlangıç bloğunda üç renk (mint, coral, violet); 5.000 puanda honey, 12.500 puanda blue açılır. Üst panel mevcut seviyeyi ve renkleri gösterir.
+- Harici dosya gerektirmeyen üç kısa PCM kristal patlama sesi, AVAudioPlayer ile önceden hazırlanmış iki seslik eşzamanlı çalma sınırı. iOS sessiz moduna uyar, duraklatıldığında ses kesilir.

@@ -5,7 +5,7 @@ struct BlockID: Hashable, Comparable, Sendable {
     static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
 }
 
-enum BlockColor: UInt8, CaseIterable, Sendable {
+enum BlockColor: UInt8, CaseIterable, Hashable, Sendable {
     case mint, coral, violet, honey, blue, rose
 }
 
