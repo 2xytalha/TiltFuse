@@ -26,3 +26,12 @@ Swift uygulama dosyalarını içteki `TiltFuse/` klasörüne ekle. Xcode bu klas
 ## v0.2.0 · Oynanış prototipi
 
 Blokları tek parmakla tutup herhangi bir yöne fırlat. Aynı renkli üç veya daha fazla temas eden blok birlikte patlar ve puan kazanılır. 2.5 saniye içinde yeni bir eşleşme kombo çarpanını yükseltir. Her patlama kısa bir 35 ms fizik duruşu üretir. Patlayan blokların yerine yukarıdan yenileri düşer. Bu test yapısında Fuse Window, sensör, ses ve tam Endless zorluk sistemi henüz yoktur.
+
+## v0.3.0 · Oyun hissiyatı
+
+- Core Haptics ile hafif yakalama, fırlatma gücüne bağlı altı transient seviyesi ve kombo büyüklüğüne bağlı patlama desenleri.
+- 12 yeniden kullanılabilir renkli parçacık yayıcısı. Blok görseli kısa bir süre küçülerek parçalanır, fiziksel gövde ve puan işlemi hemen tamamlanır.
+- Kamera sarsıntısı normal patlamada hafif, ×2 ve ×3 üstünde daha güçlüdür. Fırlatma örnekleri kamera hareketinden arındırılır. Sistem hareketi azalt tercihi sarsıntıyı kapatır.
+- Yerçekimi 9.8'den 7.056'ya (−%28) indi. Üstten bırakılan ve henüz temas etmemiş blokların uzun düşüş hızı ayrıca önceki teorik hızın %72'sinde sınırlandırılır. Atış ve şok impulsları korunur.
+
+Gerçek dokunsal hissiyat ve düşüş süresi fiziksel iPhone testinde değerlendirilmelidir. Ses sentezi, Fuse Window ve zorluk sistemi sonraki aşamalardadır.

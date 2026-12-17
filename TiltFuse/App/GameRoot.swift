@@ -4,6 +4,7 @@ import SwiftUI
 @MainActor
 struct GameRoot: View {
     @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var manager = GameManager()
     @State private var scene: GameScene?
     @State private var manuallyPaused = false
@@ -46,6 +47,7 @@ struct GameRoot: View {
                     scene?.suspend()
                     manager.reset()
                     scene = GameScene.makeDemo(manager: manager)
+                    scene?.reduceMotion = reduceMotion
                     manuallyPaused = false
                 }
             }
@@ -56,6 +58,14 @@ struct GameRoot: View {
         .padding()
         .onAppear {
             if scene == nil { scene = GameScene.makeDemo(manager: manager) }
+            scene?.reduceMotion = reduceMotion
+            if !paused { manager.haptics.resume() }
+        }
+        .onDisappear { manager.haptics.suspend(); scene?.suspend() }
+        .onChange(of: reduceMotion) { _, value in scene?.reduceMotion = value }
+        .onChange(of: paused) { _, value in
+            if value { manager.haptics.suspend() }
+            else { manager.haptics.resume() }
         }
         .onChange(of: phase) { _, next in
             if next != .active {

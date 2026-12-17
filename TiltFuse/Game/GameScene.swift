@@ -5,7 +5,7 @@ final class GameScene: SKScene {
     static let boardSize = CGSize(width: 360, height: 600)
 
     private enum Input {
-        case begin(CGPoint, Double)
+        case begin(CGPoint, CGPoint, Double)
         case move(CGPoint, Double)
         case end(CGPoint, Double)
         case cancel
@@ -25,7 +25,18 @@ final class GameScene: SKScene {
 
     private var manager: GameManager?
     private let recorder = ContactRecorder()
+    private let burstRenderer = BurstRenderer()
+    private let boardCamera = SKCameraNode()
+    private var cameraShake = CameraShake()
+    var reduceMotion = false
+
+    private var cameraCenter: CGPoint { CGPoint(x: size.width/2, y: size.height/2) }
+    private func neutralPoint(_ point: CGPoint) -> CGPoint {
+        CGPoint(x: point.x - boardCamera.position.x + cameraCenter.x,
+                y: point.y - boardCamera.position.y + cameraCenter.y)
+    }
     private var blocks: [BlockID: BlockNode] = [:]
+    private var unassistedDrops: Set<BlockID> = []
     private var nextID: UInt64 = 0
     private var activeTouch: ObjectIdentifier?
     private var inputs: [Input] = []
@@ -49,7 +60,10 @@ final class GameScene: SKScene {
         scene.manager = manager
         scene.scaleMode = .aspectFit
         scene.backgroundColor = SKColor(red: 0.065, green: 0.085, blue: 0.16, alpha: 1)
-        scene.physicsWorld.gravity = CGVector(dx: 0, dy: -9.8)
+        scene.physicsWorld.gravity = CGVector(dx: 0, dy: CGFloat(JuiceTuning.gravity))
+        scene.boardCamera.position = scene.cameraCenter
+        scene.addChild(scene.boardCamera)
+        scene.camera = scene.boardCamera
         scene.physicsWorld.contactDelegate = scene.recorder
         let walls = SKPhysicsBody(edgeLoopFrom: CGRect(origin: .zero, size: boardSize))
         walls.categoryBitMask = PhysicsCategory.wall
@@ -80,6 +94,7 @@ final class GameScene: SKScene {
         node.position = position
         node.zPosition = 1
         blocks[id] = node
+        unassistedDrops.insert(id)
         addChild(node)
     }
 
@@ -88,12 +103,13 @@ final class GameScene: SKScene {
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard activeTouch == nil, let touch = touches.first else { return }
         activeTouch = ObjectIdentifier(touch)
-        inputs.append(.begin(touch.location(in: self), touch.timestamp))
+        let point = touch.location(in: self)
+        inputs.append(.begin(point, neutralPoint(point), touch.timestamp))
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first(where: { ObjectIdentifier($0) == activeTouch }) else { return }
-        let input = Input.move(touch.location(in: self), touch.timestamp)
+        let input = Input.move(neutralPoint(touch.location(in: self)), touch.timestamp)
         // Keep the latest samples bounded even when a frame stalls.
         if inputs.count >= 32, case .move? = inputs.last { inputs.removeLast() }
         inputs.append(input)
@@ -102,7 +118,7 @@ final class GameScene: SKScene {
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first(where: { ObjectIdentifier($0) == activeTouch }) else { return }
         activeTouch = nil
-        inputs.append(.end(touch.location(in: self), touch.timestamp))
+        inputs.append(.end(neutralPoint(touch.location(in: self)), touch.timestamp))
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -115,6 +131,7 @@ final class GameScene: SKScene {
         activeTouch = nil
         inputs = [.cancel]
         clock.suspend()
+        cameraShake.reset()
         previousFrame = nil
         motionSamples.removeAll(keepingCapacity: true)
     }
@@ -123,6 +140,11 @@ final class GameScene: SKScene {
         frameDelta = previousFrame.map { max(0, currentTime - $0) } ?? 0
         previousFrame = currentTime
         clock.advance(to: currentTime)
+        burstRenderer.advance(by: frameDelta)
+        if reduceMotion { cameraShake.reset() }
+        let shake = cameraShake.advance(by: frameDelta)
+        boardCamera.position = CGPoint(x: cameraCenter.x+CGFloat(shake.x),
+                                       y: cameraCenter.y+CGFloat(shake.y))
         physicsWorld.speed = clock.remainingHitstop > 0 ? 0 : 1
 
         if !pendingGroups.isEmpty {
@@ -149,6 +171,15 @@ final class GameScene: SKScene {
             preciseID = nil
         }
         replenishIfNeeded()
+        if calibrated {
+            let fallLimit = CGFloat(JuiceTuning.fallSpeedLimit(unitsPerVelocity: Double(unitsPerVelocity)))
+            for id in unassistedDrops {
+                guard let body = blocks[id]?.physicsBody else { continue }
+                if body.velocity.dy < -fallLimit {
+                    body.velocity = CGVector(dx: body.velocity.dx, dy: -fallLimit)
+                }
+            }
+        }
 
         if !calibrated {
             motionSamples = blocks.compactMapValues { block in
@@ -164,7 +195,7 @@ final class GameScene: SKScene {
         inputs.removeAll(keepingCapacity: true)
         for input in queued {
             switch input {
-            case let .begin(point, time): beginHold(at: point, time: time)
+            case let .begin(point, neutral, time): beginHold(at: point, neutral: neutral, time: time)
             case let .move(point, time): moveHold(to: point, time: time)
             case let .end(point, time):
                 moveHold(to: point, time: time)
@@ -174,7 +205,7 @@ final class GameScene: SKScene {
         }
     }
 
-    private func beginHold(at point: CGPoint, time: Double) {
+    private func beginHold(at point: CGPoint, neutral: CGPoint, time: Double) {
         guard hold == nil else { return }
         let selected = blocks.values.filter { block in
             let local = block.convert(point, from: self)
@@ -186,14 +217,16 @@ final class GameScene: SKScene {
         }
         guard let block = selected, let body = block.physicsBody else { return }
         if preciseID == block.id { preciseID = nil }
+        unassistedDrops.remove(block.id)
         body.usesPreciseCollisionDetection = false
         body.isResting = false
         body.affectedByGravity = false
         body.velocity = .zero
         body.angularVelocity = 0
         block.highlight(true)
-        hold = Hold(id: block.id, offset: CGPoint(x: block.position.x-point.x, y: block.position.y-point.y),
-                    target: block.position, samples: [sample(point, time)])
+        hold = Hold(id: block.id, offset: CGPoint(x: block.position.x-neutral.x, y: block.position.y-neutral.y),
+                    target: block.position, samples: [sample(neutral, time)])
+        manager?.haptics.grab()
     }
 
     private func sample(_ point: CGPoint, _ time: Double) -> DragSample {
@@ -225,7 +258,9 @@ final class GameScene: SKScene {
         let desired = CGVector(dx: CGFloat(target.x)/unitsPerVelocity, dy: CGFloat(target.y)/unitsPerVelocity)
         let impulse = CGVector(dx: (desired.dx-body.velocity.dx)*body.mass,
                                dy: (desired.dy-body.velocity.dy)*body.mass)
+        let deltaSpeed = hypot(desired.dx-body.velocity.dx, desired.dy-body.velocity.dy)*unitsPerVelocity
         body.applyImpulse(impulse)
+        manager?.haptics.release(speed: target.length, deltaSpeed: Double(deltaSpeed))
         preciseID = target.length > 160 ? item.id : nil
         preciseUntil = clock.time+0.6
         body.usesPreciseCollisionDetection = preciseID != nil
@@ -235,6 +270,10 @@ final class GameScene: SKScene {
         let events = recorder.drain()
         guard clock.remainingHitstop == 0 else { return }
         calibrateVelocity()
+        unassistedDrops = unassistedDrops.filter { id in
+            guard let body = blocks[id]?.physicsBody else { return false }
+            return body.allContactedBodies().isEmpty
+        }
         guard pendingGroups.isEmpty else { return }
 
         let eligible = blocks.filter { $0.key != hold?.id }
@@ -308,12 +347,26 @@ final class GameScene: SKScene {
         let valid = groups.map { $0.compactMap { blocks[$0] } }.filter { $0.count >= 3 }
         guard !valid.isEmpty else { return }
         let popped = Set(valid.flatMap { $0.map(\.id) })
+        let points = manager?.resolve(sizes: valid.map(\.count), at: clock.time) ?? 0
+        let level = JuiceTuning.popLevel(blockCount: valid.map(\.count).max() ?? 3,
+                                       multiplier: manager?.multiplier ?? 1)
+        manager?.haptics.pop(level: level)
+        cameraShake.begin(level: level, reduceMotion: reduceMotion)
         for group in valid {
             for block in group {
-                burst(at: block.position, color: block.blockColor)
+                let velocity = block.physicsBody?.velocity ?? .zero
+                burstRenderer.burst(in: self, at: block.position,
+                    color: BlockNode.tint(block.blockColor),
+                    velocity: CGVector(dx: velocity.dx*unitsPerVelocity,dy: velocity.dy*unitsPerVelocity),
+                    level: level, reduceMotion: reduceMotion)
                 blocks.removeValue(forKey: block.id)
+                unassistedDrops.remove(block.id)
                 block.physicsBody = nil
-                block.removeFromParent()
+                // The retired block is no longer part of collision or match
+                // state. Its remaining face collapses into the fragments.
+                block.zPosition = 19
+                block.face.run(.group([.scale(to: 0.15,duration: 0.075),.fadeOut(withDuration: 0.075)]))
+                block.run(.sequence([.wait(forDuration: 0.085),.removeFromParent()]))
                 if preciseID == block.id { preciseID = nil }
             }
         }
@@ -342,7 +395,6 @@ final class GameScene: SKScene {
                 }
             }
         }
-        let points = manager?.resolve(sizes: valid.map(\.count), at: clock.time) ?? 0
         let positions = valid.flatMap { $0.map(\.position) }
         let center = CGPoint(x: positions.map(\.x).reduce(0,+)/CGFloat(positions.count),
                              y: positions.map(\.y).reduce(0,+)/CGFloat(positions.count))
@@ -354,26 +406,9 @@ final class GameScene: SKScene {
 
     private func push(_ block: BlockNode, dx: CGFloat, dy: CGFloat) {
         guard let body = block.physicsBody else { return }
+        unassistedDrops.remove(block.id)
         body.isResting = false
         body.applyImpulse(CGVector(dx: dx*body.mass/unitsPerVelocity, dy: dy*body.mass/unitsPerVelocity))
-    }
-
-    private func burst(at center: CGPoint, color: BlockColor) {
-        let tint = BlockNode.tint(color)
-        let flash = SKSpriteNode(color: tint, size: CGSize(width: 40,height: 40))
-        flash.position = center
-        flash.zPosition = 20
-        addChild(flash)
-        flash.run(.sequence([.group([.scale(to: 1.8,duration: 0.14),.fadeOut(withDuration: 0.14)]),.removeFromParent()]))
-        for index in 0..<8 {
-            let angle = CGFloat(index)*(.pi/4)
-            let particle = SKSpriteNode(color: tint, size: CGSize(width: 7,height: 7))
-            particle.position = center
-            particle.zPosition = 21
-            addChild(particle)
-            particle.run(.sequence([.group([.moveBy(x: cos(angle)*48,y: sin(angle)*48,duration: 0.23),
-                                             .fadeOut(withDuration: 0.23),.scale(to: 0.2,duration: 0.23)]),.removeFromParent()]))
-        }
     }
 
     private func showPoints(_ points: Int64, at center: CGPoint) {

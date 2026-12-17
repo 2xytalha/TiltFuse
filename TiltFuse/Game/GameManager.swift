@@ -6,8 +6,10 @@ final class GameManager: ObservableObject {
     @Published private(set) var multiplier = 1
     @Published private(set) var bestCombo = 1
     private var scoring = RoundScoring()
+    let haptics = HapticController()
 
     func reset() {
+        haptics.stopPlayers()
         scoring = RoundScoring()
         publish()
     }
