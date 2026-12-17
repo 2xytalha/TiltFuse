@@ -90,3 +90,10 @@ Gerçek dokunsal hissiyat ve düşüş süresi fiziksel iPhone testinde değerle
 Connected same-color blocks remain eligible during a brief fusion window. A cluster detonates after 300 ms without membership changes, or after 750 ms at most, with all currently connected members. A broken cluster below three cancels its fuse. A subtle outline marks the active fuse.
 
 Cluster scoring is 100 points per block, multiplied by 1 for three, 2 for four, and 3 for five or more. Existing cascade combo multipliers apply on top. Four-block bursts display `+Combo!`; larger clusters display `×3!`. Separate clusters are scored independently, even if detonated on the same frame.
+
+## v0.9.0 · Endless Flow controls and recovery
+
+- Pause settings save tilt on/off and one of three sensitivity levels. Recenter samples the next stable device pose after resuming.
+- A double shake or the Karıştır button lifts eligible blocks and starts a shared eight-second cooldown in active gameplay time.
+- At 70% board occupancy, the next two successful spawns give colors of existing isolated pairs a 1.275 weighted chance. Falling to 65% rearms the trigger.
+- A throw aimed at an unobstructed same-color pair can receive a single correction in the final 15% of its predicted approach, capped at 4° without increasing its speed.

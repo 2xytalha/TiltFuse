@@ -39,6 +39,7 @@ enum CoreChecks {
         ProgressionChecks.run()
         AudioChecks.run()
         TiltChecks.run()
+        PhaseOneChecks.run()
         CeilingChecks.run()
     }
 }

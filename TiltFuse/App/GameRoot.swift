@@ -9,6 +9,9 @@ struct GameRoot: View {
     @State private var scene: GameScene?
     @State private var manuallyPaused = false
     @State private var flashOpacity = 0.0
+    @AppStorage("tiltfuse.tiltEnabled") private var tiltEnabled = true
+    @AppStorage("tiltfuse.tiltSensitivity") private var tiltSensitivity = 1
+    @State private var recenterQueued = false
 
     private let ink = Color(red: 0.045, green: 0.055, blue: 0.10)
     private let panel = Color(red: 0.10, green: 0.13, blue: 0.22)
@@ -116,6 +119,18 @@ struct GameRoot: View {
                 .accessibilityLabel("Duraklat")
                 .disabled(paused)
             }
+            Button {
+                scene?.requestShuffle()
+            } label: {
+                Label(manager.shuffleSeconds == 0 ? "Karıştır" : "Karıştır · \(manager.shuffleSeconds) sn",
+                      systemImage: "shuffle")
+                    .font(.caption.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(ink.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(manager.shuffleSeconds == 0 ? mint : Color.secondary)
+            .disabled(paused || scene == nil || manager.shuffleSeconds > 0)
             HStack(spacing: 8) {
                 HStack(spacing: 5) {
                     ForEach(0..<RoundLives.maximum, id: \.self) { index in
@@ -149,6 +164,21 @@ struct GameRoot: View {
             VStack(spacing: 16) {
                 Image(systemName: "pause.fill").font(.system(size: 29, weight: .bold)).foregroundStyle(mint)
                 Text("Duraklatıldı").font(.title2.bold())
+                Toggle("Eğim kontrolü", isOn: $tiltEnabled)
+                if tiltEnabled {
+                    Picker("Eğim hassasiyeti", selection: $tiltSensitivity) {
+                        Text("Düşük").tag(0)
+                        Text("Normal").tag(1)
+                        Text("Yüksek").tag(2)
+                    }
+                    .pickerStyle(.segmented)
+                    Button(recenterQueued ? "Devam edince merkezlenecek" : "Eğimi yeniden merkezle") {
+                        manager.tilt.recenter()
+                        recenterQueued = true
+                    }
+                    .disabled(recenterQueued)
+                    .font(.subheadline)
+                }
                 actionButton("Devam Et", icon: "play.fill") { manuallyPaused = false }
                 Button("Yeniden Oyna") { restart() }
                     .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
@@ -225,7 +255,9 @@ struct GameRoot: View {
     private func resumeServices() {
         manager.haptics.resume()
         manager.audio.resume()
-        manager.tilt.resume()
+        manager.tilt.sensitivity = [0.7, 1.0, 1.35][min(2, max(0, tiltSensitivity))]
+        if tiltEnabled { manager.tilt.resume() }
+        recenterQueued = false
     }
 
     private func suspendServices() {

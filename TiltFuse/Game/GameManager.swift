@@ -10,6 +10,12 @@ final class GameManager: ObservableObject {
     @Published private(set) var isGameOver = false
     @Published private(set) var highScore = Int64(UserDefaults.standard.integer(forKey: "tiltfuse.highScore"))
     @Published private(set) var damageSerial = 0
+    @Published private(set) var shuffleSeconds = 0
+
+    func showShuffleCooldown(_ seconds: Int) {
+        if shuffleSeconds != seconds { shuffleSeconds = seconds }
+    }
+
     private var health = RoundLives()
     private var scoring = RoundScoring()
     let haptics = HapticController()
@@ -19,6 +25,7 @@ final class GameManager: ObservableObject {
     func reset() {
         haptics.stopPlayers()
         audio.stopPlayers()
+        showShuffleCooldown(0)
         scoring = RoundScoring()
         health = RoundLives()
         lives = health.remaining

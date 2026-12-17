@@ -14,6 +14,7 @@ struct RestingMatchScanner: Sendable {
     private var lastPhysicalEdges: Set<ContactEdge> = []
     private var nextPeriodicScan = 0.0
     private var forced = true
+    private(set) var pairs: [[BlockID]] = []
 
     mutating func invalidate() { forced = true }
 
@@ -58,6 +59,8 @@ struct RestingMatchScanner: Sendable {
 
         // Detection has no dwell timer or sleeping-body requirement. Each scan uses only
         // fresh geometry and the currently reported physical contacts.
-        return MatchFinder.components(in: BoardSnapshot(colors: colors, contacts: edges))
+        let groups = MatchFinder.components(in: BoardSnapshot(colors: colors, contacts: edges), minimum: 2)
+        pairs = groups.filter { $0.count == 2 }
+        return groups.filter { $0.count >= 3 }
     }
 }

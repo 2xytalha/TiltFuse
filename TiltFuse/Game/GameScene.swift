@@ -16,6 +16,7 @@ final class GameScene: SKScene {
         let offset: CGPoint
         var target: CGPoint
         var samples: [DragSample]
+        let occupiedArea: Double
     }
 
     private struct MotionSample {
@@ -34,6 +35,13 @@ final class GameScene: SKScene {
     private var cameraShake = CameraShake()
     private var tiltPhysics = TiltPhysics()
     private var lastWakeTilt = 0.0
+    private var rescue = EndlessRescue()
+    private var nextRescueCheck = 0.0
+    private var shakeCooldown = ShakeCooldown()
+    private var lastMotionTimestamp: Double?
+    private var shuffleRequested = false
+    private var aimPlan: (source: BlockID, target: BlockID, start: Double, end: Double)?
+    private var fusingIDs: Set<BlockID> = []
     var reduceMotion = false
 
     private var cameraCenter: CGPoint { CGPoint(x: size.width/2, y: size.height/2) }
@@ -177,7 +185,13 @@ final class GameScene: SKScene {
         inputs.append(.cancel)
     }
 
+    func requestShuffle() { shuffleRequested = true }
+
     func suspend() {
+        shuffleRequested = false
+        aimPlan = nil
+        shakeCooldown.clearGesture()
+        lastMotionTimestamp = nil
         activeTouch = nil
         inputs = [.cancel]
         clock.suspend()
@@ -226,6 +240,8 @@ final class GameScene: SKScene {
         }
 
         updateTilt()
+        updateShuffle()
+        applyAimAssist()
         if let hold, let body = blocks[hold.id]?.physicsBody, let block = blocks[hold.id] {
             let dx = hold.target.x - block.position.x, dy = hold.target.y - block.position.y
             let target = PlayVector(x: Double(dx)*24, y: Double(dy)*24).limited(to: 1050)
@@ -251,7 +267,8 @@ final class GameScene: SKScene {
     }
 
     private func updateTilt() {
-        tiltPhysics.update(gravityX: manager?.tilt.gravityX(), delta: frameDelta)
+        manager?.tilt.update()
+        tiltPhysics.update(gravityX: manager?.tilt.gravityX, delta: frameDelta)
         let gravity = tiltPhysics.gravity
         physicsWorld.gravity = CGVector(dx: CGFloat(gravity.x), dy: CGFloat(gravity.y))
         // Sleeping bodies must respond even if no collision event wakes them.
@@ -261,6 +278,93 @@ final class GameScene: SKScene {
                 if let body = block.physicsBody, body.isResting { body.isResting = false }
             }
         }
+    }
+
+    private func updateShuffle() {
+        var shouldShuffle = false
+        if shuffleRequested {
+            shuffleRequested = false
+            shouldShuffle = shakeCooldown.trigger(at: clock.time)
+        }
+        if let sample = manager?.tilt.sample, sample.timestamp != lastMotionTimestamp {
+            lastMotionTimestamp = sample.timestamp
+            if shakeCooldown.observe(acceleration: sample.acceleration, at: clock.time) { shouldShuffle = true }
+        }
+        if shouldShuffle {
+            aimPlan = nil
+            let safeTop = CeilingLayout.dangerY(height: Double(size.height)) - BlockLayout.radius
+            for id in blocks.keys.sorted() where id != hold?.id && incoming[id] == nil && !fusingIDs.contains(id) {
+                guard let block = blocks[id], Double(block.position.y) < safeTop else { continue }
+                push(block, dx: CGFloat.random(in: -90...90), dy: CGFloat.random(in: 256...384))
+            }
+        }
+        manager?.showShuffleCooldown(shakeCooldown.remaining(at: clock.time))
+    }
+
+    private func occupiedArea(of block: BlockNode) -> Double {
+        let center = PlayVector(x: Double(block.position.x), y: Double(block.position.y))
+        let outline = ContactGeometry.corners(center: center, angle: Double(block.zRotation))
+        return EndlessRescue.areaBelow(outline, line: CeilingLayout.dangerY(height: Double(size.height)))
+    }
+
+    private func checkRescue() {
+        guard clock.time >= nextRescueCheck else { return }
+        nextRescueCheck = clock.time + 0.15
+        let area = blocks.values.reduce(0.0) { total, block in
+            total + (hold?.id == block.id ? hold?.occupiedArea ?? 0 : occupiedArea(of: block))
+        }
+        let boardArea = Double(size.width) * CeilingLayout.dangerY(height: Double(size.height))
+        let colors = Set(matchScanner.pairs.compactMap { pair in blocks[pair[0]]?.blockColor })
+        rescue.observe(fill: area / boardArea, pairColors: colors)
+    }
+
+    private func aimTargets(color: BlockColor, excluding source: BlockID) -> Set<BlockID> {
+        Set(matchScanner.pairs.flatMap { pair -> [BlockID] in
+            guard !pair.contains(source), pair.allSatisfy({ id in
+                id != hold?.id && incoming[id] == nil && !fusingIDs.contains(id)
+                    && blocks[id]?.blockColor == color
+            }), let first = blocks[pair[0]], let second = blocks[pair[1]] else { return [] }
+            let a = ContactGeometry.corners(center: .init(x: Double(first.position.x), y: Double(first.position.y)),
+                                            angle: Double(first.zRotation))
+            let b = ContactGeometry.corners(center: .init(x: Double(second.position.x), y: Double(second.position.y)),
+                                            angle: Double(second.zRotation))
+            return ContactGeometry.distance(a, b) <= BlockLayout.matchPadding ? pair : []
+        })
+    }
+
+    private func planAimAssist(for block: BlockNode, velocity: PlayVector) {
+        aimPlan = nil
+        guard calibrated, velocity.length >= 160 else { return }
+        let targets = aimTargets(color: block.blockColor, excluding: block.id)
+        guard !targets.isEmpty else { return }
+        let obstacles = blocks.values.filter { $0.id != block.id }.map {
+            MatchPose(id: $0.id, color: $0.blockColor,
+                      center: .init(x: Double($0.position.x), y: Double($0.position.y)),
+                      angle: Double($0.zRotation), resting: false)
+        }
+        let origin = PlayVector(x: Double(block.position.x), y: Double(block.position.y))
+        if let approach = AimAssist.approach(from: origin, velocity: velocity,
+            acceleration: tiltPhysics.gravity * Double(unitsPerVelocity), width: Double(size.width),
+            ceiling: Double(ceilingY), obstacles: obstacles, targets: targets) {
+            aimPlan = (block.id, approach.target, clock.time + approach.time * 0.85, clock.time + approach.time)
+        }
+    }
+
+    private func applyAimAssist() {
+        guard let plan = aimPlan, clock.time >= plan.start else { return }
+        aimPlan = nil
+        guard clock.time < plan.end, let source = blocks[plan.source], let target = blocks[plan.target],
+              let body = source.physicsBody, body.allContactedBodies().isEmpty,
+              aimTargets(color: source.blockColor, excluding: source.id).contains(target.id) else { return }
+        let offset = PlayVector(x: Double(target.position.x - source.position.x),
+                                y: Double(target.position.y - source.position.y))
+        guard offset.length <= BlockLayout.side * 1.25 else { return }
+        let velocity = PlayVector(x: Double(body.velocity.dx * unitsPerVelocity),
+                                  y: Double(body.velocity.dy * unitsPerVelocity))
+        let corrected = AimAssist.corrected(velocity, toward: offset)
+        let delta = corrected - velocity
+        body.applyImpulse(CGVector(dx: CGFloat(delta.x) * body.mass / unitsPerVelocity,
+                                   dy: CGFloat(delta.y) * body.mass / unitsPerVelocity))
     }
 
     private func processInput() {
@@ -280,6 +384,7 @@ final class GameScene: SKScene {
 
     private func beginHold(at point: CGPoint, neutral: CGPoint, time: Double) {
         guard hold == nil else { return }
+        aimPlan = nil
         let selected = blocks.values.filter { block in
             let local = block.convert(point, from: self)
             return abs(local.x) <= BlockNode.side/2+6 && abs(local.y) <= BlockNode.side/2+6
@@ -299,7 +404,8 @@ final class GameScene: SKScene {
         block.highlight(true)
         matchScanner.invalidate()
         hold = Hold(id: block.id, offset: CGPoint(x: block.position.x-neutral.x, y: block.position.y-neutral.y),
-                    target: block.position, samples: [sample(neutral, time)])
+                    target: block.position, samples: [sample(neutral, time)],
+                    occupiedArea: occupiedArea(of: block))
         manager?.haptics.grab()
     }
 
@@ -340,12 +446,19 @@ final class GameScene: SKScene {
         preciseID = target.length > 160 ? item.id : nil
         preciseUntil = clock.time+0.6
         body.usesPreciseCollisionDetection = preciseID != nil
+        planAimAssist(for: block, velocity: target)
     }
 
     override func didSimulatePhysics() {
         let events = recorder.drain()
         guard clock.remainingHitstop == 0, manager?.isGameOver != true else { return }
         calibrateVelocity()
+        if let plan = aimPlan, let body = blocks[plan.source]?.physicsBody {
+            let id = ObjectIdentifier(body)
+            if !body.allContactedBodies().isEmpty || events.contains(where: { $0.first == id || $0.second == id }) {
+                aimPlan = nil
+            }
+        }
         for id in incoming.keys {
             guard let body = blocks[id]?.physicsBody else { continue }
             let identifier = ObjectIdentifier(body)
@@ -393,6 +506,8 @@ final class GameScene: SKScene {
         if let groups = matchScanner.scan(poses: poses, physicalEdges: edges, at: clock.time) {
             let decision = clusterFuse.inspect(components: groups, at: clock.time)
             pendingGroups = decision.ready
+            fusingIDs = decision.fusing.union(decision.ready.joined())
+            checkRescue()
             for (id, block) in blocks {
                 block.setFusing(decision.fusing.contains(id))
             }
@@ -629,7 +744,8 @@ final class GameScene: SKScene {
                 return ContactGeometry.distance(polygon, occupied) < 2
             }
         }) else { return }
-        addBlock(color: palette.randomElement() ?? .mint, at: position, incoming: true)
+        let color = rescue.color(forSuccessfulSpawn: palette, roll: Double.random(in: 0..<1))
+        addBlock(color: color, at: position, incoming: true)
         spawnIndex += 1
     }
 }
