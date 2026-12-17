@@ -45,6 +45,13 @@ struct GameRoot: View {
         .sheet(isPresented: $showingSettings) {
             AudioSettingsSheet(musicEnabled: $musicEnabled, soundEffectsEnabled: $soundEffectsEnabled)
         }
+        .onAppear {
+            if isPlaying {
+                scene?.resumeRound()
+                resumeServices()
+            }
+            manager.audio.apply(playback)
+        }
         .onDisappear {
             scene?.suspend()
             suspendServices()
@@ -52,6 +59,7 @@ struct GameRoot: View {
         .onChange(of: reduceMotion) { _, value in scene?.reduceMotion = value }
         .onChange(of: isPlaying, initial: true) { _, value in
             if value {
+                scene?.resumeRound()
                 resumeServices()
             } else {
                 scene?.suspend()
@@ -59,7 +67,7 @@ struct GameRoot: View {
                 if !manager.isGameOver { manager.haptics.suspend() }
             }
         }
-        .onChange(of: playback, initial: true) { _, newValue in
+        .onChange(of: playback) { _, newValue in
             manager.audio.apply(newValue)
         }
         .onChange(of: phase) { _, next in

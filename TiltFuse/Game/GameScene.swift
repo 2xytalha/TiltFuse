@@ -161,7 +161,7 @@ final class GameScene: SKScene {
     // A single touch owns the current drag. UIKit touch callbacks only enqueue
     // input. All live body changes take place in the scene's update callback.
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard manager?.isGameOver != true, activeTouch == nil, let touch = touches.first else { return }
+        guard !clock.isSuspended, manager?.isGameOver != true, activeTouch == nil, let touch = touches.first else { return }
         activeTouch = ObjectIdentifier(touch)
         let point = touch.location(in: self)
         inputs.append(.begin(point, neutralPoint(point), touch.timestamp))
@@ -188,21 +188,29 @@ final class GameScene: SKScene {
     }
 
     func suspend() {
-        aimPlan = nil
+        clock.suspend()
+        physicsWorld.speed = 0
+        isPaused = true
+        view?.isPaused = true
+        previousFrame = nil
         activeTouch = nil
         inputs = [.cancel]
-        clock.suspend()
-        burstRenderer.clear()
-        cameraShake.reset()
-        boardCamera.position = cameraCenter
-        tiltPhysics = TiltPhysics()
-        lastWakeTilt = 0
-        previousFrame = nil
         motionSamples.removeAll(keepingCapacity: true)
     }
 
+    func resumeRound() {
+        guard manager?.isGameOver != true else { return }
+        clock.resume()
+        physicsWorld.speed = clock.remainingHitstop > 0 ? 0 : 1
+        isPaused = false
+        view?.isPaused = false
+    }
+
     override func update(_ currentTime: TimeInterval) {
-        guard manager?.isGameOver != true else { physicsWorld.speed = 0; return }
+        guard !clock.isSuspended, manager?.isGameOver != true else {
+            physicsWorld.speed = 0
+            return
+        }
         frameDelta = previousFrame.map { max(0, currentTime - $0) } ?? 0
         previousFrame = currentTime
         clock.advance(to: currentTime)
@@ -476,7 +484,7 @@ final class GameScene: SKScene {
 
     override func didSimulatePhysics() {
         let events = recorder.drain()
-        guard clock.remainingHitstop == 0, manager?.isGameOver != true else { return }
+        guard !clock.isSuspended, clock.remainingHitstop == 0, manager?.isGameOver != true else { return }
         calibrateVelocity()
         if let plan = aimPlan, let body = blocks[plan.source]?.physicsBody {
             let id = ObjectIdentifier(body)
@@ -608,63 +616,72 @@ final class GameScene: SKScene {
         guard !valid.isEmpty else { return }
         let sizes = valid.map(\.count)
         let largestCluster = sizes.max() ?? 3
-        let points = manager?.resolve(sizes: sizes, at: clock.time) ?? 0
-        let level = manager?.playMatchFeedback(largestCluster: largestCluster)
+        let reward = MatchReward(sizes: sizes, multiplier: manager?.multiplier ?? 1)
+        var extra: [BlockNode] = []
+        if reward.rows > 0 {
+            let matched = Set(groups.joined())
+            let heights = blocks.mapValues { Double($0.position.y) }
+            let ids = reward.extraBlocks(heights: heights, matched: matched, held: hold?.id)
+            extra = ids.sorted().compactMap { blocks[$0] }
+        }
+        let points = manager?.resolve(sizes: sizes, cleared: extra.count, at: clock.time) ?? 0
+        let level = manager?.playMatchFeedback(sizes: sizes)
             ?? JuiceTuning.popLevel(blockCount: largestCluster, multiplier: 1)
         cameraShake.begin(level: level, reduceMotion: reduceMotion)
-        for group in valid {
-            for block in group {
-                let velocity = block.physicsBody?.velocity ?? .zero
-                burstRenderer.burst(in: self, at: block.position,
-                    color: BlockNode.tint(block.blockColor),
-                    velocity: CGVector(dx: velocity.dx*unitsPerVelocity,dy: velocity.dy*unitsPerVelocity),
-                    level: level, reduceMotion: reduceMotion)
-                blocks.removeValue(forKey: block.id)
-                incoming.removeValue(forKey: block.id)
-                incomingContacts.remove(block.id)
-                spawnProtected.remove(block.id)
-                block.physicsBody = nil
-                block.setFusing(false)
-                // The retired block is no longer part of collision or match
-                // state. Its remaining face collapses into the fragments.
-                block.zPosition = 19
-                block.face.run(.group([.scale(to: 0.15,duration: 0.075),.fadeOut(withDuration: 0.075)]))
-                block.run(.sequence([.wait(forDuration: 0.085),.removeFromParent()]))
-                if preciseID == block.id { preciseID = nil }
-            }
+        // Retire matched and bonus blocks in one pass before applying any impulses.
+        for block in valid.flatMap({ $0 }) + extra {
+            let velocity = block.physicsBody?.velocity ?? .zero
+            burstRenderer.burst(in: self, at: block.position,
+                color: BlockNode.tint(block.blockColor),
+                velocity: CGVector(dx: velocity.dx*unitsPerVelocity,dy: velocity.dy*unitsPerVelocity),
+                level: level, reduceMotion: reduceMotion)
+            blocks.removeValue(forKey: block.id)
+            incoming.removeValue(forKey: block.id)
+            incomingContacts.remove(block.id)
+            spawnProtected.remove(block.id)
+            block.physicsBody = nil
+            block.setFusing(false)
+            // The retired block is no longer part of collision or match
+            // state. Its remaining face collapses into the fragments.
+            block.zPosition = 19
+            block.face.run(.group([.scale(to: 0.15,duration: 0.075),.fadeOut(withDuration: 0.075)]))
+            block.run(.sequence([.wait(forDuration: 0.085),.removeFromParent()]))
+            if preciseID == block.id { preciseID = nil }
         }
         matchScanner.invalidate()
-        // Four blocks produce a physical shock; five or more attract at most
-        // two remaining matching blocks. No extra score until genuine contact.
-        for group in valid where group.count >= 4 {
-            let center = CGPoint(x: group.map { $0.position.x }.reduce(0,+)/CGFloat(group.count),
-                                 y: group.map { $0.position.y }.reduce(0,+)/CGFloat(group.count))
+        var bonus = MatchReward.bonus(count: extra.count)
+        let chain = Int64(manager?.multiplier ?? 1)
+        for group in valid {
+            let center = CGPoint(x: group.map { $0.position.x }.reduce(0,+) / CGFloat(group.count),
+                                 y: group.map { $0.position.y }.reduce(0,+) / CGFloat(group.count))
             if group.count == 4 {
                 for block in blocks.values where block.id != hold?.id {
-                    let dx = block.position.x-center.x, dy = block.position.y-center.y
-                    let d = hypot(dx,dy)
+                    let dx = block.position.x - center.x, dy = block.position.y - center.y
+                    let d = hypot(dx, dy)
                     guard d > 0.01, d < 120 else { continue }
-                    let strength = 240 * pow(1-d/120,2)
-                    push(block, dx: dx/d*strength, dy: dy/d*strength)
-                }
-            } else if let color = group.first?.blockColor {
-                let nearest = blocks.values.filter { $0.blockColor == color && $0.id != hold?.id }.sorted {
-                    hypot($0.position.x-center.x,$0.position.y-center.y) < hypot($1.position.x-center.x,$1.position.y-center.y)
-                }.prefix(2)
-                for block in nearest {
-                    let dx = center.x-block.position.x, dy = center.y-block.position.y
-                    let d = hypot(dx,dy)
-                    if d > 0.01 { push(block, dx: dx/d*200, dy: dy/d*200) }
+                    let strength = 240 * pow(1 - d / 120, 2)
+                    push(block, dx: dx / d * strength, dy: dy / d * strength)
                 }
             }
-        }
-        if points > 0 {
-            let chain = Int64(manager?.multiplier ?? 1)
-            for group in valid {
-                let center = CGPoint(x: group.map { $0.position.x }.reduce(0,+)/CGFloat(group.count),
-                                     y: group.map { $0.position.y }.reduce(0,+)/CGFloat(group.count))
-                showPoints(RoundScoring.basePoints(for: group.count)*chain,
-                           clusterSize: group.count, at: center)
+            let share = group.count == largestCluster ? bonus : 0
+            if share > 0 { bonus = 0 }
+            if group.count >= 5, let color = group.first?.blockColor {
+                showPulse(at: center)
+                let nearest = blocks.values.filter { $0.blockColor == color && $0.id != hold?.id }.sorted {
+                    hypot($0.position.x - center.x, $0.position.y - center.y)
+                        < hypot($1.position.x - center.x, $1.position.y - center.y)
+                }.prefix(2)
+                for block in nearest {
+                    let dx = center.x - block.position.x, dy = center.y - block.position.y
+                    let distance = hypot(dx, dy)
+                    if distance > 0.01 {
+                        push(block, dx: dx / distance * 200, dy: dy / distance * 200)
+                    }
+                }
+            }
+            if points > 0 {
+                let earned = RoundScoring.basePoints(for: group.count) * chain + share
+                showPoints(earned, clusterSize: group.count, bonus: share, at: center)
             }
         }
         clock.hitstop()
@@ -678,25 +695,62 @@ final class GameScene: SKScene {
         body.applyImpulse(CGVector(dx: dx*body.mass/unitsPerVelocity, dy: dy*body.mass/unitsPerVelocity))
     }
 
-    private func showPoints(_ points: Int64, clusterSize: Int, at center: CGPoint) {
-        let label = SKLabelNode(fontNamed: "AvenirNext-DemiBold")
+    private func showPulse(at center: CGPoint) {
+        let pulse = SKSpriteNode(texture: ArcadeTextures.pulse)
+        pulse.position = center
+        pulse.zPosition = 18
+        pulse.blendMode = .add
+        let radius = hypot(max(center.x, size.width - center.x), max(center.y, size.height - center.y))
+        let extent = radius * 2.6
+        pulse.size = CGSize(width: extent, height: extent)
+        pulse.setScale(reduceMotion ? 0.95 : 0.04)
+        pulse.alpha = reduceMotion ? 0.18 : 0.85
+        addChild(pulse)
+        let grow = SKAction.scale(to: 1, duration: 0.48)
+        grow.timingMode = .easeOut
+        let fade = SKAction.sequence([.wait(forDuration: 0.12), .fadeOut(withDuration: 0.36)])
+        pulse.run(.sequence([.group([grow, fade]), .removeFromParent()]))
+    }
+
+    private func showPoints(_ points: Int64, clusterSize: Int, bonus: Int64, at center: CGPoint) {
+        let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         label.text = "+\(points)"
-        label.fontColor = .white
-        label.fontSize = 25
-        label.position = CGPoint(x: min(size.width-48,max(48,center.x)), y: min(size.height-45,center.y+18))
+        label.verticalAlignmentMode = .center
+        label.fontSize = clusterSize >= 5 ? 30 : 26
+        label.fontColor = clusterSize >= 4 ? .yellow : .white
         label.zPosition = 30
-        addChild(label)
-        label.run(.sequence([.group([.moveBy(x: 0,y: 38,duration: 0.65),.fadeOut(withDuration: 0.65)]),.removeFromParent()]))
+        let shadow = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        shadow.text = label.text
+        shadow.fontSize = label.fontSize
+        shadow.verticalAlignmentMode = .center
+        shadow.fontColor = SKColor(red: 0.09, green: 0.12, blue: 0.36, alpha: 0.95)
+        shadow.position.y = -2
+        shadow.zPosition = -1
+        label.addChild(shadow)
+        let glow = SKSpriteNode(texture: ArcadeTextures.scoreGlow)
+        glow.size = CGSize(width: label.frame.width + 72, height: 74)
+        glow.zPosition = -2
+        label.addChild(glow)
         if clusterSize >= 4 {
-            let bonus = SKLabelNode(fontNamed: "AvenirNext-DemiBold")
-            bonus.text = clusterSize == 4 ? "+Combo!" : "×3!"
-            bonus.fontSize = 17
-            bonus.fontColor = SKColor(red: 1, green: 0.83, blue: 0.25, alpha: 1)
-            bonus.position = CGPoint(x: label.position.x, y: label.position.y-22)
-            bonus.zPosition = 30
-            addChild(bonus)
-            bonus.run(.sequence([.group([.moveBy(x: 0,y: 38,duration: 0.65),.fadeOut(withDuration: 0.65)]),.removeFromParent()]))
+            let caption = SKLabelNode(fontNamed: "AvenirNext-Bold")
+            caption.text = bonus > 0 ? "Temizlik +\(bonus)" : (clusterSize == 4 ? "+Combo!" : "×3!")
+            caption.fontSize = 15
+            caption.position.y = -28
+            label.addChild(caption)
         }
+        let margin = min(size.width / 2, label.calculateAccumulatedFrame().width * 0.55)
+        label.position = CGPoint(x: min(size.width - margin, max(margin, center.x)),
+                                 y: min(size.height - 24, max(38, center.y)))
+        addChild(label)
+        let rise = min(reduceMotion ? 6 : 58, size.height - label.position.y - 22)
+        let drift = SKAction.moveBy(x: 0, y: rise, duration: 0.80)
+        drift.timingMode = .easeOut
+        let fade = SKAction.sequence([.wait(forDuration: 0.38), .fadeOut(withDuration: 0.42)])
+        if !reduceMotion {
+            label.setScale(0.76)
+            label.run(.sequence([.scale(to: 1.16, duration: 0.12), .scale(to: 1, duration: 0.13)]))
+        }
+        label.run(.sequence([.group([drift, fade]), .removeFromParent()]))
     }
 
     private func updateIncoming() {

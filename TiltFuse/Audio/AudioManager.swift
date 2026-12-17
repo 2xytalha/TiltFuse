@@ -4,6 +4,8 @@ import AVFoundation
 final class AudioManager {
     private var music: AVAudioPlayer?
     private var voices: [AVAudioPlayer] = []
+    private var comboVoices: [AVAudioPlayer] = []
+    private var whooshVoices: [AVAudioPlayer] = []
     private var effectsActive = false
     private var cursor = 0
 
@@ -57,8 +59,22 @@ final class AudioManager {
                 return
             }
         }
+        if comboVoices.isEmpty { comboVoices = makePool("combo") }
+        if whooshVoices.isEmpty { whooshVoices = makePool("whoosh") }
         effectsActive = true
-        for voice in voices { _ = voice.prepareToPlay() }
+        for voice in voices + comboVoices + whooshVoices { _ = voice.prepareToPlay() }
+    }
+
+    private func makePool(_ name: String) -> [AVAudioPlayer] {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "wav") else { return [] }
+        return (0..<4).compactMap { _ in try? AVAudioPlayer(contentsOf: url) }
+    }
+
+    private func playAccent(_ pool: [AVAudioPlayer], volume: Float) {
+        guard let player = pool.first(where: { !$0.isPlaying }) else { return }
+        player.currentTime = 0
+        player.volume = volume
+        _ = player.play()
     }
 
     func suspend() {
@@ -73,7 +89,7 @@ final class AudioManager {
     }
 
     func stopEffects() {
-        for voice in voices {
+        for voice in voices + comboVoices + whooshVoices {
             voice.stop()
             voice.currentTime = 0
             if effectsActive { _ = voice.prepareToPlay() }
@@ -81,8 +97,10 @@ final class AudioManager {
         cursor = 0
     }
 
-    func pop() {
+    func pop(reward: MatchReward) {
         guard effectsActive, !voices.isEmpty else { return }
+        if reward.combo { playAccent(comboVoices, volume: reward.rows > 0 ? 0.42 : 0.72) }
+        if reward.rows > 0 { playAccent(whooshVoices, volume: 0.85) }
         var idleIndex: Int?
         var playingCount = 0
         for offset in voices.indices {
@@ -97,7 +115,8 @@ final class AudioManager {
         guard let index = idleIndex else { return }
         let voice = voices[index]
         cursor = (index + 1) % voices.count
-        voice.volume = Float(0.88 / Double(playingCount + 1).squareRoot())
+        let glassGain = reward.rows > 0 || reward.combo ? 0.48 : 0.88
+        voice.volume = Float(glassGain / Double(playingCount + 1).squareRoot())
         voice.currentTime = 0
         _ = voice.play()
     }

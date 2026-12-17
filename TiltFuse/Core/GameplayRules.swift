@@ -118,7 +118,7 @@ struct RoundScoring: Sendable {
     }
 
     @discardableResult
-    mutating func resolve(sizes: [Int], at time: Double) -> Int64 {
+    mutating func resolve(sizes: [Int], cleared: Int = 0, at time: Double) -> Int64 {
         let base = sizes.map { Self.basePoints(for: $0) }.reduce(0,+)
         guard base > 0 else { return 0 }
         if let previous = lastPop, time >= previous, time - previous < Self.comboWindow {
@@ -126,7 +126,7 @@ struct RoundScoring: Sendable {
         } else { multiplier = 1 }
         lastPop = time
         bestCombo = max(bestCombo, multiplier)
-        let points = base * Int64(multiplier)
+        let points = base * Int64(multiplier) + MatchReward.bonus(count: cleared)
         score += points
         return points
     }
@@ -139,9 +139,11 @@ struct RoundScoring: Sendable {
 struct PlayClock: Sendable {
     private(set) var time: Double = 0
     private(set) var remainingHitstop: Double = 0
+    private(set) var isSuspended = false
     private var previous: Double?
 
     mutating func advance(to timestamp: Double) {
+        guard !isSuspended else { return }
         guard let last = previous else { previous = timestamp; return }
         previous = timestamp
         let delta = max(0, timestamp - last)
@@ -154,5 +156,12 @@ struct PlayClock: Sendable {
         remainingHitstop = max(remainingHitstop, seconds)
     }
 
-    mutating func suspend() { previous = nil }
+    mutating func suspend() {
+        isSuspended = true
+        previous = nil
+    }
+
+    mutating func resume() {
+        isSuspended = false
+    }
 }

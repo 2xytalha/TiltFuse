@@ -3,6 +3,11 @@ import Foundation
 
 enum AudioChecks {
     static func run() {
+        for name in ["combo", "whoosh"] {
+            let url = URL(fileURLWithPath: "TiltFuse/Resources/\(name).wav")
+            let file = try! AVAudioFile(forReading: url)
+            precondition(file.length > 0)
+        }
         checkMusicAsset()
         checkPlayback()
 

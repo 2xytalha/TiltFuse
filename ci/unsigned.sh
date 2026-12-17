@@ -16,6 +16,9 @@ test -x "$app/TiltFuse"
 test -s "$app/PrivacyInfo.xcprivacy"
 test -s "$app/glass.wav"
 cmp TiltFuse/Resources/glass.wav "$app/glass.wav"
+for cue in combo whoosh; do
+  cmp "TiltFuse/Resources/$cue.wav" "$app/$cue.wav"
+done
 test -s "$app/bgm-32s.wav"
 cmp TiltFuse/Resources/bgm-32s.wav "$app/bgm-32s.wav"
 plutil -lint "$app/Info.plist"

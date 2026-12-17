@@ -35,17 +35,18 @@ final class GameManager: ObservableObject {
     }
 
     @discardableResult
-    func resolve(sizes: [Int], at time: Double) -> Int64 {
+    func resolve(sizes: [Int], cleared: Int, at time: Double) -> Int64 {
         guard !isGameOver else { return 0 }
         // The scoring model applies each component bonus before the chain multiplier.
-        let points = scoring.resolve(sizes: sizes, at: time)
+        let points = scoring.resolve(sizes: sizes, cleared: cleared, at: time)
         publish(at: time)
         return points
     }
 
-    func playMatchFeedback(largestCluster: Int) -> Int {
+    func playMatchFeedback(sizes: [Int]) -> Int {
+        let largestCluster = sizes.max() ?? 3
         let level = JuiceTuning.popLevel(blockCount: largestCluster, multiplier: multiplier)
-        audio.pop()
+        audio.pop(reward: MatchReward(sizes: sizes, multiplier: multiplier))
         haptics.pop(level: level)
         return level
     }

@@ -74,6 +74,7 @@ enum ProgressionChecks {
         clock.advance(to: 100)
         clock.advance(to: 119)
         clock.suspend()
+        clock.resume()
         clock.advance(to: 1_000)
         precondition(DifficultyProfile.at(score: 0, elapsed: clock.time).level == 1)
         clock.advance(to: 1_001)

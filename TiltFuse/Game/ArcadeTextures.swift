@@ -77,14 +77,36 @@ enum ArcadeTextures {
                color: .white, width: 2.1)
     }
 
+    static let pulse = radialTexture(colors: [
+        .white.withAlphaComponent(0.14), .cyan.withAlphaComponent(0.12),
+        .white.withAlphaComponent(0.22), .white, .cyan.withAlphaComponent(0.33), .clear
+    ], locations: [0, 0.5, 0.74, 0.79, 0.82, 1])
+
+    static let scoreGlow = radialTexture(colors: [
+        SKColor(red: 0.07, green: 0.12, blue: 0.40, alpha: 0.88),
+        SKColor(red: 0.10, green: 0.20, blue: 0.54, alpha: 0.72),
+        .cyan.withAlphaComponent(0.2), .clear
+    ], locations: [0, 0.48, 0.78, 1])
+
+    private static func radialTexture(colors: [SKColor], locations: [CGFloat]) -> SKTexture {
+        render(size: CGSize(width: 256, height: 256), scale: 2) { context in
+            let center = CGPoint(x: 128, y: 128)
+            guard let ramp = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                                        colors: colors.map { $0.cgColor } as CFArray,
+                                        locations: locations) else { return }
+            context.drawRadialGradient(ramp, startCenter: center, startRadius: 0,
+                                       endCenter: center, endRadius: 128, options: [])
+        }
+    }
+
     static func board(size: CGSize) -> SKTexture {
         if let backdrop, backdrop.size == size { return backdrop.texture }
         let texture = render(size: size, scale: 2) { context in
             let center = CGPoint(x: size.width * 0.46, y: size.height * 0.60)
             let colors = [
-                SKColor(red: 0.13, green: 0.19, blue: 0.32, alpha: 1),
-                SKColor(red: 0.075, green: 0.105, blue: 0.21, alpha: 1),
-                SKColor(red: 0.039, green: 0.052, blue: 0.115, alpha: 1)
+                SKColor(red: 0.24, green: 0.79, blue: 0.95, alpha: 1),
+                SKColor(red: 0.18, green: 0.51, blue: 0.91, alpha: 1),
+                SKColor(red: 0.32, green: 0.29, blue: 0.78, alpha: 1)
             ]
             if let gradient = gradient(colors) {
                 context.drawRadialGradient(gradient, startCenter: center, startRadius: 0,
@@ -102,7 +124,7 @@ enum ArcadeTextures {
                 lines.move(to: CGPoint(x: 0, y: y))
                 lines.addLine(to: CGPoint(x: size.width, y: y))
             }
-            stroke(context, lines, color: .white.withAlphaComponent(0.055), width: 0.65)
+            stroke(context, lines, color: .white.withAlphaComponent(0.14), width: 0.65)
         }
         backdrop = (size, texture)
         return texture
