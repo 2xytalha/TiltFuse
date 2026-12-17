@@ -5,12 +5,6 @@ enum JuiceTuning {
     static let descentScale = 0.72
     static let gravity = -9.8 * descentScale
 
-    // Limit long, unassisted drops relative to the old full-board ballistic
-    // speed. The player still gets the original full throw impulse.
-    static func fallSpeedLimit(unitsPerVelocity: Double) -> Double {
-        guard unitsPerVelocity.isFinite, unitsPerVelocity > 0 else { return .infinity }
-        return descentScale * sqrt(2 * 9.8 * 560 / unitsPerVelocity)
-    }
     static let particlePoolCapacity = 12
     static let particlesPerBlock = 20
     static let reducedParticlesPerBlock = 6

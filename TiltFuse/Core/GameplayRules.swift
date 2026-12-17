@@ -82,6 +82,7 @@ enum ContactGeometry {
 }
 
 struct RoundScoring: Sendable {
+    static let comboWindow = 4.2
     private(set) var score: Int64 = 0
     private(set) var multiplier = 1
     private(set) var bestCombo = 1
@@ -91,7 +92,7 @@ struct RoundScoring: Sendable {
     mutating func resolve(sizes: [Int], at time: Double) -> Int64 {
         let count = sizes.filter { $0 >= 3 }.reduce(0,+)
         guard count > 0 else { return 0 }
-        if let previous = lastPop, time >= previous, time - previous < 2.5 {
+        if let previous = lastPop, time >= previous, time - previous < Self.comboWindow {
             multiplier += 1
         } else { multiplier = 1 }
         lastPop = time
@@ -101,7 +102,7 @@ struct RoundScoring: Sendable {
         return points
     }
     mutating func expire(at time: Double) {
-        if let previous = lastPop, time - previous >= 2.5 { multiplier = 1; lastPop = nil }
+        if let previous = lastPop, time - previous >= Self.comboWindow { multiplier = 1; lastPop = nil }
     }
 }
 

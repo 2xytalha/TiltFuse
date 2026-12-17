@@ -25,7 +25,7 @@ Swift uygulama dosyalarını içteki `TiltFuse/` klasörüne ekle. Xcode bu klas
 
 ## v0.2.0 · Oynanış prototipi
 
-Blokları tek parmakla tutup herhangi bir yöne fırlat. Aynı renkli üç veya daha fazla temas eden blok birlikte patlar ve puan kazanılır. 2.5 saniye içinde yeni bir eşleşme kombo çarpanını yükseltir. Her patlama kısa bir 35 ms fizik duruşu üretir. Patlayan blokların yerine yukarıdan yenileri düşer. Bu test yapısında Fuse Window, sensör, ses ve tam Endless zorluk sistemi henüz yoktur.
+Blokları tek parmakla tutup herhangi bir yöne fırlat. Aynı renkli üç veya daha fazla temas eden blok birlikte patlar ve puan kazanılır. 4.2 saniye içinde yeni bir eşleşme kombo çarpanını yükseltir. Her patlama kısa bir 35 ms fizik duruşu üretir. Yukarıdan her 2.6 saniyede bir tek yeni blok iner. Bu test yapısında Fuse Window, sensör, ses ve tam Endless zorluk sistemi henüz yoktur.
 
 ## v0.3.0 · Oyun hissiyatı
 
@@ -42,3 +42,11 @@ Gerçek dokunsal hissiyat ve düşüş süresi fiziksel iPhone testinde değerle
 - 4.5 birim gerçek çokgen yüzey toleransı ve 20 Hz yeniden kurulan temas grafı. Duran kümeler çarpışma bildirimi olmadan da bulunur. Hareketli veya uykuya geçmemiş yakın çiftler için 45 ms kalıcılık kontrol edilir.
 - Yeni gerçek temaslar düzenli taramayı beklemeden mevcut geometriyle birleştirilir. Ayrılmış çiftler, eldeki blok ve emekli blok kimlikleri eşleşme oluşturmaz.
 - Başlangıç konumları, spawn alanı ve parmak sınırları yeni boyuta uyarlandı. Yerçekimi, atış, titreşim ve kombo kuralları korunur.
+
+
+## v0.4.0 · Kontrollü tempo
+- Dört farklı renkte, rastgele dağılmış zemin bloğuyla başlangıç.
+- 2.6 saniyelik tekil spawn takvimi; patlama, duraklama veya dolu bir şerit toplu telafi spawn'ı oluşturmaz.
+- Yeni blokların hedef iniş hızı 240 sahne birimi/s; temas öncesi yumuşak frenleme. Tutulan ve fırlatılan bloklar normal fiziklerini korur.
+- 7.5 birim çokgen yüzey toleransı, 30 Hz tarama ve 30 ms yakınlık doğrulaması.
+- 4.2 saniyelik kombo penceresi. Prototip güvenlik sınırı: 36 canlı blok; yer açılamazsa spawn atlanır.

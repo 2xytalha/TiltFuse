@@ -36,7 +36,8 @@ final class GameScene: SKScene {
                 y: point.y - boardCamera.position.y + cameraCenter.y)
     }
     private var blocks: [BlockID: BlockNode] = [:]
-    private var unassistedDrops: Set<BlockID> = []
+    private var incomingID: BlockID?
+    private var incomingContact = false
     private var nextID: UInt64 = 0
     private var activeTouch: ObjectIdentifier?
     private var inputs: [Input] = []
@@ -45,7 +46,7 @@ final class GameScene: SKScene {
     private var preciseUntil = 0.0
     private var pendingGroups: [[BlockID]] = []
     private var matchScanner = RestingMatchScanner()
-    private var nextSpawn = 0.0
+    private var spawnCadence = SpawnCadence()
     private var spawnIndex = 0
     private var clock = PlayClock()
     private var previousFrame: TimeInterval?
@@ -72,23 +73,16 @@ final class GameScene: SKScene {
         walls.restitution = 0.32
         scene.physicsBody = walls
 
-        // Four visible pairs with a differently colored block above each pair.
-        // They fall into play naturally; the player can move each one freely.
+        var random = SystemRandomNumberGenerator()
         let palette: [BlockColor] = [.mint, .coral, .violet, .honey]
-        let singles: [BlockColor] = [.violet, .honey, .mint, .coral]
-        for column in 0..<4 {
-            let x = 60 + CGFloat(column) * 80
-            for member in 0..<2 {
-                let position = BlockLayout.initialPairPosition(column: column, member: member)
-                scene.addBlock(color: palette[column],
-                               at: CGPoint(x: CGFloat(position.x), y: CGFloat(position.y)))
-            }
-            scene.addBlock(color: singles[column], at: CGPoint(x: x, y: 310+CGFloat(column%2)*36))
+        let colors = palette.shuffled(using: &random)
+        for (position, color) in zip(BlockLayout.starterPositions(using: &random), colors) {
+            scene.addBlock(color: color, at: CGPoint(x: CGFloat(position.x), y: CGFloat(position.y)))
         }
         return scene
     }
 
-    private func addBlock(color: BlockColor, at position: CGPoint) {
+    private func addBlock(color: BlockColor, at position: CGPoint, incoming: Bool = false) {
         nextID += 1
         let id = BlockID(rawValue: nextID)
         let node = BlockNode(id: id, color: color)
@@ -96,7 +90,15 @@ final class GameScene: SKScene {
         node.zPosition = 1
         blocks[id] = node
         matchScanner.invalidate()
-        unassistedDrops.insert(id)
+        if incoming, let body = node.physicsBody {
+            incomingID = id
+            incomingContact = false
+            body.affectedByGravity = false
+            body.allowsRotation = false
+            body.linearDamping = 0
+            body.restitution = 0
+            body.usesPreciseCollisionDetection = true
+        }
         addChild(node)
     }
 
@@ -172,17 +174,9 @@ final class GameScene: SKScene {
             body.usesPreciseCollisionDetection = false
             preciseID = nil
         }
-        replenishIfNeeded()
-        if calibrated {
-            let fallLimit = CGFloat(JuiceTuning.fallSpeedLimit(unitsPerVelocity: Double(unitsPerVelocity)))
-            for id in unassistedDrops {
-                guard let body = blocks[id]?.physicsBody else { continue }
-                if body.velocity.dy < -fallLimit {
-                    body.velocity = CGVector(dx: body.velocity.dx, dy: -fallLimit)
-                }
-            }
-        }
-
+        spawnIfDue()
+        updateIncoming()
+        
         if !calibrated {
             motionSamples = blocks.compactMapValues { block in
                 guard let body = block.physicsBody, body.allContactedBodies().isEmpty,
@@ -219,7 +213,7 @@ final class GameScene: SKScene {
         }
         guard let block = selected, let body = block.physicsBody else { return }
         if preciseID == block.id { preciseID = nil }
-        unassistedDrops.remove(block.id)
+        finishIncoming(block)
         body.usesPreciseCollisionDetection = false
         body.isResting = false
         body.affectedByGravity = false
@@ -274,9 +268,13 @@ final class GameScene: SKScene {
         let events = recorder.drain()
         guard clock.remainingHitstop == 0 else { return }
         calibrateVelocity()
-        unassistedDrops = unassistedDrops.filter { id in
-            guard let body = blocks[id]?.physicsBody else { return false }
-            return body.allContactedBodies().isEmpty
+        if let id = incomingID, let body = blocks[id]?.physicsBody {
+            let identifier = ObjectIdentifier(body)
+            if !body.allContactedBodies().isEmpty || events.contains(where: {
+                $0.first == identifier || $0.second == identifier
+            }) {
+                incomingContact = true
+            }
         }
         guard pendingGroups.isEmpty else { return }
 
@@ -302,7 +300,7 @@ final class GameScene: SKScene {
             }
         }
 
-        // The scanner uses the exact live poses, true contacts, and 20 Hz
+        // The scanner uses the exact live poses, true contacts, and 30 Hz
         // independent geometry scans. It also scans immediately on a contact
         // change, even if that change arrives between scheduled scans.
         if let groups = matchScanner.scan(poses: poses, physicalEdges: edges, at: clock.time) {
@@ -319,12 +317,12 @@ final class GameScene: SKScene {
             guard let block = blocks[id], let body = block.physicsBody, body.allContactedBodies().isEmpty else { continue }
             let speed = hypot((old.velocity.dx+body.velocity.dx)/2, (old.velocity.dy+body.velocity.dy)/2)
             let distance = hypot(block.position.x-old.position.x,block.position.y-old.position.y)
-            if speed > 0.1, distance > 0.2 {
+            if speed > 0.1, distance > 0.003 {
                 let ratio = distance/(speed*CGFloat(frameDelta))
                 if ratio.isFinite, ratio >= 0.5, ratio <= 250 { ratios.append(ratio) }
             }
         }
-        if ratios.count >= 3 {
+        if !ratios.isEmpty {
             ratios.sort()
             unitsPerVelocity = ratios[ratios.count/2]
             calibrated = true
@@ -349,7 +347,7 @@ final class GameScene: SKScene {
                     velocity: CGVector(dx: velocity.dx*unitsPerVelocity,dy: velocity.dy*unitsPerVelocity),
                     level: level, reduceMotion: reduceMotion)
                 blocks.removeValue(forKey: block.id)
-                unassistedDrops.remove(block.id)
+                if incomingID == block.id { incomingID = nil; incomingContact = false }
                 block.physicsBody = nil
                 // The retired block is no longer part of collision or match
                 // state. Its remaining face collapses into the fragments.
@@ -390,12 +388,11 @@ final class GameScene: SKScene {
         showPoints(points, at: center)
         clock.hitstop()
         physicsWorld.speed = 0
-        nextSpawn = clock.time+0.35
     }
 
     private func push(_ block: BlockNode, dx: CGFloat, dy: CGFloat) {
         guard let body = block.physicsBody else { return }
-        unassistedDrops.remove(block.id)
+        finishIncoming(block)
         body.isResting = false
         body.applyImpulse(CGVector(dx: dx*body.mass/unitsPerVelocity, dy: dy*body.mass/unitsPerVelocity))
     }
@@ -411,12 +408,51 @@ final class GameScene: SKScene {
         label.run(.sequence([.group([.moveBy(x: 0,y: 38,duration: 0.65),.fadeOut(withDuration: 0.65)]),.removeFromParent()]))
     }
 
-    private func replenishIfNeeded() {
-        guard blocks.count < 12, clock.time >= nextSpawn else { return }
+    private func updateIncoming() {
+        guard let id = incomingID, let block = blocks[id], let body = block.physicsBody else { return }
+        var clearance = Double(block.position.y) - BlockLayout.side/2
+        let center = PlayVector(x: Double(block.position.x), y: Double(block.position.y))
+        let polygon = ContactGeometry.corners(center: center, angle: 0)
+        for other in blocks.values where other.id != id {
+            let delta = center - PlayVector(x: Double(other.position.x), y: Double(other.position.y))
+            guard delta.y >= 0, abs(delta.x) < BlockLayout.radius + BlockLayout.side/2,
+                  delta.length < 2*BlockLayout.radius+18 else { continue }
+            let otherPolygon = ContactGeometry.corners(center: center-delta, angle: Double(other.zRotation))
+            clearance = min(clearance, ContactGeometry.distance(polygon, otherPolygon))
+        }
+        if incomingContact || clearance <= 2 {
+            finishIncoming(block)
+            return
+        }
+        // The first unobstructed frame calibrates SpriteKit's physics units
+        // using a deliberately small probe. Then command constant scene speed.
+        let speed = calibrated ? CGFloat(SpawnCadence.approachSpeed(clearance: clearance))/unitsPerVelocity : 2
+        body.isResting = false
+        body.velocity = CGVector(dx: 0, dy: -speed)
+        body.angularVelocity = 0
+    }
+
+    private func finishIncoming(_ block: BlockNode) {
+        guard incomingID == block.id, let body = block.physicsBody else { return }
+        incomingID = nil
+        incomingContact = false
+        body.affectedByGravity = true
+        body.allowsRotation = true
+        body.linearDamping = 0.35
+        body.restitution = 0.32
+        body.usesPreciseCollisionDetection = false
+        body.velocity = .zero
+        body.angularVelocity = 0
+        body.isResting = false
+    }
+
+    private func spawnIfDue() {
+        // Consume even blocked slots. Never refill in bursts after a pop,
+        // resume, busy lane, or slow incoming block.
+        guard spawnCadence.takeSlot(at: clock.time), incomingID == nil,
+              blocks.count < SpawnCadence.maximumBlocks else { return }
         let palette: [BlockColor] = [.mint,.coral,.violet,.honey]
         let positions: [CGFloat] = [60,140,220,300]
-        // Recheck all lanes before delaying a spawn. The conservative radius
-        // includes rotation, so larger blocks cannot be born overlapping.
         let spawnY = size.height-CGFloat(BlockLayout.dragMargin)
         let candidates = (0..<positions.count).map { offset in
             CGPoint(x: positions[(spawnIndex+offset)%positions.count], y: spawnY)
@@ -425,12 +461,8 @@ final class GameScene: SKScene {
             !blocks.values.contains { block in
                 hypot(block.position.x-candidate.x,block.position.y-candidate.y) < CGFloat(BlockLayout.spawnClearance)
             }
-        }) else {
-            nextSpawn = clock.time+0.12
-            return
-        }
-        addBlock(color: palette[(spawnIndex/2+spawnIndex%2)%palette.count], at: position)
+        }) else { return }
+        addBlock(color: palette.randomElement() ?? .mint, at: position, incoming: true)
         spawnIndex += 1
-        nextSpawn = clock.time+0.42
     }
 }

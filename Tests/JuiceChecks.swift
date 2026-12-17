@@ -3,10 +3,7 @@ import Foundation
 enum JuiceChecks {
     static func run() {
         precondition(abs(JuiceTuning.gravity - (-7.056)) < 0.00001)
-        let oldCap = sqrt(2.0 * 9.8 * 560 / 50)
-        precondition(abs(JuiceTuning.fallSpeedLimit(unitsPerVelocity: 50)/oldCap-0.72)<0.00001)
-        precondition(JuiceTuning.fallSpeedLimit(unitsPerVelocity: 0).isInfinite)
-        print("PASS 28 percent gravity scale and calibrated natural-drop cap")
+        print("PASS preserved 28 percent gravity reduction for thrown and landed blocks")
 
         precondition(JuiceTuning.throwLevel(speed: 0, deltaSpeed: 960) == nil)
         precondition(JuiceTuning.throwLevel(speed: 65, deltaSpeed: 65) == 0)

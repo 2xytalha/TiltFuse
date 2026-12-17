@@ -33,6 +33,12 @@ enum RestingMatchChecks {
         precondition(scanner.scan(poses: awake,physicalEdges: [],at: 0.05) == expected)
         print("PASS periodic confirmation without resting flags or velocity gates")
 
+        scanner = RestingMatchScanner()
+        let wider = [pose(1,0,0),pose(2,side+7.2,0),pose(3,2*(side+7.2),0)]
+        precondition(scanner.scan(poses: wider,physicalEdges: [],at: 0) == [])
+        precondition(scanner.scan(poses: wider,physicalEdges: [],at: 0.034) == expected)
+        print("PASS 7.5 point adjacency and 30 Hz awake confirmation")
+
         // A new real contact arrives between regular scans. It can be combined
         // with the mature proximity edge even when hardware reports no contact.
         scanner = RestingMatchScanner()
@@ -52,8 +58,8 @@ enum RestingMatchChecks {
         print("PASS separated proximity edge cannot create a phantom match")
 
         scanner = RestingMatchScanner()
-        let distant = [pose(1,0,0,resting: true),pose(2,side+4.7,0,resting: true),
-                       pose(3,2*(side+4.7),0,resting: true)]
+        let distant = [pose(1,0,0,resting: true),pose(2,side+7.7,0,resting: true),
+                       pose(3,2*(side+7.7),0,resting: true)]
         precondition(scanner.scan(poses: distant,physicalEdges: [],at: 0) == [])
         scanner = RestingMatchScanner()
         let diagonal = [pose(1,0,0,resting: true),pose(2,side,side,resting: true),
@@ -76,20 +82,21 @@ enum RestingMatchChecks {
         precondition(scanner.scan(poses: [],physicalEdges: [edge(1,2),edge(2,3)],at: 0.02) == [])
         print("PASS rotated enlarged bodies, held/removed blocks and stale contact IDs")
 
-        let positions = (0..<4).flatMap { column in
-            (0..<2).map { BlockLayout.initialPairPosition(column: column, member: $0) }
-        }
+        var random = SystemRandomNumberGenerator()
         precondition(abs(side/40-1.175)<0.000001)
-        for i in positions.indices {
-            let a = positions[i]
-            precondition(a.x-side/2>0 && a.x+side/2<360)
-            for j in positions.indices where j>i {
-                let b = positions[j]
-                precondition(abs(a.x-b.x)>=side || abs(a.y-b.y)>=side)
+        for _ in 0..<100 {
+            let positions = BlockLayout.starterPositions(using: &random)
+            precondition(positions.count == 4)
+            for i in positions.indices {
+                let a = positions[i]
+                precondition(a.x-side/2>0 && a.x+side/2<360 && a.y==side/2+1)
+                for j in positions.indices where j>i {
+                    precondition(abs(a.x-positions[j].x)>=side)
+                }
             }
         }
         precondition(BlockLayout.spawnClearance>2*BlockLayout.radius)
         precondition(BlockLayout.dragMargin>BlockLayout.radius)
-        print("PASS 17.5 percent resize, nonoverlapping initial pairs and spawn clearance")
+        print("PASS 17.5 percent resize, four random floor blocks and spawn clearance")
     }
 }
