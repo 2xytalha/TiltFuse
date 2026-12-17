@@ -80,19 +80,19 @@ enum ArcadeTextures {
 
     // UIKit image coordinates keep the narrow, transparent tip at the top.
     static let ribbon: SKTexture = {
-        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 128))
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 320))
         let image = renderer.image { output in
             let context = output.cgContext
-            context.move(to: CGPoint(x: 0, y: 128))
-            context.addCurve(to: CGPoint(x: 32, y: 0), control1: CGPoint(x: 4, y: 78),
-                             control2: CGPoint(x: 28, y: 34))
-            context.addCurve(to: CGPoint(x: 64, y: 128), control1: CGPoint(x: 36, y: 34),
-                             control2: CGPoint(x: 60, y: 78))
+            context.move(to: CGPoint(x: 0, y: 320))
+            context.addCurve(to: CGPoint(x: 32, y: 0), control1: CGPoint(x: 2, y: 162),
+                             control2: CGPoint(x: 22, y: 56))
+            context.addCurve(to: CGPoint(x: 64, y: 320), control1: CGPoint(x: 42, y: 56),
+                             control2: CGPoint(x: 62, y: 162))
             context.closePath()
             context.clip()
-            guard let ramp = gradient([.white.withAlphaComponent(0), .white.withAlphaComponent(0.14),
-                                       .white.withAlphaComponent(0.54)]) else { return }
-            context.drawLinearGradient(ramp, start: .zero, end: CGPoint(x: 0, y: 128), options: [])
+            guard let ramp = gradient([.white.withAlphaComponent(0), .white.withAlphaComponent(0.23),
+                                       .white.withAlphaComponent(0.48), .white.withAlphaComponent(0.72)]) else { return }
+            context.drawLinearGradient(ramp, start: .zero, end: CGPoint(x: 0, y: 320), options: [])
         }
         return SKTexture(image: image)
     }()

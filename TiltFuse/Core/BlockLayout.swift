@@ -63,3 +63,25 @@ struct SpawnCadence: Sendable {
         return min(falling, max(65, clearance * 30))
     }
 }
+
+/// Collision tolerance is much narrower than the match radius. Any direction
+/// can end a descent, but a tile that is trailing above must not slow it.
+enum DescentContact {
+    static let tolerance = 2.0
+
+    // The walls and floor share one edge chain. A contact on its horizontal
+    // segment ends the trail even if the solver separates the body on impact.
+    static func isFloorHit(y: Double, normalY: Double) -> Bool {
+        abs(y) < BlockLayout.side / 2 && abs(normalY) > 0.6
+    }
+
+    static func clearance(from center: PlayVector, polygon: [PlayVector],
+                          to other: PlayVector, angle: Double) -> Double {
+        let delta = center - other
+        guard abs(delta.x) < BlockLayout.radius + BlockLayout.side / 2 + tolerance,
+              delta.length < 2 * BlockLayout.radius + 18 else { return .infinity }
+        let outline = ContactGeometry.corners(center: other, angle: angle)
+        let distance = ContactGeometry.distance(polygon, outline)
+        return delta.y >= 0 || distance <= tolerance ? distance : .infinity
+    }
+}

@@ -24,6 +24,22 @@ enum GameplayChecks {
         precondition(ContactGeometry.distance(a,diagonal)>2.5)
         print("PASS chamfered contact tolerance, rotated overlap, diagonal separation")
 
+        let incoming = ContactGeometry.corners(center: .zero, angle: 0)
+        func clearance(_ x: Double, _ y: Double) -> Double {
+            DescentContact.clearance(from: .zero, polygon: incoming, to: .init(x: x, y: y), angle: 0)
+        }
+        let side = BlockLayout.side
+        precondition(clearance(0, -side) <= DescentContact.tolerance)
+        precondition(clearance(side + 1, 0) <= DescentContact.tolerance)
+        precondition(clearance(0, side + 1) <= DescentContact.tolerance)
+        precondition(clearance(0, side + 4).isInfinite)
+        precondition(clearance(0, -side - 4) > DescentContact.tolerance)
+        precondition(DescentContact.isFloorHit(y: 0, normalY: -1))
+        precondition(DescentContact.isFloorHit(y: 1, normalY: 1))
+        precondition(!DescentContact.isFloorHit(y: 4, normalY: 0))
+        precondition(!DescentContact.isFloorHit(y: 630, normalY: -1))
+        print("PASS guided contact from all sides and floor vs wall hits")
+
         precondition(RoundScoring.basePoints(for: 3) == 300)
         precondition(RoundScoring.basePoints(for: 4) == 800)
         precondition(RoundScoring.basePoints(for: 5) == 1500)

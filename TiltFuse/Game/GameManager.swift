@@ -9,11 +9,13 @@ final class GameManager: ObservableObject {
     }
 
     @Published private(set) var seconds = 0
-    var durationText: String { String(format: "%02d:%02d", seconds / 60, seconds % 60) }
-
-    func updateElapsed(_ elapsed: Double) {
-        if seconds != Int(elapsed) { seconds = Int(elapsed) }
+    static func timeText(_ seconds: Int) -> String {
+        String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
+
+    var durationText: String { Self.timeText(seconds) }
+    var factor: ScoreFactor { ScoreFactor(level: difficulty.level, chain: multiplier) }
+    var lastFactor: ScoreFactor { scoring.lastFactor }
 
     @Published private(set) var score: Int64 = 0
     @Published private(set) var multiplier = 1
@@ -38,7 +40,7 @@ final class GameManager: ObservableObject {
         health = RoundLives()
         lives = health.remaining
         isGameOver = false
-        publish(at: 0)
+        publish()
     }
 
     func damage() {
@@ -52,9 +54,9 @@ final class GameManager: ObservableObject {
     @discardableResult
     func resolve(sizes: [Int], cleared: Int, at time: Double) -> Int64 {
         guard !isGameOver else { return 0 }
-        // The scoring model applies each component bonus before the chain multiplier.
-        let points = scoring.resolve(sizes: sizes, cleared: cleared, at: time)
-        publish(at: time)
+        // The award that crosses a threshold uses the level before that award.
+        let points = scoring.resolve(sizes: sizes, cleared: cleared, at: time, difficulty: difficulty)
+        publish()
         return points
     }
 
@@ -66,13 +68,14 @@ final class GameManager: ObservableObject {
         return level
     }
 
-    func tick(at time: Double) {
+    func tick(at time: Double, elapsed: Double) {
+        if seconds != Int(elapsed) { seconds = Int(elapsed) }
         scoring.expire(at: time)
-        publish(at: time)
+        publish()
     }
 
-    private func publish(at time: Double) {
-        let progress = DifficultyProfile.at(score: scoring.score, elapsed: time)
+    private func publish() {
+        let progress = DifficultyProfile.at(score: scoring.score, elapsed: Double(seconds))
         if difficulty != progress { difficulty = progress }
         if score != scoring.score { score = scoring.score }
         if score > highScore {

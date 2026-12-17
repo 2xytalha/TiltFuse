@@ -96,7 +96,22 @@ enum ContactGeometry {
     }
 }
 
+/// Integer tenths keep the HUD, floating labels and score in exact agreement.
+/// Levelling raises the floor. Chain expiry removes only the temporary boost.
+struct ScoreFactor: Equatable, Sendable {
+    let tenths: Int
+
+    init(level: Int, chain: Int) {
+        tenths = 10 * chain + level - 1
+    }
+
+    func points(for size: Int) -> Int64 {
+        RoundScoring.basePoints(for: size) * Int64(tenths) / 10
+    }
+}
+
 struct RoundScoring: Sendable {
+    private(set) var lastFactor = ScoreFactor(level: 1, chain: 1)
     static let comboWindow = 1.8
     private(set) var score: Int64 = 0
     private(set) var multiplier = 1
@@ -118,15 +133,17 @@ struct RoundScoring: Sendable {
     }
 
     @discardableResult
-    mutating func resolve(sizes: [Int], cleared: Int = 0, at time: Double) -> Int64 {
-        let base = sizes.map { Self.basePoints(for: $0) }.reduce(0,+)
-        guard base > 0 else { return 0 }
+    mutating func resolve(sizes: [Int], cleared: Int = 0, at time: Double,
+                          difficulty: DifficultyProfile = .initial) -> Int64 {
+        guard sizes.contains(where: { $0 >= 3 }) else { return 0 }
         if let previous = lastPop, time >= previous, time - previous < Self.comboWindow {
             multiplier += 1
         } else { multiplier = 1 }
         lastPop = time
         bestCombo = max(bestCombo, multiplier)
-        let points = base * Int64(multiplier) + MatchReward(sizes: sizes, multiplier: multiplier).bonus(count: cleared)
+        lastFactor = ScoreFactor(level: difficulty.level, chain: multiplier)
+        let matched = sizes.reduce(Int64(0)) { $0 + lastFactor.points(for: $1) }
+        let points = matched + MatchReward(sizes: sizes, multiplier: multiplier).bonus(count: cleared)
         score += points
         return points
     }

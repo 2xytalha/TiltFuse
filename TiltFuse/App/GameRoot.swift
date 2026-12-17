@@ -119,7 +119,7 @@ struct GameRoot: View {
             let width = max(0, geometry.size.width - 20)
             let compact = geometry.size.height < 680
             let gap: CGFloat = compact ? 6 : 8
-            let footerHeight: CGFloat = compact ? 54 : 60
+            let footerHeight: CGFloat = compact ? 74 : 80
             let room = max(0, geometry.size.height - 44 - footerHeight - 2 * gap - 8)
             let ratio = GameScene.boardSize.width / GameScene.boardSize.height
             let boardWidth = min(width, room * ratio)
@@ -165,42 +165,48 @@ struct GameRoot: View {
     }
 
     private var header: some View {
-        HStack(spacing: 7) {
-            HStack(spacing: 5) {
-                ViewThatFits(in: .horizontal) {
-                    Label("SKOR", systemImage: "trophy.fill")
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                    Image(systemName: "trophy.fill")
-                        .font(.system(size: 15))
-                }
-                .foregroundStyle(Color(red: 0.77, green: 0.42, blue: 0.02))
+        HStack(spacing: 5) {
+            VStack(spacing: 1) {
+                Label("SKOR", systemImage: "trophy.fill")
+                    .foregroundStyle(Color(red: 0.67, green: 0.34, blue: 0.02))
                 Text(manager.score.formatted())
-                    .font(.system(size: 20, weight: .heavy, design: .rounded))
+                    .font(.system(size: 18, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                     .minimumScaleFactor(0.55)
             }
-            .padding(.horizontal, 9)
+            .padding(.horizontal, 8)
             .hudCard(TiltFuseColors.sky)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Skor \(manager.score.formatted())")
 
-            HStack(spacing: 6) {
+            VStack(spacing: 4) {
                 Text("SV \(manager.difficulty.level)")
                     .font(.system(size: 14, weight: .heavy, design: .rounded))
                     .monospacedDigit()
-                    .fixedSize()
                 HStack(spacing: manager.difficulty.colorCount > 8 ? 1.5 : 3) {
                     ForEach(manager.difficulty.palette, id: \.self) { color in
                         Circle()
                             .fill(Color(uiColor: BlockNode.tint(color)))
-                            .frame(maxWidth: 10, maxHeight: 10)
+                            .frame(maxWidth: 9, maxHeight: 9)
                     }
                 }
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 9)
             .hudCard(Color(red: 0.93, green: 0.98, blue: 0.94))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Seviye \(manager.difficulty.level), \(manager.difficulty.colorCount) renk")
+
+            VStack(spacing: 1) {
+                Text("SÜRE")
+                Text(manager.durationText)
+                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .minimumScaleFactor(0.7)
+            }
+            .padding(.horizontal, 6)
+            .hudCard(Color(red: 0.94, green: 0.92, blue: 1))
+            .frame(width: 74)
+            .accessibilityElement(children: .combine)
 
             Button {
                 ArcadeFeedback.click()
@@ -216,6 +222,7 @@ struct GameRoot: View {
             .accessibilityLabel("Duraklat")
             .disabled(!isPlaying)
         }
+        .font(.system(size: 10, weight: .bold, design: .rounded))
         .lineLimit(1)
     }
 
@@ -340,6 +347,13 @@ private extension View {
     }
 }
 
+private extension ScoreFactor {
+    var caption: String {
+        let number = Double(tenths) / 10
+        return "×" + number.formatted(.number.precision(.fractionLength(0...1)))
+    }
+}
+
 @MainActor
 private struct RoundFooter: View {
     @ObservedObject var manager: GameManager
@@ -347,30 +361,57 @@ private struct RoundFooter: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let gap: CGFloat = geometry.size.width < 340 ? 4 : 6
-            let span = max(0, geometry.size.width - 3 * gap)
+            let gap: CGFloat = 6
+            let side = min(74, geometry.size.height - 4)
+            let wing = max(0, (geometry.size.width - side) / 2 - gap)
             HStack(spacing: gap) {
-                lives
-                    .frame(width: span * 0.32)
-                VStack(spacing: 2) {
-                    Text("SÜRE")
-                    Text(manager.durationText)
-                        .font(.system(size: 18, weight: .heavy, design: .rounded))
-                        .monospacedDigit()
-                        .minimumScaleFactor(0.65)
-                        .padding(.horizontal, 6)
+                VStack(spacing: 4) {
+                    lives
+                    levelGoal
                 }
-                .hudCard(Color(red: 0.89, green: 0.94, blue: 1))
-                .frame(width: span * 0.25)
-                .accessibilityElement(children: .combine)
+                .frame(width: wing)
                 preview
-                    .frame(width: span * 0.20)
-                combo
-                    .frame(width: span * 0.23)
+                    .frame(width: side, height: side)
+                VStack(spacing: 4) {
+                    combo
+                    factorGoal
+                }
+                .frame(width: wing)
             }
-            .font(.system(size: 10, weight: .bold, design: .rounded))
+            .font(.system(size: 11, weight: .bold, design: .rounded))
             .lineLimit(1)
+            .minimumScaleFactor(0.76)
         }
+    }
+
+    private var levelGoal: some View {
+        VStack(spacing: 1) {
+            if let goal = manager.difficulty.nextGoal {
+                Text("SV \(goal.level) hedefi")
+                Text("\(GameManager.timeText(goal.seconds)) veya \(goal.score.formatted())")
+                    .monospacedDigit()
+            } else {
+                Text("En yüksek seviye")
+                Text("SV \(manager.difficulty.level)")
+            }
+        }
+        .frame(height: 28)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var factorGoal: some View {
+        VStack(spacing: 1) {
+            if let goal = manager.difficulty.nextGoal {
+                Text("Sonraki taban \(goal.factor.caption)")
+                Text("\(goal.score.formatted()) puan")
+                    .monospacedDigit()
+            } else {
+                Text("Maksimum taban")
+                Text(ScoreFactor(level: manager.difficulty.level, chain: 1).caption)
+            }
+        }
+        .frame(height: 28)
+        .accessibilityElement(children: .combine)
     }
 
     private var lives: some View {
@@ -394,41 +435,44 @@ private struct RoundFooter: View {
 
     private var preview: some View {
         let tint = Color(uiColor: BlockNode.tint(manager.preview.color))
-        return VStack(spacing: 2) {
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        return VStack(spacing: 4) {
             Text("SIRADA")
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: 9)
                 .fill(tint.gradient)
                 .overlay(alignment: .top) {
-                    Capsule().fill(.white.opacity(0.72)).frame(width: 13, height: 2.5).padding(.top, 3)
+                    Capsule().fill(.white.opacity(0.72)).frame(width: 20, height: 3).padding(.top, 4)
                 }
-                .frame(width: 23, height: 23)
+                .frame(width: 32, height: 32)
         }
-        .hudCard(Color(red: 0.86, green: 1, blue: 0.98))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(red: 0.86, green: 1, blue: 0.98), in: shape)
+        .overlay(shape.strokeBorder(tint, lineWidth: 2))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Sıradaki blok, \(manager.preview.color.title)")
     }
 
     private var combo: some View {
-        let animate = !reduceMotion && manager.score > 0
+        let animate = !reduceMotion && (manager.score > 0 || manager.difficulty.level > 1)
         return VStack(spacing: 2) {
-            Text("KOMBO")
-            Text("×\(manager.multiplier)")
+            Text("KOMBO").font(.system(size: 10, weight: .bold, design: .rounded))
+            Text(manager.factor.caption)
                 .font(.system(size: 20, weight: .black, design: .rounded))
                 .foregroundStyle(manager.multiplier > 1 ? Color(red: 0.83, green: 0.26, blue: 0.03) : TiltFuseColors.ink)
                 .monospacedDigit()
                 .minimumScaleFactor(0.6)
                 .padding(.horizontal, 8)
-                .keyframeAnimator(initialValue: CGFloat(1), trigger: manager.score) { content, scale in
+                .keyframeAnimator(initialValue: CGFloat(1), trigger: [manager.score, Int64(manager.difficulty.level)]) { content, scale in
                     let factor = animate ? scale : 1
                     content.scaleEffect(factor).offset(y: -14 * (factor - 1))
                 } keyframes: { _ in
-                    CubicKeyframe(CGFloat(1.18), duration: 0.10)
+                    CubicKeyframe(CGFloat(1.24), duration: 0.10)
                     CubicKeyframe(CGFloat(0.96), duration: 0.12)
                     CubicKeyframe(CGFloat(1), duration: 0.09)
                 }
         }
         .hudCard(Color(red: 1, green: 0.94, blue: 0.83))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Kombo çarpanı \(manager.multiplier)")
+        .accessibilityLabel("Kombo çarpanı \(manager.factor.caption)")
     }
 }

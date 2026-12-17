@@ -75,6 +75,7 @@ final class GameScene: SKScene {
     private var spawnCadence = SpawnCadence()
     private var spawnIndex = 0
     private var clock = PlayClock()
+    private var stageSignals = StageSignals()
     private var previousFrame: TimeInterval?
     private var frameDelta = 0.0
     private var motionSamples: [BlockID: MotionSample] = [:]
@@ -172,13 +173,16 @@ final class GameScene: SKScene {
     }
 
     private func startTrail(_ block: BlockNode) {
+        guard block.childNode(withName: "descent") == nil else { return }
         let tint = BlockNode.tint(block.blockColor)
         let ribbon = SKSpriteNode(texture: ArcadeTextures.ribbon, color: tint,
-                                  size: CGSize(width: BlockNode.side * 0.83, height: BlockNode.side * 1.8))
+                                  size: CGSize(width: BlockNode.side * 0.46, height: BlockNode.side * 4.5))
         ribbon.name = "descent"
         ribbon.colorBlendFactor = 1
+        // The pivot stays in the center even when the phone tilts. The tile
+        // face occludes the first half-block of the stripe.
         ribbon.anchorPoint = CGPoint(x: 0.5, y: 0)
-        ribbon.position.y = BlockNode.side * 0.42
+        ribbon.position = .zero
         ribbon.zPosition = -2
         block.addChild(ribbon)
 
@@ -187,25 +191,30 @@ final class GameScene: SKScene {
         stars.particleColor = tint
         stars.particleColorBlendFactor = 1
         stars.particleBlendMode = .alpha
-        stars.particleBirthRate = 8
-        stars.particleLifetime = 0.38
-        stars.particlePositionRange = CGVector(dx: ribbon.size.width * 1.25, dy: 16)
-        stars.position.y = 14
+        stars.particleBirthRate = 6
+        stars.particleLifetime = 0.67
+        stars.position = .zero
+        stars.particlePositionRange = .zero
         stars.particleScale = 0.52
         stars.particleScaleRange = 0.24
-        stars.particleAlphaSequence = SKKeyframeSequence(keyframeValues: [0, 1, 0], times: [0, 0.25, 1])
+        stars.particleAlphaSequence = SKKeyframeSequence(keyframeValues: [0, 1, 0], times: [0, 0.35, 1])
         stars.emissionAngle = .pi / 2
-        stars.emissionAngleRange = 0.38
-        stars.particleSpeed = 200
+        stars.emissionAngleRange = 0.29
+        stars.particleSpeed = 350
         stars.particleRotationSpeed = 3
         stars.zPosition = 0.5
         ribbon.addChild(stars)
     }
 
     private func stopTrail(_ block: BlockNode) {
-        for child in block.children where child.name == "descent" {
-            child.removeFromParent()
+        guard let ribbon = block.childNode(withName: "descent") else { return }
+        ribbon.isHidden = true
+        for case let stars as SKEmitterNode in ribbon.children {
+            stars.particleBirthRate = 0
+            stars.resetSimulation()
         }
+        ribbon.removeAllChildren()
+        ribbon.removeFromParent()
     }
 
     // A single touch owns the current drag. UIKit touch callbacks only enqueue
@@ -264,7 +273,7 @@ final class GameScene: SKScene {
         frameDelta = previousFrame.map { max(0, currentTime - $0) } ?? 0
         previousFrame = currentTime
         clock.advance(to: currentTime)
-        manager?.updateElapsed(clock.elapsed)
+        manager?.tick(at: clock.time, elapsed: clock.elapsed)
         burstRenderer.advance(by: frameDelta)
         if reduceMotion { cameraShake.reset() }
         let shake = cameraShake.advance(by: frameDelta)
@@ -289,7 +298,7 @@ final class GameScene: SKScene {
             }
         }
         processInput()
-        manager?.tick(at: clock.time)
+        updateStage()
 
         if clock.remainingHitstop > 0 {
             motionSamples.removeAll(keepingCapacity: true)
@@ -321,6 +330,79 @@ final class GameScene: SKScene {
                 return MotionSample(position: block.position, velocity: body.velocity)
             }
         }
+    }
+
+    private func updateStage() {
+        guard let profile = manager?.difficulty,
+              let event = stageSignals.advance(profile, elapsed: clock.elapsed) else { return }
+        let accent: SKColor
+        let title: String
+        let subtitle: String
+        switch profile.stage {
+        case .opening:
+            accent = SKColor(red: 0.14, green: 0.33, blue: 0.84, alpha: 1)
+            title = "BAŞLANGIÇ"
+            subtitle = "STAGE 1"
+        case .medium:
+            accent = SKColor(red: 0.81, green: 0.30, blue: 0.02, alpha: 1)
+            title = "ORTA SEVİYE"
+            subtitle = "SPEED UP!"
+        case .hard:
+            accent = SKColor(red: 0.86, green: 0.09, blue: 0.29, alpha: 1)
+            title = "ZOR SEVİYE"
+            subtitle = "DANGER ZONE!"
+        }
+
+        if !reduceMotion {
+            boardCamera.childNode(withName: "levelPulse")?.removeFromParent()
+            let pulse = SKShapeNode(rectOf: CGSize(width: size.width - 6, height: size.height - 6), cornerRadius: 18)
+            pulse.name = "levelPulse"
+            pulse.fillColor = accent.withAlphaComponent(0.10)
+            pulse.strokeColor = accent
+            pulse.lineWidth = 6
+            pulse.glowWidth = 8
+            pulse.alpha = 0
+            pulse.zPosition = 12
+            boardCamera.addChild(pulse)
+            pulse.run(.sequence([.fadeAlpha(to: 0.85, duration: 0.09), .fadeOut(withDuration: 0.34),
+                                 .removeFromParent()]))
+        }
+        guard event != .levelUp else { return }
+        boardCamera.childNode(withName: "stageBanner")?.removeFromParent()
+        let brief = event == .reminder
+        let banner = SKShapeNode(rectOf: CGSize(width: 286, height: 86), cornerRadius: 26)
+        banner.name = "stageBanner"
+        banner.fillColor = .white
+        banner.strokeColor = accent
+        banner.lineWidth = 3
+        banner.zPosition = 50
+        // Leave the center free for simultaneous board clears.
+        banner.position.y = profile.stage == .opening ? size.height * 0.08 : size.height * 0.23
+        let heading = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        heading.text = title
+        heading.fontSize = 31
+        heading.fontColor = accent
+        heading.verticalAlignmentMode = .center
+        heading.position.y = 11
+        heading.zPosition = 1
+        banner.addChild(heading)
+        let detail = SKLabelNode(fontNamed: "AvenirNext-Bold")
+        detail.text = subtitle
+        detail.fontSize = 15
+        detail.fontColor = SKColor(red: 0.17, green: 0.19, blue: 0.42, alpha: 1)
+        detail.verticalAlignmentMode = .center
+        detail.position.y = -20
+        detail.zPosition = 1
+        banner.addChild(detail)
+        let scale: CGFloat = brief ? 0.70 : 1
+        banner.alpha = 0
+        banner.setScale(reduceMotion ? scale : scale * 0.78)
+        boardCamera.addChild(banner)
+        if !reduceMotion {
+            banner.run(.sequence([.scale(to: scale * 1.05, duration: 0.16), .scale(to: scale, duration: 0.11)]))
+        }
+        banner.run(.sequence([.fadeIn(withDuration: 0.12), .wait(forDuration: brief ? 0.42 : 0.78),
+                              .fadeOut(withDuration: 0.28), .removeFromParent()]))
     }
 
     private func updateTilt() {
@@ -536,29 +618,31 @@ final class GameScene: SKScene {
 
     override func didSimulatePhysics() {
         let events = recorder.drain()
-        guard !clock.isSuspended, clock.remainingHitstop == 0, manager?.isGameOver != true else { return }
-        calibrateVelocity()
-        if let plan = aimPlan, let body = blocks[plan.source]?.physicsBody {
-            let id = ObjectIdentifier(body)
-            if !body.allContactedBodies().isEmpty || events.contains(where: { $0.first == id || $0.second == id }) {
-                aimPlan = nil
-            }
-        }
+        guard !clock.isSuspended, manager?.isGameOver != true else { return }
+        // Retire the visuals in this simulation pass, even during hitstop.
+        // Changes to the guided body itself remain deferred to update().
         for id in incoming.keys {
             guard let block = blocks[id], let body = block.physicsBody else { continue }
             let identifier = ObjectIdentifier(body)
             let wall = physicsBody.map { ObjectIdentifier($0) }
             let roof = ceiling.physicsBody.map { ObjectIdentifier($0) }
-            // Side-wall contact must not cancel guided descent. Floor contact
-            // is handled by the clearance check; real block contact ends it.
-            if block.position.y <= BlockNode.side / 2 + 2 || body.allContactedBodies().contains(where: {
+            if body.allContactedBodies().contains(where: {
                 $0.categoryBitMask & PhysicsCategory.block != 0
-            }) || events.contains(where: {
-                ($0.first == identifier && $0.second != wall && $0.second != roof) ||
-                ($0.second == identifier && $0.first != wall && $0.first != roof)
-            }) {
+            }) || events.contains(where: { event in
+                guard event.first == identifier || event.second == identifier else { return false }
+                let other = event.first == identifier ? event.second : event.first
+                return other == wall ? event.floorHit : other != roof
+            }) || descentClearance(block) <= DescentContact.tolerance {
                 incomingContacts.insert(id)
                 stopTrail(block)
+            }
+        }
+        guard clock.remainingHitstop == 0 else { return }
+        calibrateVelocity()
+        if let plan = aimPlan, let body = blocks[plan.source]?.physicsBody {
+            let id = ObjectIdentifier(body)
+            if !body.allContactedBodies().isEmpty || events.contains(where: { $0.first == id || $0.second == id }) {
+                aimPlan = nil
             }
         }
         inspectCeiling(events: events)
@@ -738,7 +822,7 @@ final class GameScene: SKScene {
             if sizes[index] == 4 { showCross(at: centers[index], color: color) }
             let share = sizes[index] == largest ? bonus : 0
             bonus -= share
-            let earned = RoundScoring.basePoints(for: sizes[index]) * Int64(manager.multiplier) + share
+            let earned = manager.lastFactor.points(for: sizes[index]) + share
             showPoints(earned, color: color, at: centers[index], combo: manager.multiplier > 1 || sizes[index] == 4)
         }
         clock.hitstop()
@@ -884,40 +968,45 @@ final class GameScene: SKScene {
         for id in incoming.keys.sorted() { updateIncoming(id: id) }
     }
 
+    private func descentClearance(_ block: BlockNode) -> Double {
+        let center = PlayVector(x: Double(block.position.x), y: Double(block.position.y))
+        var clearance = center.y - BlockLayout.side / 2
+        let outline = ContactGeometry.corners(center: center, angle: 0)
+        for other in blocks.values where other.id != block.id {
+            if clearance <= DescentContact.tolerance { break }
+            let point = PlayVector(x: Double(other.position.x), y: Double(other.position.y))
+            clearance = min(clearance, DescentContact.clearance(from: center, polygon: outline,
+                                                               to: point, angle: Double(other.zRotation)))
+        }
+        return clearance
+    }
+
     private func updateIncoming(id: BlockID) {
         guard let difficulty = incoming[id], let block = blocks[id], let body = block.physicsBody else {
             incoming.removeValue(forKey: id)
             incomingContacts.remove(id)
             return
         }
-        var clearance = Double(block.position.y) - BlockLayout.side/2
-        let center = PlayVector(x: Double(block.position.x), y: Double(block.position.y))
-        let polygon = ContactGeometry.corners(center: center, angle: 0)
-        for other in blocks.values where other.id != id {
-            let delta = center - PlayVector(x: Double(other.position.x), y: Double(other.position.y))
-            guard delta.y >= 0, abs(delta.x) < BlockLayout.radius + BlockLayout.side/2,
-                  delta.length < 2*BlockLayout.radius+18 else { continue }
-            let otherPolygon = ContactGeometry.corners(center: center-delta, angle: Double(other.zRotation))
-            clearance = min(clearance, ContactGeometry.distance(polygon, otherPolygon))
-        }
-        if incomingContacts.contains(id) || clearance <= 2 {
+        let clearance = descentClearance(block)
+        if incomingContacts.contains(id) || clearance <= DescentContact.tolerance {
             finishIncoming(block)
             return
         }
         // The first unobstructed frame calibrates SpriteKit's physics units
         // using a deliberately small probe. Then accelerate from travel
         // while retaining the gentle landing and normal physics after contact.
-        let distanceFallen = CeilingLayout.spawnY(height: Double(size.height)) - center.y
+        let distanceFallen = CeilingLayout.spawnY(height: Double(size.height)) - Double(block.position.y)
         let speed = calibrated ? CGFloat(SpawnCadence.approachSpeed(
             distanceFallen: distanceFallen, clearance: clearance, difficulty: difficulty))/unitsPerVelocity : 2
         body.isResting = false
         let lateral = calibrated ? tiltPhysics.incomingHorizontalSpeed(
             verticalSpeed: Double(speed * unitsPerVelocity),
             previous: Double(body.velocity.dx * unitsPerVelocity),
-            centerX: center.x, width: Double(size.width), delta: frameDelta) : 0
+            centerX: Double(block.position.x), width: Double(size.width), delta: frameDelta) : 0
         body.velocity = CGVector(dx: CGFloat(lateral)/unitsPerVelocity, dy: -speed)
         if let ribbon = block.childNode(withName: "descent") {
-            ribbon.zRotation = atan2(body.velocity.dx, speed)
+            let target = max(-0.23, min(0.23, atan2(body.velocity.dx, speed)))
+            ribbon.zRotation += (target - ribbon.zRotation) * CGFloat(1 - exp(-14 * frameDelta))
         }
         body.angularVelocity = 0
     }

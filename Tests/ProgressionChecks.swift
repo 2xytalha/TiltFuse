@@ -1,7 +1,60 @@
 import Foundation
 
 enum ProgressionChecks {
+    private static func checkStages() {
+        let opening = DifficultyProfile.initial
+        let medium = DifficultyProfile.at(score: 25_000, elapsed: 0)
+        let hard = DifficultyProfile.at(score: 100_000, elapsed: 0)
+        precondition(DifficultyProfile.at(score: 24_999, elapsed: 199.99).stage == .opening)
+        precondition(medium.stage == .medium && DifficultyProfile.at(score: 0, elapsed: 200) == medium)
+        precondition(DifficultyProfile.at(score: 99_999, elapsed: 799.99).stage == .medium)
+        precondition(hard.stage == .hard && DifficultyProfile.at(score: 0, elapsed: 800) == hard)
+        var cues = StageSignals()
+        precondition(cues.advance(opening, elapsed: 0) == .announce(.opening))
+        precondition(cues.advance(opening, elapsed: 1) == nil)
+        precondition(cues.advance(.at(score: 2_500, elapsed: 2), elapsed: 2) == .levelUp)
+        precondition(cues.advance(medium, elapsed: 30) == .announce(.medium))
+        precondition(cues.advance(medium, elapsed: 65) == nil)
+        precondition(cues.advance(hard, elapsed: 100) == .announce(.hard))
+        let later = DifficultyProfile.at(score: 112_500, elapsed: 121)
+        precondition(cues.advance(later, elapsed: 121) == .levelUp)
+        precondition(cues.advance(later, elapsed: 124.99) == nil)
+        precondition(cues.advance(later, elapsed: 125) == .reminder)
+        precondition(cues.advance(later, elapsed: 125) == nil)
+        precondition(cues.advance(later, elapsed: 150) == .reminder)
+        print("PASS stage transitions, level pulses and hard-stage reminder timing")
+    }
+
+    private static func checkFactors() {
+        var profile = DifficultyProfile.initial
+        for level in 2...DifficultyProfile.maximumLevel {
+            guard let target = profile.nextGoal else { preconditionFailure("Missing level target") }
+            let byScore = DifficultyProfile.at(score: target.score, elapsed: 0)
+            let byTime = DifficultyProfile.at(score: 0, elapsed: Double(target.seconds))
+            precondition(byTime == byScore && byScore.level == level && target.level == level)
+            precondition(target.factor.tenths == level + 9)
+            precondition(target.factor == ScoreFactor(level: byTime.level, chain: 1))
+            profile = byScore
+        }
+        precondition(profile.nextGoal == nil)
+        var scoring = RoundScoring()
+        let second = DifficultyProfile.at(score: 0, elapsed: 20)
+        precondition(scoring.resolve(sizes: [3], at: 20, difficulty: second) == 330)
+        let batch = scoring.resolve(sizes: [3, 4], cleared: 2, at: 21, difficulty: second)
+        precondition(batch == 2510 && scoring.lastFactor.tenths == 21)
+        precondition(batch == scoring.lastFactor.points(for: 3) + scoring.lastFactor.points(for: 4) + 200)
+        scoring.expire(at: 23)
+        let afterExpiry = DifficultyProfile.at(score: scoring.score, elapsed: 23)
+        precondition(afterExpiry.level == 2 && scoring.multiplier == 1)
+        precondition(scoring.resolve(sizes: [5], at: 24, difficulty: afterExpiry) == 6650)
+        precondition(scoring.lastFactor.tenths == 11)
+        precondition(DifficultyProfile.at(score: scoring.score, elapsed: 24).level == 4)
+        print("PASS HUD goals, permanent level floor, chain expiry and pre-threshold points")
+    }
+
     static func run() {
+        checkStages()
+        checkFactors()
         let initial = DifficultyProfile.at(score: 0, elapsed: 0)
         precondition(initial == .initial && initial.palette.count == 3)
         precondition(DifficultyProfile.at(score: 2_499, elapsed: 19.999).level == 1)
