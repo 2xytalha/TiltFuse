@@ -7,28 +7,80 @@ struct GameRoot: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var manager = GameManager()
     @State private var scene: GameScene?
+    @State private var showingGame = false
+    @State private var showingSettings = false
     @State private var manuallyPaused = false
     @State private var flashOpacity = 0.0
+    @AppStorage("tiltfuse.musicEnabled") private var musicEnabled = true
+    @AppStorage("tiltfuse.soundEffectsEnabled") private var soundEffectsEnabled = true
     @AppStorage("tiltfuse.tiltEnabled") private var tiltEnabled = true
     @AppStorage("tiltfuse.tiltSensitivity") private var tiltSensitivity = 1
     @State private var recenterQueued = false
 
-    private let ink = Color(red: 0.045, green: 0.055, blue: 0.10)
-    private let panel = Color(red: 0.10, green: 0.13, blue: 0.22)
-    private let mint = Color(red: 0.15, green: 0.88, blue: 0.84)
+    private let ink = TiltFuseColors.ink
+    private let panel = TiltFuseColors.panel
+    private let mint = TiltFuseColors.mint
     private let danger = Color(red: 1, green: 0.27, blue: 0.32)
-    private var paused: Bool { phase != .active || manuallyPaused || manager.isGameOver }
+    private var isPlaying: Bool {
+        showingGame && scene != nil && phase == .active && !manuallyPaused && !manager.isGameOver
+    }
 
     var body: some View {
+        Group {
+            if showingGame {
+                gameplay
+            } else {
+                MainMenu(highScore: manager.highScore, start: startGame) { showingSettings = true }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(ink.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+        .sheet(isPresented: $showingSettings) {
+            AudioSettingsSheet(musicEnabled: $musicEnabled, soundEffectsEnabled: $soundEffectsEnabled)
+        }
+        .onDisappear {
+            scene?.suspend()
+            suspendServices()
+        }
+        .onChange(of: reduceMotion) { _, value in scene?.reduceMotion = value }
+        .onChange(of: isPlaying, initial: true) { _, value in
+            if value {
+                resumeServices()
+            } else {
+                scene?.suspend()
+                manager.audio.suspend()
+                manager.tilt.suspend()
+                if !manager.isGameOver { manager.haptics.suspend() }
+            }
+        }
+        .onChange(of: soundEffectsEnabled) { _, _ in syncSoundEffects() }
+        .onChange(of: phase) { _, next in
+            if next != .active {
+                scene?.suspend()
+                suspendServices()
+                if showingGame && !manager.isGameOver { manuallyPaused = true }
+            }
+        }
+        .task(id: manager.damageSerial) {
+            guard showingGame, manager.damageSerial > 0 else { return }
+            flashOpacity = reduceMotion ? 0.20 : 0.43
+            try? await Task.sleep(for: .milliseconds(80))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.28)) { flashOpacity = 0 }
+        }
+    }
+
+    private var gameplay: some View {
         VStack(spacing: 10) {
             hud
             GeometryReader { geometry in
                 ZStack {
                     panel
                     if let scene {
-                        SpriteView(scene: scene, isPaused: paused, preferredFramesPerSecond: paused ? 30 : 120)
+                        SpriteView(scene: scene, isPaused: !isPlaying, preferredFramesPerSecond: isPlaying ? 120 : 30)
                             .id(ObjectIdentifier(scene))
-                            .allowsHitTesting(!paused)
+                            .allowsHitTesting(isPlaying)
                     }
                     if manager.isGameOver { gameOverOverlay }
                     else if manuallyPaused || phase != .active { pauseOverlay }
@@ -52,34 +104,6 @@ struct GameRoot: View {
         .padding(.horizontal, 12)
         .padding(.top, 4)
         .padding(.bottom, 4)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(ink.ignoresSafeArea())
-        .preferredColorScheme(.dark)
-        .onAppear { if !paused { resumeServices() } }
-        .onDisappear { suspendServices(); scene?.suspend() }
-        .onChange(of: reduceMotion) { _, value in scene?.reduceMotion = value }
-        .onChange(of: paused) { _, value in
-            if value {
-                manager.audio.suspend()
-                manager.tilt.suspend()
-                scene?.suspend()
-                if !manager.isGameOver { manager.haptics.suspend() }
-            } else { resumeServices() }
-        }
-        .onChange(of: phase) { _, next in
-            if next != .active {
-                scene?.suspend()
-                suspendServices()
-                if !manager.isGameOver { manuallyPaused = true }
-            }
-        }
-        .task(id: manager.damageSerial) {
-            guard manager.damageSerial > 0 else { return }
-            flashOpacity = reduceMotion ? 0.20 : 0.43
-            try? await Task.sleep(for: .milliseconds(80))
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.28)) { flashOpacity = 0 }
-        }
         .task(id: manager.isGameOver) {
             guard manager.isGameOver else { return }
             // Let the last damage haptic finish before shutting the engine down.
@@ -117,7 +141,7 @@ struct GameRoot: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Duraklat")
-                .disabled(paused)
+                .disabled(!isPlaying)
             }
             HStack(spacing: 8) {
                 HStack(spacing: 5) {
@@ -147,34 +171,56 @@ struct GameRoot: View {
     }
 
     private var pauseOverlay: some View {
-        ZStack {
-            Color.black.opacity(0.70)
-            VStack(spacing: 16) {
-                Image(systemName: "pause.fill").font(.system(size: 29, weight: .bold)).foregroundStyle(mint)
-                Text("Duraklatıldı").font(.title2.bold())
-                Toggle("Eğim kontrolü", isOn: $tiltEnabled)
-                if tiltEnabled {
-                    Picker("Eğim hassasiyeti", selection: $tiltSensitivity) {
-                        Text("Düşük").tag(0)
-                        Text("Normal").tag(1)
-                        Text("Yüksek").tag(2)
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(spacing: 14) {
+                    Label("Duraklatıldı", systemImage: "pause.circle.fill")
+                        .font(.title2.bold())
+                        .foregroundStyle(mint)
+                        .accessibilityAddTraits(.isHeader)
+
+                    AudioPreferenceToggles(musicEnabled: $musicEnabled, soundEffectsEnabled: $soundEffectsEnabled)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 4)
+                        .background(ink, in: RoundedRectangle(cornerRadius: 14))
+
+                    DisclosureGroup("Eğim Ayarları") {
+                        VStack(spacing: 10) {
+                            Toggle("Eğim kontrolü", isOn: $tiltEnabled)
+                            if tiltEnabled {
+                                Picker("Eğim hassasiyeti", selection: $tiltSensitivity) {
+                                    Text("Düşük").tag(0)
+                                    Text("Normal").tag(1)
+                                    Text("Yüksek").tag(2)
+                                }
+                                .pickerStyle(.segmented)
+                                Button(recenterQueued ? "Devam edince merkezlenecek" : "Eğimi yeniden merkezle") {
+                                    manager.tilt.recenter()
+                                    recenterQueued = true
+                                }
+                                .disabled(recenterQueued)
+                                .font(.subheadline)
+                            }
+                        }
+                        .padding(.top, 8)
                     }
-                    .pickerStyle(.segmented)
-                    Button(recenterQueued ? "Devam edince merkezlenecek" : "Eğimi yeniden merkezle") {
-                        manager.tilt.recenter()
-                        recenterQueued = true
+                    .tint(mint)
+
+                    VStack(spacing: 8) {
+                        MenuAction("Devam Et", symbol: "play.fill") { manuallyPaused = false }
+                        MenuAction("Yeniden Başlat", symbol: "arrow.clockwise", primary: false) { restart() }
+                        MenuAction("Ana Menü", symbol: "house", primary: false) { returnToMainMenu() }
                     }
-                    .disabled(recenterQueued)
-                    .font(.subheadline)
                 }
-                actionButton("Devam Et", icon: "play.fill") { manuallyPaused = false }
-                Button("Yeniden Oyna") { restart() }
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                .padding(20)
+                .frame(maxWidth: 340)
+                .background(panel, in: RoundedRectangle(cornerRadius: 25))
+                .padding(16)
+                .frame(maxWidth: .infinity, minHeight: geometry.size.height)
             }
-            .padding(24)
-            .frame(maxWidth: 280)
-            .background(panel, in: RoundedRectangle(cornerRadius: 25))
+            .scrollBounceBehavior(.basedOnSize)
         }
+        .background(.black.opacity(0.76))
         .disabled(phase != .active)
     }
 
@@ -199,7 +245,11 @@ struct GameRoot: View {
                 }
                 .padding(12)
                 .background(ink, in: RoundedRectangle(cornerRadius: 12))
-                actionButton("Yeniden Oyna", icon: "arrow.clockwise") { restart() }
+                MenuAction("Yeniden Oyna", symbol: "arrow.clockwise") { restart() }
+                Button("Ana Menü") { returnToMainMenu() }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(minHeight: 44)
             }
             .padding(24)
             .frame(maxWidth: 300)
@@ -208,20 +258,24 @@ struct GameRoot: View {
         .disabled(phase != .active)
     }
 
-    private func actionButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: icon)
-                .font(.headline.weight(.bold))
-                .foregroundStyle(ink)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .background(mint, in: RoundedRectangle(cornerRadius: 14))
-        }
-        .buttonStyle(.plain)
+    private func startGame() {
+        manager.reset()
+        manuallyPaused = false
+        flashOpacity = 0
+        showingGame = true
+    }
+
+    private func returnToMainMenu() {
+        scene?.suspend()
+        suspendServices()
+        showingGame = false
+        scene = nil
+        manuallyPaused = false
+        flashOpacity = 0
     }
 
     private func createSceneIfNeeded(for available: CGSize) {
-        guard scene == nil, available.width > 0, available.height > 0 else { return }
+        guard showingGame, scene == nil, available.width > 0, available.height > 0 else { return }
         let board = CGSize(width: GameScene.boardSize.width,
                            height: max(440, GameScene.boardSize.width * available.height / available.width))
         let newScene = GameScene.makeDemo(manager: manager, size: board)
@@ -242,10 +296,18 @@ struct GameRoot: View {
 
     private func resumeServices() {
         manager.haptics.resume()
-        manager.audio.resume()
+        syncSoundEffects()
         manager.tilt.sensitivity = [0.7, 1.0, 1.35][min(2, max(0, tiltSensitivity))]
         if tiltEnabled { manager.tilt.resume() }
         recenterQueued = false
+    }
+
+    private func syncSoundEffects() {
+        if isPlaying && soundEffectsEnabled {
+            manager.audio.resume()
+        } else {
+            manager.audio.suspend()
+        }
     }
 
     private func suspendServices() {
