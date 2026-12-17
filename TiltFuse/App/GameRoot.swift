@@ -115,39 +115,27 @@ struct GameRoot: View {
     }
 
     private var gameplay: some View {
-        VStack(spacing: 10) {
-            hud
-            GeometryReader { geometry in
-                ZStack {
-                    if let scene {
-                        SpriteView(scene: scene, isPaused: !isPlaying, preferredFramesPerSecond: isPlaying ? 120 : 30,
-                                   options: [.allowsTransparency])
-                            .id(ObjectIdentifier(scene))
-                            .allowsHitTesting(isPlaying)
-                    }
-                    if manager.isGameOver { gameOverOverlay }
-                    else if manuallyPaused || phase != .active { pauseOverlay }
-                    RoundedRectangle(cornerRadius: 20)
-                        .fill(danger.opacity(flashOpacity))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 20)
-                                .strokeBorder(danger.opacity(min(1, flashOpacity * 2)), lineWidth: 5)
-                        }
-                        .allowsHitTesting(false)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .strokeBorder(TiltFuseColors.rim, lineWidth: 3)
-                        .allowsHitTesting(false)
-                }
-                .onAppear { createSceneIfNeeded(for: geometry.size) }
-                .onChange(of: geometry.size) { _, value in createSceneIfNeeded(for: value) }
+        GeometryReader { geometry in
+            let width = max(0, geometry.size.width - 20)
+            let compact = geometry.size.height < 680
+            let gap: CGFloat = compact ? 6 : 8
+            let footerHeight: CGFloat = compact ? 54 : 60
+            let room = max(0, geometry.size.height - 44 - footerHeight - 2 * gap - 8)
+            let ratio = GameScene.boardSize.width / GameScene.boardSize.height
+            let boardWidth = min(width, room * ratio)
+            let panelWidth = min(width, max(340, boardWidth))
+            VStack(spacing: gap) {
+                header
+                    .frame(width: panelWidth, height: 44)
+                playfield
+                    .frame(width: boardWidth, height: boardWidth / ratio)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                RoundFooter(manager: manager)
+                    .frame(width: panelWidth, height: footerHeight)
             }
+            .padding(.vertical, 4)
+            .frame(width: geometry.size.width, height: geometry.size.height)
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 4)
-        .padding(.bottom, 4)
         .task(id: manager.isGameOver) {
             guard manager.isGameOver else { return }
             // Let the last damage haptic finish before shutting the engine down.
@@ -157,84 +145,78 @@ struct GameRoot: View {
         }
     }
 
-    private var hud: some View {
-        VStack(spacing: 10) {
-            HStack(alignment: .center, spacing: 5) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("SKOR").font(.caption2.weight(.semibold)).tracking(1.4).foregroundStyle(.secondary)
-                    Text(manager.score.formatted())
-                        .font(.system(size: 25, weight: .bold, design: .rounded))
-                        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(spacing: 3) {
-                    Text("SÜRE").font(.caption2.bold()).tracking(1.4)
-                    Text(manager.durationText)
-                        .font(.system(size: 21, weight: .heavy, design: .rounded)).monospacedDigit()
-                    HStack(spacing: 4) {
-                        Text("SIRADA").font(.system(size: 9, weight: .heavy, design: .rounded))
-                        let tint = Color(uiColor: BlockNode.tint(manager.preview.color))
-                        RoundedRectangle(cornerRadius: 5)
-                            .fill(tint.gradient)
-                            .overlay(alignment: .top) {
-                                Capsule().fill(.white.opacity(0.72)).frame(width: 12, height: 2).padding(.top, 3)
-                            }
-                            .frame(width: 21, height: 21)
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Sıradaki blok, \(manager.preview.color.title)")
-                }
-                .foregroundStyle(Color.indigo)
-                .layoutPriority(1)
-                HStack(spacing: 4) {
-                    VStack(alignment: .trailing, spacing: 3) {
-                        Text("KOMBO").font(.caption2.weight(.semibold)).tracking(1.4).foregroundStyle(.secondary)
-                        Text("×\(manager.multiplier)")
-                            .font(.system(size: 21, weight: .heavy, design: .rounded))
-                            .monospacedDigit().foregroundStyle(manager.multiplier > 1 ? mint : ink)
-                            .lineLimit(1).minimumScaleFactor(0.65)
-                    }
-                    Button {
-                        ArcadeFeedback.click()
-                        scene?.suspend()
-                        manuallyPaused = true
-                    } label: {
-                        Image(systemName: "pause.fill")
-                            .font(.system(size: 17, weight: .semibold))
-                            .frame(width: 44, height: 44)
-                            .background(TiltFuseColors.sky, in: RoundedRectangle(cornerRadius: 15))
-                    }
-                    .buttonStyle(ArcadePressStyle(cornerRadius: 15))
-                    .accessibilityLabel("Duraklat")
-                    .disabled(!isPlaying)
-                }
-                .frame(maxWidth: .infinity, alignment: .trailing)
+    private var playfield: some View {
+        let frame = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        return ZStack {
+            if let scene {
+                SpriteView(scene: scene, isPaused: !isPlaying, preferredFramesPerSecond: isPlaying ? 120 : 30,
+                           options: [.allowsTransparency])
+                    .id(ObjectIdentifier(scene))
+                    .allowsHitTesting(isPlaying)
             }
-            HStack(spacing: 8) {
-                HStack(spacing: 5) {
-                    ForEach(0..<RoundLives.maximum, id: \.self) { index in
-                        Image(systemName: index < manager.lives ? "heart.fill" : "heart")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(index < manager.lives ? danger : TiltFuseColors.rim)
-                    }
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(manager.lives) can, en fazla 5")
-                Spacer(minLength: 4)
-                Text("SV \(manager.difficulty.level)")
-                    .font(.caption2.weight(.bold)).foregroundStyle(.secondary).monospacedDigit()
-                    .accessibilityLabel("Seviye \(manager.difficulty.level)")
-                HStack(spacing: 3) {
-                    ForEach(manager.difficulty.palette, id: \.self) { color in
-                        Circle().fill(Color(uiColor: BlockNode.tint(color))).frame(width: 7, height: 7)
-                    }
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(manager.difficulty.colorCount) renk")
-            }
+            if manager.isGameOver { gameOverOverlay }
+            else if manuallyPaused || phase != .active { pauseOverlay }
+            frame.fill(danger.opacity(flashOpacity))
+                .overlay(frame.strokeBorder(danger.opacity(min(1, flashOpacity * 2)), lineWidth: 5))
+                .allowsHitTesting(false)
         }
-        .padding(12)
-        .arcadeCard(20)
+        .clipShape(frame)
+        .overlay(frame.strokeBorder(TiltFuseColors.rim.opacity(0.65), lineWidth: 2.5).allowsHitTesting(false))
+    }
+
+    private var header: some View {
+        HStack(spacing: 7) {
+            HStack(spacing: 5) {
+                ViewThatFits(in: .horizontal) {
+                    Label("SKOR", systemImage: "trophy.fill")
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                    Image(systemName: "trophy.fill")
+                        .font(.system(size: 15))
+                }
+                .foregroundStyle(Color(red: 0.77, green: 0.42, blue: 0.02))
+                Text(manager.score.formatted())
+                    .font(.system(size: 20, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .minimumScaleFactor(0.55)
+            }
+            .padding(.horizontal, 9)
+            .hudCard(TiltFuseColors.sky)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Skor \(manager.score.formatted())")
+
+            HStack(spacing: 6) {
+                Text("SV \(manager.difficulty.level)")
+                    .font(.system(size: 14, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .fixedSize()
+                HStack(spacing: manager.difficulty.colorCount > 8 ? 1.5 : 3) {
+                    ForEach(manager.difficulty.palette, id: \.self) { color in
+                        Circle()
+                            .fill(Color(uiColor: BlockNode.tint(color)))
+                            .frame(maxWidth: 10, maxHeight: 10)
+                    }
+                }
+            }
+            .padding(.horizontal, 8)
+            .hudCard(Color(red: 0.93, green: 0.98, blue: 0.94))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Seviye \(manager.difficulty.level), \(manager.difficulty.colorCount) renk")
+
+            Button {
+                ArcadeFeedback.click()
+                scene?.suspend()
+                manuallyPaused = true
+            } label: {
+                Image(systemName: "pause.fill")
+                    .font(.system(size: 17, weight: .bold))
+                    .hudCard(Color(red: 0.95, green: 0.93, blue: 1))
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(ArcadePressStyle(cornerRadius: 22))
+            .accessibilityLabel("Duraklat")
+            .disabled(!isPlaying)
+        }
+        .lineLimit(1)
     }
 
     private var pauseOverlay: some View {
@@ -274,7 +256,7 @@ struct GameRoot: View {
     private var gameOverOverlay: some View {
         ZStack {
             TiltFuseColors.spectrum(elapsed: reduceMotion ? 0 : (scene?.elapsed ?? 0))
-            VStack(spacing: 18) {
+            VStack(spacing: 12) {
                 Image(systemName: "heart.slash.fill")
                     .font(.system(size: 30, weight: .bold)).foregroundStyle(danger)
                 Text("Oyun Bitti").font(.title.bold())
@@ -312,9 +294,7 @@ struct GameRoot: View {
     }
 
     private func startGame() {
-        manager.reset()
-        manuallyPaused = false
-        flashOpacity = 0
+        restart()
         showingGame = true
     }
 
@@ -328,20 +308,10 @@ struct GameRoot: View {
         flashOpacity = 0
     }
 
-    private func createSceneIfNeeded(for available: CGSize) {
-        guard showingGame, scene == nil, available.width > 0, available.height > 0 else { return }
-        let board = CGSize(width: GameScene.boardSize.width,
-                           height: max(440, GameScene.boardSize.width * available.height / available.width))
-        let newScene = GameScene.makeDemo(manager: manager, size: board)
-        newScene.reduceMotion = reduceMotion
-        scene = newScene
-    }
-
     private func restart() {
-        let board = scene?.size ?? GameScene.boardSize
         scene?.suspend()
         manager.reset()
-        let replacement = GameScene.makeDemo(manager: manager, size: board)
+        let replacement = GameScene.makeDemo(manager: manager)
         replacement.reduceMotion = reduceMotion
         scene = replacement
         flashOpacity = 0
@@ -359,5 +329,106 @@ struct GameRoot: View {
         manager.haptics.suspend()
         manager.audio.suspend()
         manager.tilt.suspend()
+    }
+}
+
+private extension View {
+    func hudCard(_ fill: Color) -> some View {
+        frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(fill, in: Capsule())
+            .overlay(Capsule().strokeBorder(.white, lineWidth: 2).allowsHitTesting(false))
+    }
+}
+
+@MainActor
+private struct RoundFooter: View {
+    @ObservedObject var manager: GameManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { geometry in
+            let gap: CGFloat = geometry.size.width < 340 ? 4 : 6
+            let span = max(0, geometry.size.width - 3 * gap)
+            HStack(spacing: gap) {
+                lives
+                    .frame(width: span * 0.32)
+                VStack(spacing: 2) {
+                    Text("SÜRE")
+                    Text(manager.durationText)
+                        .font(.system(size: 18, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
+                        .minimumScaleFactor(0.65)
+                        .padding(.horizontal, 6)
+                }
+                .hudCard(Color(red: 0.89, green: 0.94, blue: 1))
+                .frame(width: span * 0.25)
+                .accessibilityElement(children: .combine)
+                preview
+                    .frame(width: span * 0.20)
+                combo
+                    .frame(width: span * 0.23)
+            }
+            .font(.system(size: 10, weight: .bold, design: .rounded))
+            .lineLimit(1)
+        }
+    }
+
+    private var lives: some View {
+        VStack(spacing: 4) {
+            Text("CAN")
+            HStack(spacing: 2) {
+                ForEach(0..<RoundLives.maximum, id: \.self) { index in
+                    Image(systemName: index < manager.lives ? "heart.fill" : "heart")
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundStyle(index < manager.lives ? Color(red: 0.96, green: 0.19, blue: 0.33) : .pink.opacity(0.36))
+                        .frame(maxWidth: 17, maxHeight: 16)
+                }
+            }
+            .padding(.horizontal, 9)
+        }
+        .hudCard(Color(red: 1, green: 0.91, blue: 0.94))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(manager.lives) can, en fazla \(RoundLives.maximum)")
+    }
+
+    private var preview: some View {
+        let tint = Color(uiColor: BlockNode.tint(manager.preview.color))
+        return VStack(spacing: 2) {
+            Text("SIRADA")
+            RoundedRectangle(cornerRadius: 6)
+                .fill(tint.gradient)
+                .overlay(alignment: .top) {
+                    Capsule().fill(.white.opacity(0.72)).frame(width: 13, height: 2.5).padding(.top, 3)
+                }
+                .frame(width: 23, height: 23)
+        }
+        .hudCard(Color(red: 0.86, green: 1, blue: 0.98))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Sıradaki blok, \(manager.preview.color.title)")
+    }
+
+    private var combo: some View {
+        let animate = !reduceMotion && manager.score > 0
+        return VStack(spacing: 2) {
+            Text("KOMBO")
+            Text("×\(manager.multiplier)")
+                .font(.system(size: 20, weight: .black, design: .rounded))
+                .foregroundStyle(manager.multiplier > 1 ? Color(red: 0.83, green: 0.26, blue: 0.03) : TiltFuseColors.ink)
+                .monospacedDigit()
+                .minimumScaleFactor(0.6)
+                .padding(.horizontal, 8)
+                .keyframeAnimator(initialValue: CGFloat(1), trigger: manager.score) { content, scale in
+                    let factor = animate ? scale : 1
+                    content.scaleEffect(factor).offset(y: -14 * (factor - 1))
+                } keyframes: { _ in
+                    CubicKeyframe(CGFloat(1.18), duration: 0.10)
+                    CubicKeyframe(CGFloat(0.96), duration: 0.12)
+                    CubicKeyframe(CGFloat(1), duration: 0.09)
+                }
+        }
+        .hudCard(Color(red: 1, green: 0.94, blue: 0.83))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Kombo çarpanı \(manager.multiplier)")
     }
 }

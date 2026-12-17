@@ -2,7 +2,7 @@ import SpriteKit
 
 @MainActor
 final class GameScene: SKScene {
-    static let boardSize = CGSize(width: 360, height: 600)
+    static let boardSize = CGSize(width: 360, height: 640)
 
     private enum Input {
         case begin(CGPoint, CGPoint, Double)
