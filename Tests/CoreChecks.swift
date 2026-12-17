@@ -1,0 +1,34 @@
+@main
+enum CoreChecks {
+    private static func id(_ value: UInt64) -> BlockID { BlockID(rawValue: value) }
+
+    private static func check(
+        _ name: String, _ palette: [BlockColor], _ edges: [(UInt64, UInt64)],
+        _ expected: [[UInt64]], minimum: Int = 3
+    ) {
+        let colors = Dictionary(uniqueKeysWithValues: palette.enumerated().map {
+            (id(UInt64($0.offset) + 1), $0.element)
+        })
+        let contacts = Set(edges.map { ContactEdge(id($0.0), id($0.1)) })
+        let board = BoardSnapshot(colors: colors, contacts: contacts)
+        let result = MatchFinder.components(in: board, minimum: minimum)
+            .map { $0.map(\.rawValue) }
+        precondition(result == expected, "\(name) expected \(expected), got \(result)")
+        print("PASS \(name)")
+    }
+
+    static func main() {
+        check("empty", [], [], [])
+        check("pair", [.mint, .mint], [(2, 1)], [])
+        check("triple", [.mint, .mint, .mint], [(3, 2), (2, 1)], [[1, 2, 3]])
+        check("color barrier", [.mint, .honey, .mint], [(1, 2), (2, 3)], [])
+        check("stale ID", [.mint, .mint, .mint], [(1, 2), (2, 7), (7, 3)], [])
+        check("cycle and repeats", [.mint, .mint, .mint], [(1, 1), (1, 2), (2, 1), (2, 3), (3, 1)], [[1, 2, 3]])
+        check("T shape", [.mint, .mint, .mint, .mint], [(1, 3), (2, 3), (3, 4)], [[1, 2, 3, 4]])
+        check("disjoint groups", [.mint, .mint, .mint, .coral, .coral, .coral],
+              [(5, 6), (4, 5), (2, 1), (3, 2), (3, 4)], [[1, 2, 3], [4, 5, 6]])
+        check("DDA pairs", [.mint, .mint, .coral, .coral], [(4, 3), (2, 1)], [[1, 2], [3, 4]], minimum: 2)
+        check("five", Array(repeating: .violet, count: 5),
+              [(5, 4), (2, 3), (2, 1), (3, 4)], [[1, 2, 3, 4, 5]])
+    }
+}

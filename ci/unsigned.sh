@@ -1,0 +1,27 @@
+#!/bin/bash
+set -euo pipefail
+source ci/toolchain.sh
+work="$(mktemp -d "$RUNNER_TEMP/tiltfuse-unsigned.XXXXXX")"
+for config in Debug Release; do
+  log="$work/$config.log"
+  xcodebuild "${project_args[@]}" -configuration "$config" \
+    -derivedDataPath "$work/dd" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+    build 2>&1 | tee "$log"
+  if grep -E '(^|[[:space:]])warning:' "$log" >/dev/null; then
+    echo "::warning::Review $config build warnings. Swift and Clang warnings are errors."
+  fi
+done
+app="$work/dd/Build/Products/Release-iphoneos/TiltFuse.app"
+test -x "$app/TiltFuse"
+test -s "$app/PrivacyInfo.xcprivacy"
+plutil -lint "$app/Info.plist"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CADisableMinimumFrameDurationOnPhone' "$app/Info.plist")" == true ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$app/Info.plist")" == iPhoneOS ]]
+xcrun lipo "$app/TiltFuse" -verify_arch arm64
+test ! -e "$app/embedded.mobileprovision"
+mkdir -p "$work/Payload" dist
+ditto "$app" "$work/Payload/TiltFuse.app"
+out="$PWD/dist/TiltFuse-unsigned.ipa"
+(cd "$work" && /usr/bin/zip -qr -y "$out" Payload)
+unzip -tq "$out"
+(cd dist && shasum -a 256 TiltFuse-unsigned.ipa > TiltFuse-unsigned.ipa.sha256)

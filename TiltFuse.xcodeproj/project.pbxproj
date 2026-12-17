@@ -1,0 +1,138 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 77;
+ objects = {
+  A00000000000000000000001 = {
+   isa = PBXProject;
+   attributes = {
+    BuildIndependentTargetsInParallel = 1;
+    LastSwiftUpdateCheck = 2630;
+    LastUpgradeCheck = 2630;
+    TargetAttributes = {
+     A00000000000000000000002 = { CreatedOnToolsVersion = 26.3; };
+    };
+   };
+   buildConfigurationList = A00000000000000000000010;
+   developmentRegion = en;
+   hasScannedForEncodings = 0;
+   knownRegions = (en, Base, tr,);
+   mainGroup = A00000000000000000000003;
+   minimizedProjectReferenceProxies = 1;
+   preferredProjectObjectVersion = 77;
+   productRefGroup = A00000000000000000000004;
+   projectDirPath = "";
+   projectRoot = "";
+   targets = (A00000000000000000000002,);
+  };
+  A00000000000000000000002 = {
+   isa = PBXNativeTarget;
+   buildConfigurationList = A00000000000000000000011;
+   buildPhases = (A00000000000000000000009, A0000000000000000000000A, A0000000000000000000000B,);
+   buildRules = ();
+   dependencies = ();
+   fileSystemSynchronizedGroups = (A00000000000000000000005,);
+   name = TiltFuse;
+   packageProductDependencies = ();
+   productName = TiltFuse;
+   productReference = A00000000000000000000006;
+   productType = "com.apple.product-type.application";
+  };
+  A00000000000000000000003 = {
+   isa = PBXGroup;
+   children = (A00000000000000000000005, A00000000000000000000007, A00000000000000000000004,);
+   sourceTree = "<group>";
+  };
+  A00000000000000000000004 = {
+   isa = PBXGroup;
+   children = (A00000000000000000000006,);
+   name = Products;
+   sourceTree = "<group>";
+  };
+  A00000000000000000000005 = {
+   isa = PBXFileSystemSynchronizedRootGroup;
+   path = TiltFuse;
+   sourceTree = "<group>";
+  };
+  A00000000000000000000006 = {
+   isa = PBXFileReference;
+   explicitFileType = wrapper.application;
+   includeInIndex = 0;
+   path = TiltFuse.app;
+   sourceTree = BUILT_PRODUCTS_DIR;
+  };
+  A00000000000000000000007 = {
+   isa = PBXGroup;
+   children = (A00000000000000000000008, A0000000000000000000000C,);
+   path = Config;
+   sourceTree = "<group>";
+  };
+  A00000000000000000000008 = {
+   isa = PBXFileReference;
+   lastKnownFileType = text.xcconfig;
+   path = Base.xcconfig;
+   sourceTree = "<group>";
+  };
+  A0000000000000000000000C = {
+   isa = PBXFileReference;
+   lastKnownFileType = text.plist.xml;
+   path = Info.plist;
+   sourceTree = "<group>";
+  };
+  A00000000000000000000009 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+  A0000000000000000000000A = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+  A0000000000000000000000B = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+  A00000000000000000000010 = {
+   isa = XCConfigurationList;
+   buildConfigurations = (A00000000000000000000012, A00000000000000000000013,);
+   defaultConfigurationIsVisible = 0;
+   defaultConfigurationName = Release;
+  };
+  A00000000000000000000011 = {
+   isa = XCConfigurationList;
+   buildConfigurations = (A00000000000000000000014, A00000000000000000000015,);
+   defaultConfigurationIsVisible = 0;
+   defaultConfigurationName = Release;
+  };
+  A00000000000000000000012 = {
+   isa = XCBuildConfiguration;
+   buildSettings = {
+    SDKROOT = iphoneos;
+    IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+    CLANG_ENABLE_MODULES = YES;
+    SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+    SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+    DEBUG_INFORMATION_FORMAT = dwarf;
+   };
+   name = Debug;
+  };
+  A00000000000000000000013 = {
+   isa = XCBuildConfiguration;
+   buildSettings = {
+    SDKROOT = iphoneos;
+    IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+    CLANG_ENABLE_MODULES = YES;
+    SWIFT_OPTIMIZATION_LEVEL = "-O";
+    SWIFT_COMPILATION_MODE = wholemodule;
+    DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+    ENABLE_NS_ASSERTIONS = NO;
+    VALIDATE_PRODUCT = YES;
+   };
+   name = Release;
+  };
+  A00000000000000000000014 = {
+   isa = XCBuildConfiguration;
+   baseConfigurationReference = A00000000000000000000008;
+   buildSettings = {};
+   name = Debug;
+  };
+  A00000000000000000000015 = {
+   isa = XCBuildConfiguration;
+   baseConfigurationReference = A00000000000000000000008;
+   buildSettings = {};
+   name = Release;
+  };
+ };
+ rootObject = A00000000000000000000001;
+}
