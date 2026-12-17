@@ -2,6 +2,12 @@ import SwiftUI
 
 @MainActor
 final class GameManager: ObservableObject {
+    @Published private(set) var preview = BlockPreview(color: .mint)
+
+    func consumePreview(next: BlockColor) -> BlockColor {
+        preview.consume(next: next)
+    }
+
     @Published private(set) var seconds = 0
     var durationText: String { String(format: "%02d:%02d", seconds / 60, seconds % 60) }
 
@@ -24,6 +30,7 @@ final class GameManager: ObservableObject {
     let tilt = TiltController()
 
     func reset() {
+        preview = BlockPreview(color: DifficultyProfile.initial.palette.randomElement() ?? .mint)
         seconds = 0
         haptics.stopPlayers()
         audio.stopEffects()

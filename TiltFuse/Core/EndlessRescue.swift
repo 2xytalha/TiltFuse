@@ -45,3 +45,14 @@ struct EndlessRescue {
         return abs(twiceArea) / 2
     }
 }
+
+/// Only advance after a free spawn lane has been secured.
+struct BlockPreview {
+    private(set) var color: BlockColor
+
+    mutating func consume(next: BlockColor) -> BlockColor {
+        let shown = color
+        color = next
+        return shown
+    }
+}

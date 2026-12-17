@@ -8,6 +8,9 @@ enum AudioChecks {
             let file = try! AVAudioFile(forReading: url)
             precondition(file.length > 0)
         }
+        let click = TapSound.waveform()
+        precondition(click.count == 44 + 2 * (44_100 / 12))
+        precondition(click.starts(with: "RIFF".utf8) && click.dropFirst(44).contains { $0 != 0 })
         checkMusicAsset()
         checkPlayback()
 

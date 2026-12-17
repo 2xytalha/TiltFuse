@@ -101,8 +101,8 @@ final class AudioManager {
 
     func pop(reward: MatchReward) {
         guard effectsActive, !voices.isEmpty else { return }
-        if reward.combo { playAccent(comboVoices, volume: reward.rows > 0 ? 0.42 : 0.72) }
-        if reward.rows > 0 { playAccent(whooshVoices, volume: 0.85) }
+        if reward.combo { playAccent(comboVoices, volume: reward.boardClear ? 0.42 : 0.72) }
+        if reward.boardClear { playAccent(whooshVoices, volume: 0.85) }
         var idleIndex: Int?
         var playingCount = 0
         for offset in voices.indices {
@@ -117,9 +117,32 @@ final class AudioManager {
         guard let index = idleIndex else { return }
         let voice = voices[index]
         cursor = (index + 1) % voices.count
-        let glassGain = reward.rows > 0 || reward.combo ? 0.48 : 0.88
+        let glassGain = reward.boardClear || reward.combo ? 0.48 : 0.88
         voice.volume = Float(glassGain / Double(playingCount + 1).squareRoot()) * effectsVolume
         voice.currentTime = 0
         _ = voice.play()
+    }
+}
+
+/// Short, pre-rendered two-tone click. Its own voices stay available when
+/// gameplay effects are suspended in the menus.
+@MainActor
+enum MenuTap {
+    private static let voices: [AVAudioPlayer] = {
+        let wave = TapSound.waveform()
+        return (0..<3).compactMap { _ in
+            guard let player = try? AVAudioPlayer(data: wave) else { return nil }
+            _ = player.prepareToPlay()
+            return player
+        }
+    }()
+
+    static func prepare() { _ = voices }
+
+    static func play(volume: Double) {
+        guard volume > 0, let player = voices.first(where: { !$0.isPlaying }) else { return }
+        player.volume = Float(min(1, volume))
+        player.currentTime = 0
+        _ = player.play()
     }
 }

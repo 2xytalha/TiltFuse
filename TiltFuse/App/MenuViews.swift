@@ -1,18 +1,21 @@
 import SwiftUI
-import AudioToolbox
 import UIKit
 
 @MainActor
 enum ArcadeFeedback {
     private static let impact = UIImpactFeedbackGenerator(style: .light)
 
+    private static var lastTap = -Double.infinity
+
     static func click() {
+        // Button actions and the menu-wide tap gesture can share one touch.
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - lastTap > 0.055 else { return }
+        lastTap = now
         let defaults = UserDefaults.standard
         let legacy = (defaults.object(forKey: "tiltfuse.soundEffectsEnabled") as? Bool) ?? true
         let volume = defaults.object(forKey: "tiltfuse.effectsVolume") as? Double
-        if (volume ?? (legacy ? 1 : 0)) > 0 {
-            AudioServicesPlaySystemSound(1104)
-        }
+        MenuTap.play(volume: volume ?? (legacy ? 1 : 0))
         impact.impactOccurred()
     }
 }
@@ -24,6 +27,16 @@ enum TiltFuseColors {
     static let lime = Color(red: 0.57, green: 1, blue: 0.71)
     static let sky = Color(red: 0.87, green: 0.96, blue: 1)
     static let rim = Color(red: 0.36, green: 0.54, blue: 0.98)
+    static func spectrum(elapsed: Double) -> LinearGradient {
+        let phase = 0.52 + elapsed / 96
+        func tone(_ offset: Double, _ saturation: Double) -> Color {
+            Color(hue: (phase + offset).truncatingRemainder(dividingBy: 1),
+                  saturation: saturation, brightness: 1)
+        }
+        return LinearGradient(colors: [tone(0, 0.27), tone(0.07, 0.09), tone(0.21, 0.22)],
+                              startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
     static let canvas = LinearGradient(colors: [.init(red: 0.70, green: 0.95, blue: 1),
                                                 sky, .init(red: 1, green: 0.88, blue: 0.95)],
                                        startPoint: .topLeading, endPoint: .bottomTrailing)

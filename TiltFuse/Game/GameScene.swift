@@ -40,15 +40,15 @@ final class GameScene: SKScene {
     private var magneticContacts: [ContactEdge: Double] = [:]
     private var aimPlan: (source: BlockID, target: BlockID, start: Double, end: Double)?
     private var fusingIDs: Set<BlockID> = []
-    private let spectrum = SKSpriteNode()
-    private var lastHueUpdate = -1.0
+    var elapsed: Double { clock.elapsed }
+    private var spawnBlockedUntil = 0.0
     var reduceMotion = false {
         didSet {
             guard reduceMotion != oldValue else { return }
-            spectrum.colorBlendFactor = reduceMotion ? 0 : 0.35
             for id in incoming.keys {
                 if let block = blocks[id] {
-                    if reduceMotion { stopTrail(block) } else { startTrail(block) }
+                    if reduceMotion { stopTrail(block) }
+                    else if !incomingContacts.contains(id) { startTrail(block) }
                 }
             }
         }
@@ -85,17 +85,13 @@ final class GameScene: SKScene {
         let scene = GameScene(size: size)
         scene.manager = manager
         scene.scaleMode = .aspectFit
-        scene.backgroundColor = SKColor(red: 0.86, green: 0.97, blue: 1, alpha: 1)
+        scene.backgroundColor = .clear
         scene.physicsWorld.gravity = CGVector(dx: 0, dy: CGFloat(JuiceTuning.gravity))
         scene.boardCamera.position = scene.cameraCenter
         scene.addChild(scene.boardCamera)
         scene.camera = scene.boardCamera
         // Anchor the background to the camera so shake never exposes empty edges.
-        let backdrop = scene.spectrum
-        backdrop.texture = ArcadeTextures.board(size: size)
-        backdrop.size = size
-        backdrop.color = .white
-        backdrop.colorBlendFactor = 0.35
+        let backdrop = SKSpriteNode(texture: ArcadeTextures.board(size: size), color: .white, size: size)
         backdrop.zPosition = -10
         scene.boardCamera.addChild(backdrop)
         scene.physicsWorld.contactDelegate = scene.recorder
@@ -177,29 +173,33 @@ final class GameScene: SKScene {
 
     private func startTrail(_ block: BlockNode) {
         let tint = BlockNode.tint(block.blockColor)
-        for stars in [false, true] {
-            let emitter = SKEmitterNode()
-            emitter.name = "descent"
-            emitter.targetNode = self
-            emitter.zPosition = -1
-            emitter.position.y = BlockNode.side * (stars ? 0.28 : 0.43)
-            emitter.particleTexture = stars ? ArcadeTextures.sparkle : ArcadeTextures.tile(block.blockColor)
-            emitter.particleColor = tint
-            emitter.particleColorBlendFactor = 1
-            emitter.particleBlendMode = .alpha
-            emitter.particleBirthRate = stars ? 17 : 55
-            emitter.particleLifetime = stars ? 0.26 : 0.13
-            emitter.particlePositionRange = CGVector(dx: BlockNode.side * (stars ? 1.48 : 0.48), dy: 6)
-            emitter.particleScale = stars ? 0.74 : 0.41
-            emitter.particleScaleSpeed = stars ? -2.4 : -3
-            emitter.particleAlpha = stars ? 0.96 : 0.19
-            emitter.particleAlphaSpeed = stars ? -3.6 : -1.45
-            emitter.emissionAngle = .pi / 2
-            emitter.emissionAngleRange = .pi
-            emitter.particleSpeed = stars ? 56 : 8
-            emitter.particleRotationSpeed = stars ? 3 : 0
-            block.addChild(emitter)
-        }
+        let ribbon = SKSpriteNode(texture: ArcadeTextures.ribbon, color: tint,
+                                  size: CGSize(width: BlockNode.side * 0.83, height: BlockNode.side * 1.8))
+        ribbon.name = "descent"
+        ribbon.colorBlendFactor = 1
+        ribbon.anchorPoint = CGPoint(x: 0.5, y: 0)
+        ribbon.position.y = BlockNode.side * 0.42
+        ribbon.zPosition = -2
+        block.addChild(ribbon)
+
+        let stars = SKEmitterNode()
+        stars.particleTexture = ArcadeTextures.sparkle
+        stars.particleColor = tint
+        stars.particleColorBlendFactor = 1
+        stars.particleBlendMode = .alpha
+        stars.particleBirthRate = 8
+        stars.particleLifetime = 0.38
+        stars.particlePositionRange = CGVector(dx: ribbon.size.width * 1.25, dy: 16)
+        stars.position.y = 14
+        stars.particleScale = 0.52
+        stars.particleScaleRange = 0.24
+        stars.particleAlphaSequence = SKKeyframeSequence(keyframeValues: [0, 1, 0], times: [0, 0.25, 1])
+        stars.emissionAngle = .pi / 2
+        stars.emissionAngleRange = 0.38
+        stars.particleSpeed = 200
+        stars.particleRotationSpeed = 3
+        stars.zPosition = 0.5
+        ribbon.addChild(stars)
     }
 
     private func stopTrail(_ block: BlockNode) {
@@ -265,11 +265,6 @@ final class GameScene: SKScene {
         previousFrame = currentTime
         clock.advance(to: currentTime)
         manager?.updateElapsed(clock.elapsed)
-        if !reduceMotion, clock.elapsed - lastHueUpdate >= 1.0 / 24.0 {
-            lastHueUpdate = clock.elapsed
-            let hue = (0.52 + clock.elapsed / 96).truncatingRemainder(dividingBy: 1)
-            spectrum.color = SKColor(hue: CGFloat(hue), saturation: 0.42, brightness: 1, alpha: 1)
-        }
         burstRenderer.advance(by: frameDelta)
         if reduceMotion { cameraShake.reset() }
         let shake = cameraShake.advance(by: frameDelta)
@@ -280,6 +275,7 @@ final class GameScene: SKScene {
         if !pendingGroups.isEmpty {
             resolvePendingGroups()
         }
+        emitFragments()
         if pendingDamage {
             pendingDamage = false
             manager?.damage()
@@ -549,19 +545,20 @@ final class GameScene: SKScene {
             }
         }
         for id in incoming.keys {
-            guard let body = blocks[id]?.physicsBody else { continue }
+            guard let block = blocks[id], let body = block.physicsBody else { continue }
             let identifier = ObjectIdentifier(body)
             let wall = physicsBody.map { ObjectIdentifier($0) }
             let roof = ceiling.physicsBody.map { ObjectIdentifier($0) }
             // Side-wall contact must not cancel guided descent. Floor contact
             // is handled by the clearance check; real block contact ends it.
-            if body.allContactedBodies().contains(where: {
+            if block.position.y <= BlockNode.side / 2 + 2 || body.allContactedBodies().contains(where: {
                 $0.categoryBitMask & PhysicsCategory.block != 0
             }) || events.contains(where: {
                 ($0.first == identifier && $0.second != wall && $0.second != roof) ||
                 ($0.second == identifier && $0.first != wall && $0.first != roof)
             }) {
                 incomingContacts.insert(id)
+                stopTrail(block)
             }
         }
         inspectCeiling(events: events)
@@ -665,102 +662,211 @@ final class GameScene: SKScene {
         }
     }
 
+    private struct FragmentEvent {
+        let time: Double
+        let position: CGPoint
+        let color: SKColor
+        let velocity: CGVector
+        let level: Int
+    }
+
+    private var fragments: [FragmentEvent] = []
+
+    private func emitFragments() {
+        for index in fragments.indices.reversed() where fragments[index].time <= clock.elapsed {
+            let event = fragments.remove(at: index)
+            burstRenderer.burst(in: self, at: event.position, color: event.color,
+                                velocity: event.velocity, level: event.level, reduceMotion: reduceMotion)
+        }
+    }
+
     private func resolvePendingGroups() {
         let groups = pendingGroups
         pendingGroups.removeAll(keepingCapacity: true)
         let valid = groups.map { $0.compactMap { blocks[$0] } }.filter { $0.count >= 3 }
-        guard !valid.isEmpty else { return }
+        guard let manager, !valid.isEmpty else { return }
         let sizes = valid.map(\.count)
-        let largestCluster = sizes.max() ?? 3
-        let reward = MatchReward(sizes: sizes, multiplier: manager?.multiplier ?? 1)
-        var extra: [BlockNode] = []
-        if reward.rows > 0 {
-            let matched = Set(groups.joined())
-            let heights = blocks.mapValues { Double($0.position.y) }
-            let ids = reward.extraBlocks(heights: heights, matched: matched, held: hold?.id)
-            extra = ids.sorted().compactMap { blocks[$0] }
+        let centers = valid.map { group in
+            CGPoint(x: group.map { $0.position.x }.reduce(0, +) / CGFloat(group.count),
+                    y: group.map { $0.position.y }.reduce(0, +) / CGFloat(group.count))
         }
-        let points = manager?.resolve(sizes: sizes, cleared: extra.count, at: clock.time) ?? 0
-        let level = manager?.playMatchFeedback(sizes: sizes)
-            ?? JuiceTuning.popLevel(blockCount: largestCluster, multiplier: 1)
+        let crosses = valid.indices.filter { sizes[$0] == 4 }.map {
+            PlayVector(x: Double(centers[$0].x), y: Double(centers[$0].y))
+        }
+        let reward = MatchReward(sizes: sizes, multiplier: manager.multiplier)
+        let matched = Set(valid.flatMap { $0.map(\.id) })
+        let poses = blocks.mapValues {
+            BlastPose(center: PlayVector(x: Double($0.position.x), y: Double($0.position.y)),
+                      angle: Double($0.zRotation))
+        }
+        let extra = reward.extraBlocks(poses: poses, matched: matched, crosses: crosses)
+        let retired = matched.union(extra)
+        manager.resolve(sizes: sizes, cleared: extra.count, at: clock.time)
+        let level = manager.playMatchFeedback(sizes: sizes)
         cameraShake.begin(level: level, reduceMotion: reduceMotion)
-        // Retire matched and bonus blocks in one pass before applying any impulses.
-        for block in valid.flatMap({ $0 }) + extra {
-            let velocity = block.physicsBody?.velocity ?? .zero
-            burstRenderer.burst(in: self, at: block.position,
-                color: BlockNode.tint(block.blockColor),
-                velocity: CGVector(dx: velocity.dx*unitsPerVelocity,dy: velocity.dy*unitsPerVelocity),
-                level: level, reduceMotion: reduceMotion)
-            blocks.removeValue(forKey: block.id)
-            stopTrail(block)
-            incoming.removeValue(forKey: block.id)
-            incomingContacts.remove(block.id)
-            spawnProtected.remove(block.id)
-            block.physicsBody = nil
-            block.setFusing(false)
-            // The retired block is no longer part of collision or match
-            // state. Its remaining face collapses into the fragments.
-            block.zPosition = 19
-            block.face.run(.group([.scale(to: 0.15,duration: 0.075),.fadeOut(withDuration: 0.075)]))
-            block.run(.sequence([.wait(forDuration: 0.085),.removeFromParent()]))
-            if preciseID == block.id { preciseID = nil }
+        if let hold, retired.contains(hold.id) {
+            self.hold = nil
+            activeTouch = nil
+            inputs.removeAll()
+        }
+        if let plan = aimPlan, retired.contains(plan.source) || retired.contains(plan.target) {
+            aimPlan = nil
+        }
+        let largest = sizes.max() ?? 3
+        let source = centers[sizes.firstIndex(of: largest) ?? 0]
+        if reward.boardClear {
+            // Leave the preview and the run intact. Nothing spawns under the banner.
+            spawnBlockedUntil = clock.time + 0.95
+            rescue = EndlessRescue()
+            clusterFuse = ClusterFuse()
+            pendingDamage = false
+            ceilingHazard = CeilingHazard()
+            magneticContacts.removeAll()
+            showClear(at: source, bonus: reward.bonus(count: extra.count))
+        }
+        fusingIDs.subtract(retired)
+        for id in retired.sorted() {
+            guard let block = blocks.removeValue(forKey: id) else { continue }
+            let distance = hypot(block.position.x - source.x, block.position.y - source.y)
+            let delay = reward.boardClear && !reduceMotion ? 0.32 * Double(distance / hypot(size.width, size.height)) : 0
+            retire(block, delay: delay, level: level)
         }
         matchScanner.invalidate()
-        var bonus = MatchReward.bonus(count: extra.count)
-        let chain = Int64(manager?.multiplier ?? 1)
-        for group in valid {
-            let center = CGPoint(x: group.map { $0.position.x }.reduce(0,+) / CGFloat(group.count),
-                                 y: group.map { $0.position.y }.reduce(0,+) / CGFloat(group.count))
-            if group.count == 4 {
-                for block in blocks.values where block.id != hold?.id {
-                    let dx = block.position.x - center.x, dy = block.position.y - center.y
-                    let d = hypot(dx, dy)
-                    guard d > 0.01, d < 120 else { continue }
-                    let strength = 240 * pow(1 - d / 120, 2)
-                    push(block, dx: dx / d * strength, dy: dy / d * strength)
-                }
-            }
-            let share = group.count == largestCluster ? bonus : 0
-            if share > 0 { bonus = 0 }
-            if group.count >= 5, let color = group.first?.blockColor {
-                let nearest = blocks.values.filter { $0.blockColor == color && $0.id != hold?.id }.sorted {
-                    hypot($0.position.x - center.x, $0.position.y - center.y)
-                        < hypot($1.position.x - center.x, $1.position.y - center.y)
-                }.prefix(2)
-                for block in nearest {
-                    let dx = center.x - block.position.x, dy = center.y - block.position.y
-                    let distance = hypot(dx, dy)
-                    if distance > 0.01 {
-                        push(block, dx: dx / distance * 200, dy: dy / distance * 200)
-                    }
-                }
-            }
-            if points > 0 {
-                let earned = RoundScoring.basePoints(for: group.count) * chain + share
-                showPoints(earned, color: BlockNode.tint(group[0].blockColor), at: center)
-            }
+        var bonus = reward.boardClear ? 0 : reward.bonus(count: extra.count)
+        for index in valid.indices {
+            let color = BlockNode.tint(valid[index][0].blockColor)
+            if sizes[index] == 4 { showCross(at: centers[index], color: color) }
+            let share = sizes[index] == largest ? bonus : 0
+            bonus -= share
+            let earned = RoundScoring.basePoints(for: sizes[index]) * Int64(manager.multiplier) + share
+            showPoints(earned, color: color, at: centers[index], combo: manager.multiplier > 1 || sizes[index] == 4)
         }
         clock.hitstop()
         physicsWorld.speed = 0
     }
 
-    private func push(_ block: BlockNode, dx: CGFloat, dy: CGFloat) {
-        guard let body = block.physicsBody else { return }
-        finishIncoming(block)
-        body.isResting = false
-        body.applyImpulse(CGVector(dx: dx*body.mass/unitsPerVelocity, dy: dy*body.mass/unitsPerVelocity))
+    private func retire(_ block: BlockNode, delay: Double, level: Int) {
+        let velocity = block.physicsBody?.velocity ?? .zero
+        fragments.append(FragmentEvent(time: clock.elapsed + delay, position: block.position,
+            color: BlockNode.tint(block.blockColor),
+            velocity: CGVector(dx: velocity.dx * unitsPerVelocity, dy: velocity.dy * unitsPerVelocity),
+            level: level))
+        stopTrail(block)
+        incoming.removeValue(forKey: block.id)
+        incomingContacts.remove(block.id)
+        spawnProtected.remove(block.id)
+        if preciseID == block.id { preciseID = nil }
+        block.physicsBody = nil
+        block.setFusing(false)
+        block.zPosition = 19
+        block.run(.sequence([.wait(forDuration: delay),
+                             .group([.scale(to: 0.12, duration: 0.085), .fadeOut(withDuration: 0.085)]),
+                             .removeFromParent()]))
     }
 
-    private func showPoints(_ points: Int64, color: SKColor, at center: CGPoint) {
+    private func showCross(at center: CGPoint, color: SKColor) {
+        let lengths = [size.width - center.x, size.height - center.y, center.x, center.y]
+        for (i, length) in lengths.enumerated() {
+            let ray = SKSpriteNode(color: color, size: CGSize(width: length, height: 11))
+            ray.anchorPoint = CGPoint(x: 0, y: 0.5)
+            ray.position = center
+            ray.zRotation = CGFloat(i) * .pi / 2
+            ray.zPosition = 25
+            let core = SKSpriteNode(color: .white, size: CGSize(width: length, height: 4))
+            core.anchorPoint = ray.anchorPoint
+            core.zPosition = 1
+            ray.addChild(core)
+            ray.xScale = reduceMotion ? 1 : 0.01
+            addChild(ray)
+            ray.run(.sequence([.scaleX(to: 1, duration: 0.09),
+                               .group([.fadeOut(withDuration: 0.15), .scaleY(to: 0.1, duration: 0.15)]),
+                               .removeFromParent()]))
+        }
+    }
+
+    private func showClear(at origin: CGPoint, bonus: Int64) {
+        if !reduceMotion {
+            let radius = hypot(max(origin.x, size.width - origin.x), max(origin.y, size.height - origin.y))
+            for i in 0..<2 {
+                let ring = SKShapeNode(circleOfRadius: radius)
+                ring.position = origin
+                ring.zPosition = 24
+                ring.strokeColor = i == 0 ? .white : .systemPink
+                ring.glowWidth = 10
+                ring.lineWidth = 6
+                ring.setScale(0.01)
+                addChild(ring)
+                ring.run(.sequence([.wait(forDuration: Double(i) * 0.06),
+                                    .group([.scale(to: 1, duration: 0.38), .fadeOut(withDuration: 0.38)]),
+                                    .removeFromParent()]))
+            }
+        }
+        let banner = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        banner.text = "BOARD CLEAR!"
+        banner.fontSize = 38
+        banner.fontColor = .systemIndigo
+        banner.position = cameraCenter
+        banner.verticalAlignmentMode = .center
+        banner.zPosition = 40
+        let scale = min(1, size.width * 0.84 / max(1, banner.frame.width))
+        let points = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        points.text = "+\(bonus)"
+        points.fontSize = 26
+        points.fontColor = .systemPink
+        points.position.y = -48
+        banner.addChild(points)
+        decorate(banner, count: 10)
+        banner.setScale(reduceMotion ? scale : 0.1)
+        banner.alpha = 0
+        addChild(banner)
+        if !reduceMotion {
+            banner.run(.sequence([.wait(forDuration: 0.24), .scale(to: scale * 1.1, duration: 0.13),
+                                  .scale(to: scale, duration: 0.09)]))
+            banner.run(.sequence([.wait(forDuration: 0.34), .rotate(toAngle: 0.05, duration: 0.07),
+                                  .rotate(toAngle: -0.045, duration: 0.10), .rotate(toAngle: 0, duration: 0.09)]))
+        }
+        banner.run(.sequence([.wait(forDuration: 0.24), .fadeIn(withDuration: 0.09),
+                              .wait(forDuration: 0.39), .fadeOut(withDuration: 0.21), .removeFromParent()]))
+    }
+
+    private func decorate(_ label: SKLabelNode, count: Int) {
+        let width = label.frame.width
+        for i in 0..<count {
+            let star = SKSpriteNode(texture: ArcadeTextures.sparkle)
+            star.position.x = width * (CGFloat(i) / CGFloat(count - 1) - 0.5)
+            star.position.y = (i.isMultiple(of: 2) ? -1 : 1) * label.fontSize * 0.51
+            star.color = i.isMultiple(of: 2) ? .systemYellow : .white
+            star.colorBlendFactor = 1
+            star.zPosition = 1
+            star.setScale(0.6)
+            label.addChild(star)
+            if !reduceMotion {
+                star.run(.repeatForever(.sequence([.fadeAlpha(to: 0.14, duration: 0.09 + Double(i % 3) * 0.03),
+                                                  .fadeIn(withDuration: 0.11)])))
+            }
+        }
+    }
+
+    private func showPoints(_ points: Int64, color: SKColor, at center: CGPoint, combo: Bool) {
         let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         label.text = "+\(points)"
         label.verticalAlignmentMode = .center
         label.fontSize = 19
         label.fontColor = color
         label.zPosition = 30
-        let margin = label.frame.width * 0.57 + 4
+        if combo {
+            let title = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+            title.text = "Combo!"
+            title.fontSize = 17
+            title.fontColor = .systemPink
+            title.verticalAlignmentMode = .center
+            title.position.y = 21
+            decorate(title, count: 4)
+            label.addChild(title)
+        }
+        let margin = max(combo ? 46 : 0, label.frame.width * 0.57 + 4)
         label.position = CGPoint(x: min(size.width - margin, max(margin, center.x)),
-                                 y: min(size.height - 32, max(16, center.y + 9)))
+                                 y: min(size.height - (combo ? 56 : 32), max(16, center.y + 9)))
         addChild(label)
         if !reduceMotion {
             label.setScale(0.78)
@@ -810,6 +916,9 @@ final class GameScene: SKScene {
             previous: Double(body.velocity.dx * unitsPerVelocity),
             centerX: center.x, width: Double(size.width), delta: frameDelta) : 0
         body.velocity = CGVector(dx: CGFloat(lateral)/unitsPerVelocity, dy: -speed)
+        if let ribbon = block.childNode(withName: "descent") {
+            ribbon.zRotation = atan2(body.velocity.dx, speed)
+        }
         body.angularVelocity = 0
     }
 
@@ -832,7 +941,8 @@ final class GameScene: SKScene {
         // Higher levels allow independent overlapping descents, not batches.
         // Busy lanes consume their slot; missed slots never accumulate.
         let difficulty = manager?.difficulty ?? .initial
-        guard spawnCadence.takeSlot(at: clock.time, incomingCount: incoming.count, difficulty: difficulty),
+        guard clock.time >= spawnBlockedUntil, let manager,
+              spawnCadence.takeSlot(at: clock.time, incomingCount: incoming.count, difficulty: difficulty),
               blocks.count < SpawnCadence.safetyCapacity(width: Double(size.width), height: Double(size.height)) else { return }
         let palette = difficulty.palette
         let positions = BlockLayout.spawnLanes(width: Double(size.width)).map { CGFloat($0) }
@@ -850,7 +960,8 @@ final class GameScene: SKScene {
                 return ContactGeometry.distance(polygon, occupied) < 2
             }
         }) else { return }
-        let color = rescue.color(forSuccessfulSpawn: palette, roll: Double.random(in: 0..<1))
+        let next = rescue.color(forSuccessfulSpawn: palette, roll: Double.random(in: 0..<1))
+        let color = manager.consumePreview(next: next)
         addBlock(color: color, at: position, incoming: true)
         spawnIndex += 1
     }

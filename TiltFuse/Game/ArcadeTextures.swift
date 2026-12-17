@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import SpriteKit
+import UIKit
 
 /// Rasterize artwork once at display resolution. The transparent apron lets
 /// the rim glow extend past the face without changing its collision geometry.
@@ -77,6 +78,25 @@ enum ArcadeTextures {
                color: .white, width: 2.1)
     }
 
+    // UIKit image coordinates keep the narrow, transparent tip at the top.
+    static let ribbon: SKTexture = {
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 128))
+        let image = renderer.image { output in
+            let context = output.cgContext
+            context.move(to: CGPoint(x: 0, y: 128))
+            context.addCurve(to: CGPoint(x: 32, y: 0), control1: CGPoint(x: 4, y: 78),
+                             control2: CGPoint(x: 28, y: 34))
+            context.addCurve(to: CGPoint(x: 64, y: 128), control1: CGPoint(x: 36, y: 34),
+                             control2: CGPoint(x: 60, y: 78))
+            context.closePath()
+            context.clip()
+            guard let ramp = gradient([.white.withAlphaComponent(0), .white.withAlphaComponent(0.14),
+                                       .white.withAlphaComponent(0.54)]) else { return }
+            context.drawLinearGradient(ramp, start: .zero, end: CGPoint(x: 0, y: 128), options: [])
+        }
+        return SKTexture(image: image)
+    }()
+
     static let sparkle = render(size: CGSize(width: 16, height: 16), scale: 2) { context in
         context.setFillColor(SKColor.white.cgColor)
         context.move(to: CGPoint(x: 8, y: 0))
@@ -91,17 +111,6 @@ enum ArcadeTextures {
     static func board(size: CGSize) -> SKTexture {
         if let backdrop, backdrop.size == size { return backdrop.texture }
         let texture = render(size: size, scale: 2) { context in
-            let center = CGPoint(x: size.width * 0.46, y: size.height * 0.60)
-            let colors = [
-                SKColor(red: 0.99, green: 1, blue: 0.95, alpha: 1),
-                SKColor(red: 0.85, green: 0.98, blue: 1, alpha: 1),
-                SKColor(red: 0.77, green: 0.87, blue: 1, alpha: 1)
-            ]
-            if let gradient = gradient(colors) {
-                context.drawRadialGradient(gradient, startCenter: center, startRadius: 0,
-                    endCenter: center, endRadius: max(size.height, size.width) * 0.71,
-                    options: .drawsAfterEndLocation)
-            }
             let pitch = CGFloat(BlockLayout.side) * 0.5
             let lines = CGMutablePath()
             for x in stride(from: size.width.truncatingRemainder(dividingBy: pitch) / 2,

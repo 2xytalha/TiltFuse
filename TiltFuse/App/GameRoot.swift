@@ -20,7 +20,6 @@ struct GameRoot: View {
     @State private var recenterQueued = false
 
     private let ink = TiltFuseColors.ink
-    private let panel = TiltFuseColors.panel
     private let mint = TiltFuseColors.mint
     private let danger = Color(red: 1, green: 0.27, blue: 0.32)
     private var isPlaying: Bool {
@@ -54,11 +53,25 @@ struct GameRoot: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .foregroundStyle(ink)
-        .background(TiltFuseColors.canvas.ignoresSafeArea())
+        .background {
+            if showingGame {
+                TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !isPlaying || reduceMotion)) { _ in
+                    TiltFuseColors.spectrum(elapsed: reduceMotion ? 0 : (scene?.elapsed ?? 0))
+                }
+                .ignoresSafeArea()
+            } else {
+                TiltFuseColors.canvas.ignoresSafeArea()
+            }
+        }
+        .contentShape(Rectangle())
+        .simultaneousGesture(TapGesture().onEnded {
+            if !showingGame { ArcadeFeedback.click() }
+        }, including: showingGame ? .subviews : .all)
         .preferredColorScheme(.light)
         .onChange(of: musicVolume) { _, volume in manager.audio.musicVolume = Float(volume) }
         .onChange(of: effectsVolume) { _, volume in manager.audio.effectsVolume = Float(volume) }
         .onAppear {
+            MenuTap.prepare()
             manager.audio.musicVolume = Float(musicVolume)
             manager.audio.effectsVolume = Float(effectsVolume)
             if isPlaying {
@@ -106,9 +119,9 @@ struct GameRoot: View {
             hud
             GeometryReader { geometry in
                 ZStack {
-                    panel
                     if let scene {
-                        SpriteView(scene: scene, isPaused: !isPlaying, preferredFramesPerSecond: isPlaying ? 120 : 30)
+                        SpriteView(scene: scene, isPaused: !isPlaying, preferredFramesPerSecond: isPlaying ? 120 : 30,
+                                   options: [.allowsTransparency])
                             .id(ObjectIdentifier(scene))
                             .allowsHitTesting(isPlaying)
                     }
@@ -158,6 +171,18 @@ struct GameRoot: View {
                     Text("SÜRE").font(.caption2.bold()).tracking(1.4)
                     Text(manager.durationText)
                         .font(.system(size: 21, weight: .heavy, design: .rounded)).monospacedDigit()
+                    HStack(spacing: 4) {
+                        Text("SIRADA").font(.system(size: 9, weight: .heavy, design: .rounded))
+                        let tint = Color(uiColor: BlockNode.tint(manager.preview.color))
+                        RoundedRectangle(cornerRadius: 5)
+                            .fill(tint.gradient)
+                            .overlay(alignment: .top) {
+                                Capsule().fill(.white.opacity(0.72)).frame(width: 12, height: 2).padding(.top, 3)
+                            }
+                            .frame(width: 21, height: 21)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Sıradaki blok, \(manager.preview.color.title)")
                 }
                 .foregroundStyle(Color.indigo)
                 .layoutPriority(1)
@@ -242,13 +267,13 @@ struct GameRoot: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .background(TiltFuseColors.canvas)
+        .background(TiltFuseColors.spectrum(elapsed: reduceMotion ? 0 : (scene?.elapsed ?? 0)))
         .disabled(phase != .active)
     }
 
     private var gameOverOverlay: some View {
         ZStack {
-            TiltFuseColors.canvas
+            TiltFuseColors.spectrum(elapsed: reduceMotion ? 0 : (scene?.elapsed ?? 0))
             VStack(spacing: 18) {
                 Image(systemName: "heart.slash.fill")
                     .font(.system(size: 30, weight: .bold)).foregroundStyle(danger)

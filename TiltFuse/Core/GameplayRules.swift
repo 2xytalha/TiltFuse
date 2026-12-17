@@ -126,7 +126,7 @@ struct RoundScoring: Sendable {
         } else { multiplier = 1 }
         lastPop = time
         bestCombo = max(bestCombo, multiplier)
-        let points = base * Int64(multiplier) + MatchReward.bonus(count: cleared)
+        let points = base * Int64(multiplier) + MatchReward(sizes: sizes, multiplier: multiplier).bonus(count: cleared)
         score += points
         return points
     }

@@ -50,3 +50,21 @@ final class BlockNode: SKNode {
         face.alpha = active ? 0.95 : 1
     }
 }
+
+extension BlockColor {
+    var title: String {
+        switch self {
+        case .mint: "Turkuaz"
+        case .coral: "Kırmızı"
+        case .violet: "Mor"
+        case .honey: "Sarı"
+        case .blue: "Mavi"
+        case .rose: "Pembe"
+        case .green: "Yeşil"
+        case .orange: "Turuncu"
+        case .lime: "Limon yeşili"
+        case .indigo: "İndigo"
+        case .ice: "Buz mavisi"
+        }
+    }
+}
