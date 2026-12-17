@@ -10,9 +10,24 @@ enum ModeChecks {
         precondition(finish == GameMode.blitz.profile(at: 900))
         precondition(finish.level == 1 && finish.colorCount == 4 && finish.stage == .opening)
         precondition(GameMode.endless.profile(at: 900).stage == .hard)
+        checkComboWindows()
         checkClockAndFever()
         checkOverflow()
         print("PASS Blitz active time, Fever, overflow saves and mode isolation")
+    }
+
+    private static func checkComboWindows() {
+        for (mode, window) in [(GameMode.endless, 3.0), (.blitz, 2.5)] {
+            var scoring = RoundScoring(mode: mode)
+            scoring.resolve(sizes: [3], at: 0)
+            scoring.expire(at: window - 0.01)
+            precondition(scoring.resolve(sizes: [3], at: window - 0.01) == 600)
+            scoring.expire(at: 2 * window)
+            precondition(scoring.multiplier == 1)
+            var boundary = RoundScoring(mode: mode)
+            boundary.resolve(sizes: [3], at: 0)
+            precondition(boundary.resolve(sizes: [3], at: window) == 300)
+        }
     }
 
     private static func checkClockAndFever() {
@@ -30,7 +45,7 @@ enum ModeChecks {
         clock.advance(to: 149)
         precondition(clock.time == 118.75 && round.remaining(at: clock.elapsed) == 1)
 
-        var scoring = RoundScoring()
+        var scoring = RoundScoring(mode: .blitz)
         for index in 0...4 {
             let time = Double(114 + index)
             scoring.resolve(sizes: [3, 4], at: time)

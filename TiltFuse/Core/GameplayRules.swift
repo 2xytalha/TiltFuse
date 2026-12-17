@@ -117,11 +117,15 @@ struct ScoreFactor: Equatable, Sendable {
 
 struct RoundScoring: Sendable {
     private(set) var lastFactor = ScoreFactor(level: 1, chain: 1)
-    static let comboWindow = 1.8
+    private let comboWindow: Double
     private(set) var score: Int64 = 0
     private(set) var multiplier = 1
     private(set) var bestCombo = 1
     private var lastPop: Double?
+
+    init(mode: GameMode = .endless) {
+        comboWindow = mode.comboWindow
+    }
 
     static func clusterBonus(for size: Int) -> Int {
         switch size {
@@ -141,7 +145,7 @@ struct RoundScoring: Sendable {
     mutating func resolve(sizes: [Int], cleared: Int = 0, at time: Double,
                           difficulty: DifficultyProfile = .initial) -> Int64 {
         guard sizes.contains(where: { $0 >= 3 }) else { return 0 }
-        if let previous = lastPop, time >= previous, time - previous < Self.comboWindow {
+        if let previous = lastPop, time >= previous, time - previous < comboWindow {
             multiplier += 1
         } else { multiplier = 1 }
         lastPop = time
@@ -158,7 +162,7 @@ struct RoundScoring: Sendable {
     }
 
     mutating func expire(at time: Double) {
-        if let previous = lastPop, time - previous >= Self.comboWindow { resetChain() }
+        if let previous = lastPop, time - previous >= comboWindow { resetChain() }
     }
 }
 

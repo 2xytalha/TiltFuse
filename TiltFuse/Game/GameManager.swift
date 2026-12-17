@@ -50,7 +50,7 @@ final class GameManager: ObservableObject {
         seconds = 0
         haptics.stopPlayers()
         audio.stopEffects()
-        scoring = RoundScoring()
+        scoring = RoundScoring(mode: mode)
         health = RoundLives()
         lives = health.remaining
         isGameOver = false

@@ -10,6 +10,13 @@ enum GameMode: CaseIterable, Hashable, Sendable {
         }
     }
 
+    var comboWindow: Double {
+        switch self {
+        case .endless: 3.0
+        case .blitz: 2.5
+        }
+    }
+
     var recordKey: String {
         switch self {
         case .endless: "tiltfuse.highScore" // Keep existing records.

@@ -55,8 +55,8 @@ enum GameplayChecks {
         scoring.expire(at: 2.49)
         precondition(scoring.multiplier==3)
         precondition(scoring.resolve(sizes: [3],at: 2.49)==1200)
-        scoring.expire(at: 4.30)
-        precondition(scoring.multiplier==1 && scoring.resolve(sizes: [3],at: 4.30)==300)
+        scoring.expire(at: 5.50)
+        precondition(scoring.multiplier==1 && scoring.resolve(sizes: [3],at: 5.50)==300)
         precondition(scoring.resolve(sizes: [1,2],at: 9.1)==0)
         print("PASS score batches, cascade multiplier and expiry")
 
