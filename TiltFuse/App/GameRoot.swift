@@ -8,81 +8,229 @@ struct GameRoot: View {
     @StateObject private var manager = GameManager()
     @State private var scene: GameScene?
     @State private var manuallyPaused = false
+    @State private var flashOpacity = 0.0
 
-    private var paused: Bool { phase != .active || manuallyPaused }
+    private let ink = Color(red: 0.045, green: 0.055, blue: 0.10)
+    private let panel = Color(red: 0.10, green: 0.13, blue: 0.22)
+    private let mint = Color(red: 0.15, green: 0.88, blue: 0.84)
+    private let danger = Color(red: 1, green: 0.27, blue: 0.32)
+    private var paused: Bool { phase != .active || manuallyPaused || manager.isGameOver }
 
     var body: some View {
-        VStack(spacing: 12) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("PUAN").font(.caption.bold()).foregroundStyle(.secondary)
-                    Text(manager.score.formatted()).font(.largeTitle.bold()).monospacedDigit()
-                }
-                Spacer()
-                VStack(spacing: 3) {
-                    Text("SEVİYE").font(.caption.bold()).foregroundStyle(.secondary)
-                    Text("\(manager.difficulty.level)").font(.title2.bold()).monospacedDigit()
-                    HStack(spacing: 3) {
-                        ForEach(manager.difficulty.palette, id: \.self) { color in
-                            Circle().fill(Color(uiColor: BlockNode.tint(color))).frame(width: 7, height: 7)
-                        }
+        VStack(spacing: 10) {
+            hud
+            GeometryReader { geometry in
+                ZStack {
+                    panel
+                    if let scene {
+                        SpriteView(scene: scene, isPaused: paused, preferredFramesPerSecond: paused ? 30 : 120)
+                            .id(ObjectIdentifier(scene))
+                            .allowsHitTesting(!paused)
                     }
-                    .accessibilityLabel("\(manager.difficulty.colorCount) renk")
-                }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("KOMBO").font(.caption.bold()).foregroundStyle(.secondary)
-                    Text("×\(manager.multiplier)").font(.title2.bold()).monospacedDigit()
-                        .foregroundStyle(manager.multiplier > 1 ? .orange : .primary)
-                }
-            }
-            if let scene {
-                SpriteView(scene: scene, isPaused: paused, preferredFramesPerSecond: paused ? 30 : 120)
-                    .id(ObjectIdentifier(scene))
-                    .aspectRatio(GameScene.boardSize.width / GameScene.boardSize.height, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .overlay {
-                        if paused {
-                            Text("Duraklatıldı").bold().padding().background(.regularMaterial, in: Capsule())
+                    if manager.isGameOver { gameOverOverlay }
+                    else if manuallyPaused || phase != .active { pauseOverlay }
+                    RoundedRectangle(cornerRadius: 20)
+                        .fill(danger.opacity(flashOpacity))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 20)
+                                .strokeBorder(danger.opacity(min(1, flashOpacity * 2)), lineWidth: 5)
                         }
-                    }
-            }
-            Text("Telefonu eğ, blokları fırlat ve aynı renkten en az üçünü birleştir.")
-                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            HStack(spacing: 16) {
-                Button(manuallyPaused ? "Devam et" : "Duraklat") {
-                    if !manuallyPaused { scene?.suspend() }
-                    manuallyPaused.toggle()
+                        .allowsHitTesting(false)
                 }
-                Button("Yeniden başla") {
-                    scene?.suspend()
-                    manager.reset()
-                    scene = GameScene.makeDemo(manager: manager)
-                    scene?.reduceMotion = reduceMotion
-                    manuallyPaused = false
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 20).strokeBorder(.white.opacity(0.08), lineWidth: 1)
+                        .allowsHitTesting(false)
                 }
+                .onAppear { createSceneIfNeeded(for: geometry.size) }
+                .onChange(of: geometry.size) { _, value in createSceneIfNeeded(for: value) }
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Color(red: 0.18, green: 0.38, blue: 0.68))
-            .disabled(phase != .active)
         }
-        .padding()
-        .onAppear {
-            if scene == nil { scene = GameScene.makeDemo(manager: manager) }
-            scene?.reduceMotion = reduceMotion
-            if !paused { manager.haptics.resume(); manager.audio.resume(); manager.tilt.resume() }
-        }
-        .onDisappear { manager.haptics.suspend(); manager.audio.suspend(); manager.tilt.suspend(); scene?.suspend() }
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
+        .padding(.bottom, 4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(ink.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+        .onAppear { if !paused { resumeServices() } }
+        .onDisappear { suspendServices(); scene?.suspend() }
         .onChange(of: reduceMotion) { _, value in scene?.reduceMotion = value }
         .onChange(of: paused) { _, value in
-            if value { manager.haptics.suspend(); manager.audio.suspend(); manager.tilt.suspend() }
-            else { manager.haptics.resume(); manager.audio.resume(); manager.tilt.resume() }
+            if value {
+                manager.audio.suspend()
+                manager.tilt.suspend()
+                scene?.suspend()
+                if !manager.isGameOver { manager.haptics.suspend() }
+            } else { resumeServices() }
         }
         .onChange(of: phase) { _, next in
             if next != .active {
                 scene?.suspend()
-                manuallyPaused = true
+                suspendServices()
+                if !manager.isGameOver { manuallyPaused = true }
             }
         }
+        .task(id: manager.damageSerial) {
+            guard manager.damageSerial > 0 else { return }
+            flashOpacity = reduceMotion ? 0.20 : 0.43
+            try? await Task.sleep(for: .milliseconds(80))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.28)) { flashOpacity = 0 }
+        }
+        .task(id: manager.isGameOver) {
+            guard manager.isGameOver else { return }
+            // Let the last damage haptic finish before shutting the engine down.
+            try? await Task.sleep(for: .milliseconds(180))
+            guard !Task.isCancelled, manager.isGameOver else { return }
+            manager.haptics.suspend()
+        }
+    }
+
+    private var hud: some View {
+        VStack(spacing: 10) {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("SKOR").font(.caption2.weight(.semibold)).tracking(1.4).foregroundStyle(.secondary)
+                    Text(manager.score.formatted())
+                        .font(.system(size: 35, weight: .bold, design: .rounded))
+                        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
+                }
+                Spacer(minLength: 5)
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text("KOMBO").font(.caption2.weight(.semibold)).tracking(1.4).foregroundStyle(.secondary)
+                    Text("×\(manager.multiplier)")
+                        .font(.system(size: 25, weight: .heavy, design: .rounded))
+                        .monospacedDigit().foregroundStyle(manager.multiplier > 1 ? mint : .white)
+                        .lineLimit(1).minimumScaleFactor(0.65)
+                }
+                Button {
+                    scene?.suspend()
+                    manuallyPaused = true
+                } label: {
+                    Image(systemName: "pause.fill")
+                        .font(.system(size: 17, weight: .semibold))
+                        .frame(width: 44, height: 44)
+                        .background(panel, in: RoundedRectangle(cornerRadius: 15))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Duraklat")
+                .disabled(paused)
+            }
+            HStack(spacing: 8) {
+                HStack(spacing: 5) {
+                    ForEach(0..<RoundLives.maximum, id: \.self) { index in
+                        Image(systemName: index < manager.lives ? "heart.fill" : "heart")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(index < manager.lives ? danger : .white.opacity(0.20))
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(manager.lives) can, en fazla 5")
+                Spacer(minLength: 4)
+                Text("SV \(manager.difficulty.level)")
+                    .font(.caption2.weight(.bold)).foregroundStyle(.secondary).monospacedDigit()
+                    .accessibilityLabel("Seviye \(manager.difficulty.level)")
+                HStack(spacing: 3) {
+                    ForEach(manager.difficulty.palette, id: \.self) { color in
+                        Circle().fill(Color(uiColor: BlockNode.tint(color))).frame(width: 7, height: 7)
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(manager.difficulty.colorCount) renk")
+            }
+        }
+        .padding(12)
+        .background(panel.opacity(0.78), in: RoundedRectangle(cornerRadius: 20))
+    }
+
+    private var pauseOverlay: some View {
+        ZStack {
+            Color.black.opacity(0.70)
+            VStack(spacing: 16) {
+                Image(systemName: "pause.fill").font(.system(size: 29, weight: .bold)).foregroundStyle(mint)
+                Text("Duraklatıldı").font(.title2.bold())
+                actionButton("Devam Et", icon: "play.fill") { manuallyPaused = false }
+                Button("Yeniden Oyna") { restart() }
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            .padding(24)
+            .frame(maxWidth: 280)
+            .background(panel, in: RoundedRectangle(cornerRadius: 25))
+        }
+        .disabled(phase != .active)
+    }
+
+    private var gameOverOverlay: some View {
+        ZStack {
+            Color.black.opacity(0.78)
+            VStack(spacing: 18) {
+                Image(systemName: "heart.slash.fill")
+                    .font(.system(size: 30, weight: .bold)).foregroundStyle(danger)
+                Text("Oyun Bitti").font(.title.bold())
+                VStack(spacing: 4) {
+                    Text("FINAL SKOR").font(.caption2.bold()).tracking(1.5).foregroundStyle(.secondary)
+                    Text(manager.score.formatted())
+                        .font(.system(size: 42, weight: .heavy, design: .rounded))
+                        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                }
+                HStack {
+                    Image(systemName: "trophy.fill").foregroundStyle(.yellow)
+                    Text("En Yüksek Skor").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Spacer()
+                    Text(manager.highScore.formatted()).font(.subheadline.bold()).monospacedDigit()
+                }
+                .padding(12)
+                .background(ink, in: RoundedRectangle(cornerRadius: 12))
+                actionButton("Yeniden Oyna", icon: "arrow.clockwise") { restart() }
+            }
+            .padding(24)
+            .frame(maxWidth: 300)
+            .background(panel, in: RoundedRectangle(cornerRadius: 25))
+        }
+        .disabled(phase != .active)
+    }
+
+    private func actionButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .font(.headline.weight(.bold))
+                .foregroundStyle(ink)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(mint, in: RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func createSceneIfNeeded(for available: CGSize) {
+        guard scene == nil, available.width > 0, available.height > 0 else { return }
+        let board = CGSize(width: GameScene.boardSize.width,
+                           height: max(440, GameScene.boardSize.width * available.height / available.width))
+        let newScene = GameScene.makeDemo(manager: manager, size: board)
+        newScene.reduceMotion = reduceMotion
+        scene = newScene
+    }
+
+    private func restart() {
+        let board = scene?.size ?? GameScene.boardSize
+        scene?.suspend()
+        manager.reset()
+        let replacement = GameScene.makeDemo(manager: manager, size: board)
+        replacement.reduceMotion = reduceMotion
+        scene = replacement
+        flashOpacity = 0
+        manuallyPaused = false
+    }
+
+    private func resumeServices() {
+        manager.haptics.resume()
+        manager.audio.resume()
+        manager.tilt.resume()
+    }
+
+    private func suspendServices() {
+        manager.haptics.suspend()
+        manager.audio.suspend()
+        manager.tilt.suspend()
     }
 }

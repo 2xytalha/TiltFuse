@@ -78,3 +78,9 @@ Gerçek dokunsal hissiyat ve düşüş süresi fiziksel iPhone testinde değerle
 - Renk açılışları: 5.000 sarı, 12.500 mavi, 25.000 pembe, 50.000 yeşil, 80.000 turuncu. Böylece renk ilerlemesi daha uzun sürer.
 - Kullanıcı tarafından sağlanan özgün 44,1 kHz stereo, 1,48 saniyelik glass.wav doğrudan AVAudioPlayer üzerinden çalınır. Sentez kaldırıldı; kontrollü ses karışımı ve sessiz mod korunur.
 - CI kaynak WAV'ın SHA-256 değerini ve IPA içerisindeki sesin aynı dosya olduğunu kontrol eder.
+
+## v0.8.0 · Hayatta kalma döngüsü ve HUD
+- Beş can, üst kırmızı tehlike bandı, fiziksel tavan teması ve yeni temas başına hasar. Aynı anda temas eden bloklar tek hasar üretir; 0.9 sn dokunulmazlık ve bölgede kalıcı yığılma için 3 sn tekrar hasar süresi. Yeni doğan bloklar bandı terk edene, yukarı fırlatılana ya da üstte yığılıp durana kadar korunur.
+- Beşinci hasarda fizik ve spawn durur. Final skor, cihazda saklanan en yüksek skor, yeniden oyna ve duraklatma katmanları. Alt test kontrolleri kaldırıldı; oyun sahnesi telefonun kullanılabilir portre alanına uyarlanır.
+- Üç parçalı smoothstep zorluk eğrisi: 0–50k sakin, 50–150k orta, 150–200k ileri. Hedef spawn 1.65 → 0.62 sn; başlangıç hızı 220 → 520, ivme 260 → 900, nominal azami hız 430 → 1050. En fazla iki eşzamanlı kontrollü iniş.
+- Sekiz renk açılışı, CoreMotion, fırlatma, kombo süresi ve özgün glass.wav korunur.

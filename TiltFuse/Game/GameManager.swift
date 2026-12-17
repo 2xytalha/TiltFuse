@@ -6,6 +6,11 @@ final class GameManager: ObservableObject {
     @Published private(set) var multiplier = 1
     @Published private(set) var bestCombo = 1
     @Published private(set) var difficulty = DifficultyProfile.initial
+    @Published private(set) var lives = RoundLives.maximum
+    @Published private(set) var isGameOver = false
+    @Published private(set) var highScore = Int64(UserDefaults.standard.integer(forKey: "tiltfuse.highScore"))
+    @Published private(set) var damageSerial = 0
+    private var health = RoundLives()
     private var scoring = RoundScoring()
     let haptics = HapticController()
     let audio = GlassAudioController()
@@ -15,11 +20,23 @@ final class GameManager: ObservableObject {
         haptics.stopPlayers()
         audio.stopPlayers()
         scoring = RoundScoring()
+        health = RoundLives()
+        lives = health.remaining
+        isGameOver = false
         publish(at: 0)
+    }
+
+    func damage() {
+        guard health.lose() else { return }
+        lives = health.remaining
+        damageSerial += 1
+        haptics.damage()
+        isGameOver = health.isGameOver
     }
 
     @discardableResult
     func resolve(sizes: [Int], at time: Double) -> Int64 {
+        guard !isGameOver else { return 0 }
         let points = scoring.resolve(sizes: sizes, at: time)
         publish(at: time)
         return points
@@ -34,6 +51,10 @@ final class GameManager: ObservableObject {
         let progress = DifficultyProfile.at(score: scoring.score, elapsed: time)
         if difficulty != progress { difficulty = progress }
         if score != scoring.score { score = scoring.score }
+        if score > highScore {
+            highScore = score
+            UserDefaults.standard.set(highScore, forKey: "tiltfuse.highScore")
+        }
         if multiplier != scoring.multiplier { multiplier = scoring.multiplier }
         if bestCombo != scoring.bestCombo { bestCombo = scoring.bestCombo }
     }

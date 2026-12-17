@@ -3,6 +3,7 @@ import SpriteKit
 enum PhysicsCategory {
     static let block: UInt32 = 1 << 0
     static let wall: UInt32 = 1 << 1
+    static let ceiling: UInt32 = 1 << 2
 }
 
 @MainActor
@@ -22,8 +23,8 @@ enum BodyFactory {
         body.linearDamping = 0.35
         body.usesPreciseCollisionDetection = false
         body.categoryBitMask = PhysicsCategory.block
-        body.collisionBitMask = PhysicsCategory.block | PhysicsCategory.wall
-        body.contactTestBitMask = PhysicsCategory.block | PhysicsCategory.wall
+        body.collisionBitMask = PhysicsCategory.block | PhysicsCategory.wall | PhysicsCategory.ceiling
+        body.contactTestBitMask = PhysicsCategory.block | PhysicsCategory.wall | PhysicsCategory.ceiling
         return body
     }
 }

@@ -33,7 +33,12 @@ enum BlockLayout {
 /// overlapping descents, but each elapsed slot introduces only one block.
 struct SpawnCadence: Sendable {
     static let interval = 1.65
-    static let maximumBlocks = 36
+    static func safetyCapacity(width: Double, height: Double) -> Int {
+        // A larger portrait board needs a larger safety ceiling; normal
+        // losses come from the visible danger zone rather than this limit.
+        let area = width * height / (BlockLayout.side * BlockLayout.side)
+        return min(80, max(36, Int(ceil(area)) + 5))
+    }
     static let startingSpeed = 220.0
     static let acceleration = 260.0
     static let maximumSpeed = 430.0

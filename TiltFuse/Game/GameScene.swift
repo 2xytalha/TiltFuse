@@ -27,6 +27,10 @@ final class GameScene: SKScene {
     private let recorder = ContactRecorder()
     private let burstRenderer = BurstRenderer()
     private let boardCamera = SKCameraNode()
+    private let ceiling = SKShapeNode()
+    private var ceilingHazard = CeilingHazard()
+    private var pendingDamage = false
+    private var ceilingY: CGFloat { CGFloat(CeilingLayout.ceilingY(height: Double(size.height))) }
     private var cameraShake = CameraShake()
     private var tiltPhysics = TiltPhysics()
     private var lastWakeTilt = 0.0
@@ -40,6 +44,7 @@ final class GameScene: SKScene {
     private var blocks: [BlockID: BlockNode] = [:]
     private var incoming: [BlockID: DifficultyProfile] = [:]
     private var incomingContacts: Set<BlockID> = []
+    private var spawnProtected: Set<BlockID> = []
     private var nextID: UInt64 = 0
     private var activeTouch: ObjectIdentifier?
     private var inputs: [Input] = []
@@ -57,8 +62,8 @@ final class GameScene: SKScene {
     private var unitsPerVelocity: CGFloat = 1
     private var calibrated = false
 
-    static func makeDemo(manager: GameManager) -> GameScene {
-        let scene = GameScene(size: boardSize)
+    static func makeDemo(manager: GameManager, size: CGSize = boardSize) -> GameScene {
+        let scene = GameScene(size: size)
         scene.manager = manager
         scene.scaleMode = .aspectFit
         scene.backgroundColor = SKColor(red: 0.065, green: 0.085, blue: 0.16, alpha: 1)
@@ -67,13 +72,51 @@ final class GameScene: SKScene {
         scene.addChild(scene.boardCamera)
         scene.camera = scene.boardCamera
         scene.physicsWorld.contactDelegate = scene.recorder
-        let walls = SKPhysicsBody(edgeLoopFrom: CGRect(origin: .zero, size: boardSize))
+        // U-shaped side/floor walls plus a separate roof body, so side
+        // impacts cannot be confused with a roof impact.
+        let roofY = scene.ceilingY
+        let wallPath = CGMutablePath()
+        wallPath.move(to: CGPoint(x: 0, y: roofY))
+        wallPath.addLines(between: [CGPoint(x: 0, y: roofY), .zero,
+                                    CGPoint(x: size.width, y: 0), CGPoint(x: size.width, y: roofY)])
+        let walls = SKPhysicsBody(edgeChainFrom: wallPath)
         walls.categoryBitMask = PhysicsCategory.wall
         walls.collisionBitMask = PhysicsCategory.block
         walls.contactTestBitMask = 0
         walls.friction = 0.18
         walls.restitution = 0.32
         scene.physicsBody = walls
+        let roofPath = CGMutablePath()
+        roofPath.move(to: CGPoint(x: 0, y: roofY))
+        roofPath.addLine(to: CGPoint(x: size.width, y: roofY))
+        scene.ceiling.path = roofPath
+        scene.ceiling.strokeColor = .clear
+        scene.ceiling.lineWidth = 0
+        scene.ceiling.zPosition = 20
+        let roof = SKPhysicsBody(edgeFrom: CGPoint(x: 0, y: roofY),
+                                 to: CGPoint(x: size.width, y: roofY))
+        roof.categoryBitMask = PhysicsCategory.ceiling
+        roof.collisionBitMask = PhysicsCategory.block
+        roof.contactTestBitMask = PhysicsCategory.block
+        roof.restitution = 0.32
+        scene.ceiling.physicsBody = roof
+        scene.addChild(scene.ceiling)
+        let dangerY = CGFloat(CeilingLayout.dangerY(height: Double(size.height)))
+        let danger = SKShapeNode(rect: CGRect(x: 0, y: dangerY,
+                                               width: size.width, height: size.height-dangerY))
+        danger.fillColor = SKColor(red: 1, green: 0.16, blue: 0.23, alpha: 0.065)
+        danger.strokeColor = .clear
+        danger.zPosition = -1
+        scene.addChild(danger)
+        let linePath = CGMutablePath()
+        linePath.move(to: CGPoint(x: 0, y: dangerY))
+        linePath.addLine(to: CGPoint(x: size.width, y: dangerY))
+        let dangerLine = SKShapeNode(path: linePath)
+        dangerLine.strokeColor = SKColor(red: 1, green: 0.27, blue: 0.32, alpha: 0.85)
+        dangerLine.lineWidth = 2
+        dangerLine.glowWidth = 2
+        dangerLine.zPosition = 2
+        scene.addChild(dangerLine)
 
         var random = SystemRandomNumberGenerator()
         let colors = DifficultyProfile.starterColors(using: &random)
@@ -93,6 +136,7 @@ final class GameScene: SKScene {
         matchScanner.invalidate()
         if incoming, let body = node.physicsBody {
             self.incoming[id] = manager?.difficulty ?? .initial
+            spawnProtected.insert(id)
             incomingContacts.remove(id)
             body.affectedByGravity = false
             body.allowsRotation = false
@@ -106,7 +150,7 @@ final class GameScene: SKScene {
     // A single touch owns the current drag. UIKit touch callbacks only enqueue
     // input. All live body changes take place in the scene's update callback.
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard activeTouch == nil, let touch = touches.first else { return }
+        guard manager?.isGameOver != true, activeTouch == nil, let touch = touches.first else { return }
         activeTouch = ObjectIdentifier(touch)
         let point = touch.location(in: self)
         inputs.append(.begin(point, neutralPoint(point), touch.timestamp))
@@ -144,6 +188,7 @@ final class GameScene: SKScene {
     }
 
     override func update(_ currentTime: TimeInterval) {
+        guard manager?.isGameOver != true else { physicsWorld.speed = 0; return }
         frameDelta = previousFrame.map { max(0, currentTime - $0) } ?? 0
         previousFrame = currentTime
         clock.advance(to: currentTime)
@@ -156,6 +201,17 @@ final class GameScene: SKScene {
 
         if !pendingGroups.isEmpty {
             resolvePendingGroups()
+        }
+        if pendingDamage {
+            pendingDamage = false
+            manager?.damage()
+            if manager?.isGameOver == true {
+                physicsWorld.speed = 0
+                activeTouch = nil
+                inputs.removeAll()
+                pendingGroups.removeAll()
+                return
+            }
         }
         processInput()
         manager?.tick(at: clock.time)
@@ -252,7 +308,7 @@ final class GameScene: SKScene {
         // Keep the root inside the board. Its physical body remains dynamic.
         let margin = CGFloat(BlockLayout.dragMargin)
         item.target = CGPoint(x: min(size.width-margin, max(margin, point.x+item.offset.x)),
-                              y: min(size.height-margin, max(margin, point.y+item.offset.y)))
+                              y: min(ceilingY-margin, max(margin, point.y+item.offset.y)))
         if item.samples.last?.time == time { item.samples.removeLast() }
         item.samples.append(sample(point, time))
         item.samples = Array(item.samples.filter { $0.time >= time-0.081 }.suffix(8))
@@ -269,6 +325,7 @@ final class GameScene: SKScene {
         block.highlight(false)
         guard let time else { body.velocity = .zero; body.angularVelocity = 0; return }
         let target = ThrowModel.velocity(samples: item.samples, at: time)
+        if target.y > 100 { spawnProtected.remove(item.id) }
         if let last = preciseID { blocks[last]?.physicsBody?.usesPreciseCollisionDetection = false }
         let desired = CGVector(dx: CGFloat(target.x)/unitsPerVelocity, dy: CGFloat(target.y)/unitsPerVelocity)
         let impulse = CGVector(dx: (desired.dx-body.velocity.dx)*body.mass,
@@ -283,23 +340,25 @@ final class GameScene: SKScene {
 
     override func didSimulatePhysics() {
         let events = recorder.drain()
-        guard clock.remainingHitstop == 0 else { return }
+        guard clock.remainingHitstop == 0, manager?.isGameOver != true else { return }
         calibrateVelocity()
         for id in incoming.keys {
             guard let body = blocks[id]?.physicsBody else { continue }
             let identifier = ObjectIdentifier(body)
             let wall = physicsBody.map { ObjectIdentifier($0) }
+            let roof = ceiling.physicsBody.map { ObjectIdentifier($0) }
             // Side-wall contact must not cancel guided descent. Floor contact
             // is handled by the clearance check; real block contact ends it.
             if body.allContactedBodies().contains(where: {
                 $0.categoryBitMask & PhysicsCategory.block != 0
             }) || events.contains(where: {
-                ($0.first == identifier && $0.second != wall) ||
-                ($0.second == identifier && $0.first != wall)
+                ($0.first == identifier && $0.second != wall && $0.second != roof) ||
+                ($0.second == identifier && $0.first != wall && $0.first != roof)
             }) {
                 incomingContacts.insert(id)
             }
         }
+        inspectCeiling(events: events)
         guard pendingGroups.isEmpty else { return }
 
         let eligible = blocks.filter { $0.key != hold?.id }
@@ -329,6 +388,41 @@ final class GameScene: SKScene {
         // change, even if that change arrives between scheduled scans.
         if let groups = matchScanner.scan(poses: poses, physicalEdges: edges, at: clock.time) {
             pendingGroups = groups
+        }
+    }
+
+    private func inspectCeiling(events: [ContactRecorder.Pair]) {
+        guard let roof = ceiling.physicsBody else { return }
+        let roofID = ObjectIdentifier(roof)
+        var touching: Set<BlockID> = []
+        var impacts: Set<BlockID> = []
+        for (id, block) in blocks {
+            guard let body = block.physicsBody else { continue }
+            let point = PlayVector(x: Double(block.position.x), y: Double(block.position.y))
+            let near = CeilingLayout.touching(center: point, angle: Double(block.zRotation), height: Double(size.height))
+            if !near { spawnProtected.remove(id) }
+            guard incoming[id] == nil, id != hold?.id else { continue }
+            let bodyID = ObjectIdentifier(body)
+            let roofImpact = events.contains(where: {
+                ($0.first == roofID && $0.second == bodyID) ||
+                ($0.second == roofID && $0.first == bodyID)
+            })
+            // A newly born block may begin in the warning band. Arm it only
+            // after it exits, is deliberately thrown upward, hits the roof, or
+            // actually settles atop the pile while still in the warning band.
+            if spawnProtected.contains(id) {
+                let slow = body.isResting || hypot(body.velocity.dx, body.velocity.dy)*unitsPerVelocity < 35
+                let supportedByBlock = body.allContactedBodies().contains {
+                    $0.categoryBitMask & PhysicsCategory.block != 0
+                }
+                guard roofImpact || (near && slow && supportedByBlock) else { continue }
+                spawnProtected.remove(id)
+            }
+            if near { touching.insert(id) }
+            if roofImpact { impacts.insert(id) }
+        }
+        if ceilingHazard.inspect(touching: touching, impacts: impacts, at: clock.time) {
+            pendingDamage = true
         }
     }
 
@@ -374,6 +468,7 @@ final class GameScene: SKScene {
                 blocks.removeValue(forKey: block.id)
                 incoming.removeValue(forKey: block.id)
                 incomingContacts.remove(block.id)
+                spawnProtected.remove(block.id)
                 block.physicsBody = nil
                 // The retired block is no longer part of collision or match
                 // state. Its remaining face collapses into the fragments.
@@ -462,7 +557,7 @@ final class GameScene: SKScene {
         // The first unobstructed frame calibrates SpriteKit's physics units
         // using a deliberately small probe. Then accelerate from travel
         // while retaining the gentle landing and normal physics after contact.
-        let distanceFallen = Double(size.height) - BlockLayout.dragMargin - center.y
+        let distanceFallen = CeilingLayout.spawnY(height: Double(size.height)) - center.y
         let speed = calibrated ? CGFloat(SpawnCadence.approachSpeed(
             distanceFallen: distanceFallen, clearance: clearance, difficulty: difficulty))/unitsPerVelocity : 2
         body.isResting = false
@@ -493,10 +588,10 @@ final class GameScene: SKScene {
         // Busy lanes consume their slot; missed slots never accumulate.
         let difficulty = manager?.difficulty ?? .initial
         guard spawnCadence.takeSlot(at: clock.time, incomingCount: incoming.count, difficulty: difficulty),
-              blocks.count < SpawnCadence.maximumBlocks else { return }
+              blocks.count < SpawnCadence.safetyCapacity(width: Double(size.width), height: Double(size.height)) else { return }
         let palette = difficulty.palette
         let positions = BlockLayout.spawnLanes(width: Double(size.width)).map { CGFloat($0) }
-        let spawnY = size.height-CGFloat(BlockLayout.dragMargin)
+        let spawnY = CGFloat(CeilingLayout.spawnY(height: Double(size.height)))
         let candidates = (0..<positions.count).map { offset in
             CGPoint(x: positions[(spawnIndex+offset)%positions.count], y: spawnY)
         }

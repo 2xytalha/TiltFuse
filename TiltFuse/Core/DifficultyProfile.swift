@@ -4,9 +4,10 @@ import Foundation
 /// milestone wins, so simultaneous score and time thresholds don't double-level.
 struct DifficultyProfile: Equatable, Sendable {
     static let maximumLevel = 81
-    static let initial = Self(level: 1, colorCount: 3)
+    static let initial = Self(level: 1, colorCount: 3, paceStep: 0)
     let level: Int
     let colorCount: Int
+    private let paceStep: Int
 
     static func at(score: Int64, elapsed: Double) -> Self {
         let scoreStep = Int(min(Int64(maximumLevel - 1), max(0, score) / 2_500))
@@ -21,17 +22,30 @@ struct DifficultyProfile: Equatable, Sendable {
         case 5_000...: count = 4
         default: count = 3
         }
-        return Self(level: 1 + max(scoreStep, timeStep), colorCount: count)
+        // Time offers a gentle early nudge; score governs the middle
+        // and advanced phases even after a long low-scoring game.
+        return Self(level: 1 + max(scoreStep, timeStep), colorCount: count,
+                    paceStep: max(scoreStep, min(timeStep, 8)))
     }
 
-    private var step: Double { Double(level - 1) }
-    var spawnInterval: Double {
-        max(0.22, SpawnCadence.interval / (1 + 0.04 * step + 0.0015 * step * step))
+    /// Three joined smoothstep curves: 0–50k, 50k–150k, 150k–200k.
+    /// Each segment has a zero slope at its boundaries and a finite cap.
+    private var pace: Double {
+        func smooth(_ x: Double) -> Double {
+            let t = min(1, max(0, x))
+            return t*t*(3-2*t)
+        }
+        let equivalentScore = Double(paceStep) * 2_500
+        if equivalentScore <= 50_000 { return 0.28 * smooth(equivalentScore/50_000) }
+        if equivalentScore <= 150_000 { return 0.28 + 0.50 * smooth((equivalentScore-50_000)/100_000) }
+        return 0.78 + 0.22 * smooth((equivalentScore-150_000)/50_000)
     }
-    var startingSpeed: Double { min(1_400, SpawnCadence.startingSpeed + 15 * step) }
-    var acceleration: Double { min(3_300, SpawnCadence.acceleration + 38 * step) }
-    var maximumSpeed: Double { min(2_600, SpawnCadence.maximumSpeed + 32 * step) }
-    var maximumIncoming: Int { level >= 33 ? 3 : (level >= 13 ? 2 : 1) }
+
+    var spawnInterval: Double { SpawnCadence.interval - (SpawnCadence.interval-0.62) * pace }
+    var startingSpeed: Double { SpawnCadence.startingSpeed + 300 * pace }
+    var acceleration: Double { SpawnCadence.acceleration + 640 * pace }
+    var maximumSpeed: Double { SpawnCadence.maximumSpeed + 620 * pace }
+    var maximumIncoming: Int { pace >= 0.28 ? 2 : 1 }
 
     var palette: [BlockColor] {
         Array([BlockColor.mint, .coral, .violet, .honey, .blue, .rose, .green, .orange].prefix(colorCount))

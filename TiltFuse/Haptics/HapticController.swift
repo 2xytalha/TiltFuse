@@ -5,7 +5,7 @@ import Foundation
 @MainActor
 final class HapticController {
     private enum State { case idle, starting, running, stopping }
-    private enum Cue: Hashable { case grab, release(Int), pop(Int) }
+    private enum Cue: Hashable { case grab, release(Int), pop(Int), damage }
 
     private let supported = CHHapticEngine.capabilitiesForHardware().supportsHaptics
     private var engine: CHHapticEngine?
@@ -35,6 +35,11 @@ final class HapticController {
 
     func grab() { play(.grab) }
 
+    func damage() {
+        stopPlayers()
+        play(.damage)
+    }
+
     func release(speed: Double, deltaSpeed: Double) {
         guard let level = JuiceTuning.throwLevel(speed: speed, deltaSpeed: deltaSpeed) else { return }
         play(.release(level))
@@ -45,7 +50,7 @@ final class HapticController {
         for (cue, player) in players {
             switch cue {
             case .grab, .release: try? player.stop(atTime: CHHapticTimeImmediate)
-            case .pop: break
+            case .pop, .damage: break
             }
         }
         play(.pop(min(2,max(0,level))))
@@ -143,6 +148,7 @@ final class HapticController {
             return try engine.makePlayer(with: pattern)
         }
         prepared[.grab] = try make([transient(0.38,0.70)])
+        prepared[.damage] = try make([transient(1,0.22), transient(0.78,0.35,time: 0.065)])
         for level in 0...5 {
             let sharpness = 0.42 + Float(level)*0.065
             prepared[.release(level)] = try make([transient(JuiceTuning.throwIntensity(level: level), sharpness)])
