@@ -15,7 +15,14 @@ app="$work/dd/Build/Products/Release-iphoneos/TiltFuse.app"
 test -x "$app/TiltFuse"
 test -s "$app/PrivacyInfo.xcprivacy"
 test -s "$app/Assets.car"
-[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$app/Info.plist")" == "Drop Rush" ]]
+expected_bundle="$(awk -F ' = ' '/^PRODUCT_BUNDLE_IDENTIFIER = / {print $2}' Config/Base.xcconfig)"
+expected_version="$(awk -F ' = ' '/^MARKETING_VERSION = / {print $2}' Config/Base.xcconfig)"
+expected_build="$(awk -F ' = ' '/^CURRENT_PROJECT_VERSION = / {print $2}' Config/Base.xcconfig)"
+[[ -n "$expected_bundle" && -n "$expected_version" && -n "$expected_build" ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" == "$expected_bundle" ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")" == "$expected_version" ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")" == "$expected_build" ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$app/Info.plist")" == "DropRush!" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$app/Info.plist")" == "AppIcon" ]]
 test -s "$app/glass.wav"
 cmp TiltFuse/Resources/glass.wav "$app/glass.wav"
@@ -31,7 +38,7 @@ xcrun lipo "$app/TiltFuse" -verify_arch arm64
 test ! -e "$app/embedded.mobileprovision"
 mkdir -p "$work/Payload" dist
 ditto "$app" "$work/Payload/TiltFuse.app"
-out="$PWD/dist/TiltFuse-unsigned.ipa"
+out="$PWD/dist/DropRush-unsigned.ipa"
 (cd "$work" && /usr/bin/zip -qr -y "$out" Payload)
 unzip -tq "$out"
-(cd dist && shasum -a 256 TiltFuse-unsigned.ipa > TiltFuse-unsigned.ipa.sha256)
+(cd dist && shasum -a 256 DropRush-unsigned.ipa > DropRush-unsigned.ipa.sha256)

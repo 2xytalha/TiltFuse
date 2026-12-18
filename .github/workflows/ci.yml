@@ -1,4 +1,4 @@
-name: TiltFuse · Verify and unsigned IPA
+name: DropRush! · Verify and unsigned IPA
 'on':
   pull_request:
   push:
@@ -27,10 +27,43 @@ jobs:
       - name: Preserve the unsigned IPA and checksum
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: TiltFuse-unsigned-${{ github.run_number }}-${{ github.run_attempt }}
+          name: DropRush-unsigned-${{ github.run_number }}-${{ github.run_attempt }}
           path: |
-            dist/TiltFuse-unsigned.ipa
-            dist/TiltFuse-unsigned.ipa.sha256
+            dist/DropRush-unsigned.ipa
+            dist/DropRush-unsigned.ipa.sha256
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+
+  release:
+    name: Publish verified unsigned release
+    needs: iphone
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publish the exact tested commit and IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(awk -F ' = ' '/^MARKETING_VERSION = / {print $2}' Config/Base.xcconfig)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          headline="$(jq -r '.head_commit.message | split("\n")[0]' "$GITHUB_EVENT_PATH")"
+          [[ "$headline" == "Release $tag:"* ]]
+          notes="docs/releases/$tag.md"
+          test -s "$notes"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "DropRush-unsigned-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" --dir dist
+          (cd dist && sha256sum --check DropRush-unsigned.ipa.sha256)
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release already exists; refusing to overwrite it."
+            exit 1
+          fi
+          gh release create "$tag" dist/DropRush-unsigned.ipa dist/DropRush-unsigned.ipa.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "DropRush! $tag" --notes-file "$notes"

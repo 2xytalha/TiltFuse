@@ -18,7 +18,7 @@ Drop Rush, parmakla fırlatma ve fizik tabanlı Match-3+ patlamalarını birleş
 - Açık mavi ve sıcak krem — aydınlık, rahat arcade arka planı.
 - Parlak, pürüzsüz, yuvarlatılmış bloklar ve kısa hareket izleri. Sistem hareketi azaltma tercihi korunur.
 
-Uygulama adı Home Screen üzerinde Drop Rush. İç Xcode hedefi, paylaşılan scheme, geçici bundle identifier, UserDefaults anahtarları ve CI dosya yolları mevcut kurulum ve skorlarla uyumluluk için korunur. Mağaza yayınından önce nihai Bundle ID ve ad uygunluğu ayrıca doğrulanmalıdır.
+Ana ekran uygulama adı **DropRush!**, kalıcı Bundle ID `com.talhaates.droprush`. İç Xcode hedefi ve paylaşılan scheme teknik uyumluluk için TiltFuse olarak kalır. UserDefaults anahtarları korunur; ancak eski Bundle ID ile kurulan test sürümü ayrı uygulama alanında olduğundan kayıtları kendiliğinden taşınmaz. Apple tarafındaki kimlik kaydı ve mağaza adı uygunluğu ayrıca doğrulanmalıdır.
 
 ## Arayüz sistemi (0.12.0)
 

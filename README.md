@@ -1,4 +1,4 @@
-# Drop Rush
+# DropRush!
 
 ![Drop Rush logo](TiltFuse/Resources/Assets.xcassets/DropRushWordmark.imageset/DropRushWordmark.png)
 
@@ -7,6 +7,13 @@ iPhone için serbest fizik tabanlı Match-3+ oyunu. Drop Rush, Endless Flow, 2-M
 [Görsel kimlik](docs/DropRush-Brand.md)
 
 [Modüler teknik brif](docs/TiltFuse-Modular-Tech-Spec.md) · [Dosya ağacı](docs/TiltFuse-Modular-Tech-Spec.md#repo) · [Dağıtım ayarları](docs/TiltFuse-Modular-Tech-Spec.md#ci) · [Kopyalanabilir komutlar](docs/TiltFuse-Modular-Tech-Spec.md#komut)
+
+## v1.0.0 · İlk final sürüm
+
+- iPhone ana ekran adı **DropRush!**; kalıcı Bundle ID `com.talhaates.droprush`; sürüm 1.0.0, build 40. Eski geçici Bundle ID'li test sürümünün kayıtları otomatik aktarılmaz.
+- Üç oyun modu, Game Center istemcisi, günlük görevler, beş blok teması, ses/titreşim ayarları ve adaptif performans korunur.
+- İmzasız IPA, SHA-256 özeti ve sürüm notları [Releases](https://github.com/2xytalha/TiltFuse/releases) alanında yayımlanmak üzere CI tarafından hazırlanır. Apple tarafında imzalama ve Game Center kurulumu ayrıca gereklidir.
+- Sistem çalışma süresi API'si için gerekli gizlilik manifesti gerekçesi eklendi; Hakkında menüsünde yedi dilde gizlilik açıklaması ve imzalı build için yapılandırılabilir politika bağlantısı bulunur. [Gizlilik politikası](docs/Privacy-Policy.md) ve [Apple kurulum kılavuzu](docs/AppStore-Setup.md).
 
 ## v0.20.0 · Performans, pil ve uzun oturum dayanıklılığı
 
@@ -66,16 +73,15 @@ Cihaz kontrolü için Daily Seed’i iki kez açıp ilk renklerle açılış dü
 ## İlk doğrulama
 
 1. ZIP içeriğini, gizli `.github` klasörü dahil, repo köküne koy. `TiltFuse.xcodeproj`, `TiltFuse/`, `ci/` ve `.github/` aynı seviyede olmalı.
-2. `main` push’unda, PR açıldığında veya **Actions → TiltFuse · Verify and unsigned IPA** üzerinden doğrulamayı çalıştır. Normal iş için Apple anahtarı gerekmez.
+2. `main` push’unda, PR açıldığında veya **Actions → DropRush! · Verify and unsigned IPA** üzerinden doğrulamayı çalıştır. Normal iş için Apple anahtarı gerekmez.
 3. Günlükte Xcode 26.3, iOS 26.2 SDK, Swift 6.2.x, BFS ve oyun kuralları kontrolleri ve iki iPhone derlemesini kontrol et. Çıktı **Artifacts** altında imzasız IPA ve SHA-256 özetidir. Telefonda açmadan önce IPA’yı uygun sertifikayla imzala.
 4. Ana menüden üç moddan birini seç. **Duraklat** konumları korur, **Yeniden Başlat** sahneyi sıfırlar.
 
 ## Paketin sınırı
 
-- SwiftUI ve SpriteKit başlangıcı hazırdır. Temas grafını çözen saf Swift kodu sahneye bağlanmıştır.
-- Sürükleme, eşleşme ve puanlı patlamalar v0.2 prototipinde bulunur. Kaynaşma sonraki aşamadır.
+- SwiftUI ve SpriteKit tabanlı üç oyun modu tamamlanmıştır. Saf Swift eşleşme çekirdeği cihaz derlemesinden önce test edilir.
 - `Tests/` yalnızca macOS komut satırı testleridir. Simülatör ve paket yöneticisi kullanılmaz.
-- TestFlight, yalnızca `main` üzerinde elle çalıştırılan ikinci bir iş akışıdır. Mağaza ikonu ve gerçek kimlik bilgileri bu pakette yoktur. P13 öncesinde yükleme başlatma.
+- TestFlight, yalnızca `main` üzerinde elle çalıştırılan ikinci bir iş akışıdır. Mağaza ikonu ve kalıcı Bundle ID hazırdır; Apple hesabında kayıt, dağıtım profili ve workflow kimlik bilgileri kullanıcı tarafından yapılandırılmalıdır.
 - Bu şablonun hazırlandığı ortamda Xcode yoktu. Gerçek iOS derlemesi, cihaz testi ve yükleme durumu ancak ilgili çalışma sonuçlarıyla doğrulanabilir.
 
 ## Katkı ve dosya üyeliği

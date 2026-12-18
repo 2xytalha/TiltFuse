@@ -86,7 +86,7 @@ enum GameText: CaseIterable, Sendable {
     case dangerZone, newFactor, clear, mint, coral, violet
     case honey, blue, rose, green, orange, lime
     case indigo, ice
-    case about, developer, versionBuild
+    case about, developer, versionBuild, privacyPolicy, privacyDetails, privacyOnline, gameCenterPrivacy
     case colorBomb
     case colorBombHint
     case freezePower
@@ -450,6 +450,38 @@ enum GameText: CaseIterable, Sendable {
                         fr: "Touche les bonus volants pour ajouter 5 secondes ou tripler tes points pendant 10 secondes.",
                         ja: "飛んでくるボーナスをタップして5秒追加、または10秒間スコア3倍！",
                         pt: "Toque nos bônus voadores para ganhar 5 segundos ou triplicar seus pontos por 10 segundos.")
+        case .privacyPolicy:
+            Translation(en: "Privacy policy",
+                        tr: "Gizlilik politikası",
+                        es: "Política de privacidad",
+                        de: "Datenschutzrichtlinie",
+                        fr: "Politique de confidentialité",
+                        ja: "プライバシーポリシー",
+                        pt: "Política de privacidade")
+        case .privacyOnline:
+            Translation(en: "Read online",
+                        tr: "Çevrimiçi oku",
+                        es: "Leer en línea",
+                        de: "Online lesen",
+                        fr: "Lire en ligne",
+                        ja: "オンラインで読む",
+                        pt: "Ler online")
+        case .gameCenterPrivacy:
+            Translation(en: "Apple Game Center privacy",
+                        tr: "Apple Game Center gizlilik bildirimi",
+                        es: "Privacidad de Apple Game Center",
+                        de: "Apple Game Center Datenschutz",
+                        fr: "Confidentialité Apple Game Center",
+                        ja: "Apple Game Center のプライバシー",
+                        pt: "Privacidade do Apple Game Center")
+        case .privacyDetails:
+            Translation(en: "DropRush! does not use advertising, developer analytics, tracking or a developer-operated server. Settings, scores, missions, themes and saved runs stay on your device. Motion and timing are processed locally for gameplay.\n\nGame Center is optional. When signed in, finished scores are sent to Apple; player IDs, names and rankings are used to display results and retry pending submissions. Ranking data may be visible to other players through Apple. Sign out to stop new authenticated score submissions. Apple manages its own data and privacy settings.\n\nSharing is initiated by you. Local data can be removed by deleting the app; Apple backups and Game Center records are managed separately. For privacy or support, contact Talha Ateş via the developer links above.",
+                        tr: "DropRush! reklam, geliştirici analitiği, takip veya geliştirici sunucusu kullanmaz. Ayarlar, skorlar, görevler, temalar ve kayıtlı turlar cihazında kalır. Eğim ve zamanlama oyun için cihazda işlenir.\n\nGame Center isteğe bağlıdır. Oturum açıkken tamamlanan skorlar Apple’a gönderilir; oyuncu kimliği, ad ve sıralamalar sonuçları göstermek ve bekleyen gönderimleri yeniden denemek için kullanılır. Sıralama verileri Apple üzerinden diğer oyunculara görünebilir. Yeni kimlik doğrulanmış skor gönderimlerini durdurmak için oturumu kapatabilirsin. Apple kendi verilerini ve gizlilik ayarlarını yönetir.\n\nPaylaşımı sen başlatırsın. Yerel veriler uygulama silinerek kaldırılabilir; Apple yedekleri ve Game Center kayıtları ayrı yönetilir. Gizlilik veya destek için yukarıdaki geliştirici bağlantılarından Talha Ateş’e ulaşabilirsin.",
+                        es: "DropRush! no usa anuncios, analítica del desarrollador, seguimiento ni servidores propios. Los ajustes, puntuaciones, misiones, temas y partidas guardadas permanecen en tu dispositivo. La inclinación y el tiempo se procesan localmente para jugar.\n\nGame Center es opcional. Al iniciar sesión, las puntuaciones de partidas terminadas se envían a Apple; los identificadores, nombres y clasificaciones sirven para mostrar resultados y reintentar envíos pendientes. Otros jugadores pueden ver los datos de clasificación a través de Apple. Cierra sesión para detener nuevos envíos autenticados. Apple gestiona sus propios datos y ajustes de privacidad.\n\nTú decides cuándo compartir. Elimina la app para borrar los datos locales; las copias de Apple y los registros de Game Center se gestionan por separado. Para privacidad o ayuda, contacta con Talha Ateş mediante los enlaces anteriores.",
+                        de: "DropRush! verwendet keine Werbung, Entwickleranalyse, Tracking oder eigene Server. Einstellungen, Punkte, Missionen, Designs und Spielstände bleiben auf deinem Gerät. Neigung und Zeitmessung werden lokal für das Spiel verarbeitet.\n\nGame Center ist optional. Bei Anmeldung werden abgeschlossene Ergebnisse an Apple gesendet; Spieler-IDs, Namen und Ranglisten zeigen Ergebnisse an und ermöglichen erneute ausstehende Übermittlungen. Ranglistendaten können über Apple für andere sichtbar sein. Abmelden stoppt neue authentifizierte Übermittlungen. Apple verwaltet eigene Daten und Datenschutzeinstellungen.\n\nDu entscheidest, wann du Ergebnisse teilst. Lokale Daten können durch Löschen der App entfernt werden; Apple-Backups und Game Center-Einträge werden separat verwaltet. Kontaktiere Talha Ateş über die Entwicklerlinks oben.",
+                        fr: "DropRush! ne contient ni publicité, ni analyse du développeur, ni suivi, ni serveur propre. Les réglages, scores, missions, thèmes et parties sauvegardées restent sur ton appareil. L’inclinaison et le temps sont traités localement pour le jeu.\n\nGame Center est facultatif. Une fois connecté, les scores terminés sont transmis à Apple ; les identifiants, noms et classements permettent d’afficher les résultats et de réessayer les envois en attente. Les autres joueurs peuvent voir les données de classement via Apple. Déconnecte-toi pour arrêter les nouveaux envois authentifiés. Apple gère ses propres données et réglages de confidentialité.\n\nTu choisis quand partager. Supprimer l’app retire les données locales ; les sauvegardes Apple et les données Game Center sont gérées séparément. Pour la confidentialité ou l’assistance, contacte Talha Ateş via les liens ci-dessus.",
+                        ja: "DropRush! は広告、開発者による分析、トラッキング、独自のサーバーを使用しません。設定、スコア、ミッション、テーマ、保存したゲームは端末に保存されます。傾きと時間の情報はゲームのために端末内で処理されます。\n\nGame Center は任意です。サインイン中は終了したゲームのスコアが Apple に送信され、プレイヤー ID、名前、ランキング情報は結果表示や保留中の送信に使用されます。ランキング情報は Apple を通じて他のプレイヤーに表示される場合があります。新規の認証済みスコア送信を止めるにはサインアウトしてください。Apple は独自のデータとプライバシー設定を管理します。\n\n共有はユーザー自身が開始します。アプリを削除すると端末内のデータを消去できます。Apple のバックアップと Game Center の記録は別に管理されます。プライバシーやサポートについては、上のリンクから Talha Ateş にお問い合わせください。",
+                        pt: "DropRush! não usa anúncios, análise do desenvolvedor, rastreamento nem servidor próprio. Ajustes, pontuações, missões, temas e partidas salvas ficam no dispositivo. A inclinação e o tempo são processados localmente para jogar.\n\nO Game Center é opcional. Com sessão iniciada, pontuações de partidas concluídas são enviadas à Apple; identificadores, nomes e classificações exibem resultados e permitem reenviar pontuações pendentes. Dados de classificação podem ficar visíveis a outros jogadores pela Apple. Termine a sessão para parar novos envios autenticados. A Apple gerencia os seus dados e ajustes de privacidade.\n\nO compartilhamento é iniciado por você. Excluir o app remove os dados locais; backups da Apple e registros do Game Center são gerenciados separadamente. Para privacidade ou suporte, contate Talha Ateş pelos links acima.")
         case .about:
             Translation(en: "About", tr: "Hakkında", es: "Acerca de", de: "Über",
                         fr: "À propos", ja: "このゲームについて", pt: "Sobre")

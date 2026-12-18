@@ -5,6 +5,7 @@ struct AboutDialog: View {
     @Environment(\.gameLanguage) private var language
     @Environment(\.openURL) private var openURL
     @State private var browsingGitHub = false
+    @State private var showingPrivacy = false
     let close: () -> Void
 
     private var version: String {
@@ -56,6 +57,8 @@ struct AboutDialog: View {
                     if let url = URL(string: "https://x.com/_talhates_") { openURL(url) }
                 }
 
+                privacySection
+
                 Text(version)
                     .font(.system(.footnote, design: .rounded, weight: .bold))
                     .monospacedDigit()
@@ -70,6 +73,51 @@ struct AboutDialog: View {
         .foregroundStyle(TiltFuseColors.ink)
         .fullScreenCover(isPresented: $browsingGitHub) {
             GitHubBrowser().ignoresSafeArea()
+        }
+    }
+
+    @ViewBuilder
+    private var privacySection: some View {
+        Button {
+            ArcadeFeedback.click()
+            showingPrivacy.toggle()
+        } label: {
+            HStack {
+                Image(systemName: "hand.raised.fill")
+                Text(language(.privacyPolicy))
+                Spacer()
+                Image(systemName: showingPrivacy ? "chevron.up" : "chevron.down")
+            }
+            .font(.system(.subheadline, design: .rounded, weight: .bold))
+            .padding(14)
+            .arcadeCard(18, fill: TiltFuseColors.sky, accent: TiltFuseColors.rushBlue)
+        }
+        .buttonStyle(ArcadePressStyle(cornerRadius: 18))
+
+        if showingPrivacy {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(language(.privacyDetails))
+                    .font(.system(.footnote, design: .rounded))
+                    .fixedSize(horizontal: false, vertical: true)
+                if let value = Bundle.main.object(forInfoDictionaryKey: "DropRushPrivacyPolicyURL") as? String,
+                   let url = URL(string: value), url.scheme == "https", url.host != nil {
+                    Button(language(.privacyOnline)) {
+                        ArcadeFeedback.click()
+                        openURL(url)
+                    }
+                    .font(.system(.subheadline, design: .rounded, weight: .bold))
+                }
+                if let url = URL(string: "https://www.apple.com/legal/privacy/data/en/game-center/") {
+                    Button(language(.gameCenterPrivacy)) {
+                        ArcadeFeedback.click()
+                        openURL(url)
+                    }
+                    .font(.system(.subheadline, design: .rounded, weight: .bold))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .arcadeCard(18, fill: TiltFuseColors.sky, accent: TiltFuseColors.rushBlue)
         }
     }
 

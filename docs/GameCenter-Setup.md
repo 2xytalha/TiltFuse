@@ -8,10 +8,10 @@ required. No backend, API key or external SDK is included in the client.
 ## One-time Apple configuration
 
 1. In Certificates, Identifiers & Profiles, register or select the **actual**
-   Drop Rush App ID. Enable **Game Center** under its capabilities. The repository's
-   `com.example.tiltfuse` is an unsigned-build placeholder, not a registered ID.
-   Use the same permanent Bundle ID in App Store Connect and the
-   `APP_BUNDLE_ID` workflow variable. Do not reuse an ID from another app.
+   Drop Rush App ID. Enable **Game Center** under its capabilities. The permanent project ID is
+   `com.talhaates.droprush`. Register that exact ID in your Apple team
+   (availability and registration must be confirmed there), select it in App Store Connect,
+   and set the `APP_BUNDLE_ID` workflow variable to the same value. Do not reuse an ID from another app.
 2. Create/select Drop Rush in App Store Connect and open its **Game Center**
    configuration. Create exactly these three leaderboards. These IDs are
    intentionally versioned to prevent silently mixing incompatible rules.

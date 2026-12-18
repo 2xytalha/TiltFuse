@@ -10,6 +10,15 @@ umask 077
   echo "::error::Set the registered APP_BUNDLE_ID"
   exit 1
 }
+configured_bundle="$(awk -F ' = ' '/^PRODUCT_BUNDLE_IDENTIFIER = / {print $2}' Config/Base.xcconfig)"
+[[ "$APP_BUNDLE_ID" == "$configured_bundle" ]] || {
+  echo "::error::APP_BUNDLE_ID must match the permanent identity in Config/Base.xcconfig"
+  exit 1
+}
+[[ "${PRIVACY_POLICY_URL:-}" == https://?* && "$PRIVACY_POLICY_URL" != *[[:space:]]* ]] || {
+  echo "::error::Set PRIVACY_POLICY_URL to the public HTTPS privacy policy"
+  exit 1
+}
 test -s TiltFuse/Resources/Assets.xcassets/AppIcon.appiconset/Contents.json || {
   echo "::error::Add the finished AppIcon before the first signed build."
   exit 1
@@ -71,7 +80,7 @@ cp "$work/app.mobileprovision" "$installed_profile"
 archive="$work/TiltFuse.xcarchive"
 xcodebuild "${project_args[@]}" -configuration Release -archivePath "$archive" \
   -derivedDataPath "$work/dd" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-  PRODUCT_BUNDLE_IDENTIFIER="$APP_BUNDLE_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+  PRODUCT_BUNDLE_IDENTIFIER="$APP_BUNDLE_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" \
   ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon CODE_SIGN_IDENTITY='Apple Distribution' \
   PROVISIONING_PROFILE_SPECIFIER="$uuid" archive
 xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$options" -exportPath "$work/export"
@@ -88,6 +97,8 @@ codesign -d --entitlements :- "$app" > "$work/signed-entitlements.plist"
 test -s "$app/PrivacyInfo.xcprivacy"
 test -s "$app/embedded.mobileprovision"
 plist="$app/Info.plist"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$plist")" == "DropRush!" ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :DropRushPrivacyPolicyURL' "$plist")" == "$PRIVACY_POLICY_URL" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" == "$APP_BUNDLE_ID" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" == "$BUILD_NUMBER" ]]
 version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")"
