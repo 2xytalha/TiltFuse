@@ -24,6 +24,40 @@ final class GameScene: SKScene {
         let velocity: CGVector
     }
 
+    // Refresh even a paused banner in place without restarting its SKActions.
+    private struct SceneText {
+        weak var node: SKLabelNode?
+        let font: String?
+        let size: CGFloat
+        let width: CGFloat
+        let render: (GameLanguage) -> String
+
+        @MainActor
+        func refresh(_ language: GameLanguage) {
+            guard let node else { return }
+            node.fontName = language == .ja ? "HiraginoSans-W7" : font
+            node.fontSize = size
+            node.text = render(language)
+            let measured = node.frame.width / max(0.01, abs(node.xScale))
+            if measured > width { node.fontSize = size * width / measured }
+        }
+    }
+
+    private var labels: [SceneText] = []
+    var language = GameLanguage.en {
+        didSet {
+            guard oldValue != language else { return }
+            for label in labels { label.refresh(language) }
+        }
+    }
+
+    private func localize(_ node: SKLabelNode, width: CGFloat, text: @escaping (GameLanguage) -> String) {
+        labels.removeAll { $0.node == nil }
+        let entry = SceneText(node: node, font: node.fontName, size: node.fontSize, width: width, render: text)
+        entry.refresh(language)
+        labels.append(entry)
+    }
+
     private var manager: GameManager?
     private let recorder = ContactRecorder()
     private let burstRenderer = BurstRenderer()
@@ -83,9 +117,10 @@ final class GameScene: SKScene {
     private var unitsPerVelocity: CGFloat = 1
     private var calibrated = false
 
-    static func makeDemo(manager: GameManager, size: CGSize = boardSize) -> GameScene {
+    static func makeDemo(manager: GameManager, language: GameLanguage, size: CGSize = boardSize) -> GameScene {
         let scene = GameScene(size: size)
         scene.manager = manager
+        scene.language = language
         scene.scaleMode = .aspectFit
         scene.backgroundColor = .clear
         scene.physicsWorld.gravity = CGVector(dx: 0, dy: CGFloat(JuiceTuning.gravity))
@@ -144,8 +179,8 @@ final class GameScene: SKScene {
         scene.addChild(dangerLine)
         // A visual-only warning, aligned with the existing danger boundary.
         let warning = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        warning.text = "TEHLİKE"
         warning.fontSize = 10
+        scene.localize(warning, width: 120) { $0.caps(.danger) }
         warning.fontColor = SKColor(red: 0.76, green: 0.12, blue: 0.29, alpha: 1)
         warning.horizontalAlignmentMode = .left
         warning.verticalAlignmentMode = .bottom
@@ -424,21 +459,21 @@ final class GameScene: SKScene {
               let event = stageSignals.advance(profile, elapsed: clock.elapsed) else { return }
         if case .transition = event { prepareNextStage() }
         let accent: SKColor
-        let title: String
-        let subtitle: String
+        let title: GameText
+        let subtitle: GameText
         switch profile.stage {
         case .opening:
             accent = SKColor(red: 0.05, green: 0.34, blue: 0.77, alpha: 1)
-            title = "BAŞLANGIÇ"
-            subtitle = "STAGE 1"
+            title = .opening
+            subtitle = .firstStage
         case .medium:
             accent = SKColor(red: 0.76, green: 0.30, blue: 0.05, alpha: 1)
-            title = "ORTA SEVİYE"
-            subtitle = "SPEED UP!"
+            title = .medium
+            subtitle = .speedUp
         case .hard:
             accent = SKColor(red: 0.85, green: 0.15, blue: 0.38, alpha: 1)
-            title = "ZOR SEVİYE"
-            subtitle = "DANGER ZONE!"
+            title = .hard
+            subtitle = .dangerZone
         }
 
         if !reduceMotion {
@@ -456,7 +491,6 @@ final class GameScene: SKScene {
                                  .removeFromParent()]))
         }
         let factor = ScoreFactor(level: profile.level, chain: 1)
-        let newFactor = "Yeni çarpan  " + factor.caption
         boardCamera.childNode(withName: "stageBanner")?.removeFromParent()
         let brief = event == .reminder
         let banner = SKShapeNode(rectOf: CGSize(width: 286, height: 86), cornerRadius: 26)
@@ -473,18 +507,21 @@ final class GameScene: SKScene {
         banner.zPosition = 50
         banner.position.y = brief ? size.height * 0.23 : size.height * 0.08
         let heading = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        heading.text = title
         heading.fontSize = 27
+        localize(heading, width: 252) { $0.caps(title) }
         heading.fontColor = .white
         heading.verticalAlignmentMode = .center
         heading.position.y = 14
         heading.zPosition = 2
         banner.addChild(heading)
         let detail = SKLabelNode(fontNamed: "AvenirNext-Bold")
-        detail.text = brief ? subtitle : subtitle + "  ·  " + newFactor
         detail.fontSize = 15
+        localize(detail, width: 266) { selected in
+            let message = selected.caps(subtitle)
+            if brief { return message }
+            return message + "  ·  " + selected(.newFactor) + " " + factor.caption(in: selected)
+        }
         detail.fontColor = SKColor(red: 0.10, green: 0.16, blue: 0.36, alpha: 1)
-        detail.setScale(min(1, 266 / max(1, detail.frame.width)))
         detail.verticalAlignmentMode = .center
         detail.position.y = -20
         detail.zPosition = 1
@@ -934,8 +971,8 @@ final class GameScene: SKScene {
         boardCamera.childNode(withName: "fever")?.removeFromParent()
         let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         label.name = "fever"
-        label.text = "FEVER!  +\(BlitzRound.bonusText(earnedTime)) sn"
         label.fontSize = 25
+        localize(label, width: 300) { $0.caps(.fever) + "!  " + $0.bonus(earnedTime) }
         label.fontColor = SKColor(red: 0.78, green: 0.10, blue: 0.36, alpha: 1)
         label.position = CGPoint(x: 0, y: size.height * 0.24)
         label.zPosition = 100
@@ -1001,8 +1038,8 @@ final class GameScene: SKScene {
             }
         }
         let banner = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        banner.text = "BOARD CLEAR!"
         banner.fontSize = 38
+        localize(banner, width: 262) { $0.caps(.clear) }
         banner.fontColor = SKColor(red: 0.05, green: 0.34, blue: 0.77, alpha: 1)
         banner.position = cameraCenter
         banner.verticalAlignmentMode = .center
@@ -1064,8 +1101,8 @@ final class GameScene: SKScene {
         label.zPosition = 30
         if combo {
             let title = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-            title.text = "Combo!"
             title.fontSize = 17
+            localize(title, width: 80) { $0(.combo) + "!" }
             title.fontColor = .systemPink
             title.verticalAlignmentMode = .center
             title.position.y = 21

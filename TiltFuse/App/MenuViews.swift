@@ -20,7 +20,66 @@ enum ArcadeFeedback {
     }
 }
 
+private struct GameLanguageKey: EnvironmentKey {
+    static let defaultValue = GameLanguage.en
+}
+
+extension EnvironmentValues {
+    var gameLanguage: GameLanguage {
+        get { self[GameLanguageKey.self] }
+        set { self[GameLanguageKey.self] = newValue }
+    }
+}
+
+struct LanguagePicker: View {
+    @Binding var language: GameLanguage
+
+    var body: some View {
+        Menu {
+            ForEach(GameLanguage.allCases, id: \.self) { option in
+                Button {
+                    ArcadeFeedback.click()
+                    language = option
+                } label: {
+                    if language == option {
+                        Label(option.nativeName, systemImage: "checkmark")
+                    } else {
+                        Text(option.nativeName)
+                    }
+                }
+                .accessibilityAddTraits(language == option ? .isSelected : [])
+            }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "globe")
+                    .foregroundStyle(TiltFuseColors.dailyInk)
+                    .frame(width: 36, height: 36)
+                    .background(TiltFuseColors.iris, in: RoundedRectangle(cornerRadius: 12))
+                Text(language(.language))
+                    .font(.system(.headline, design: .rounded, weight: .heavy))
+                Spacer(minLength: 2)
+                HStack(spacing: 6) {
+                    Text(language.nativeName)
+                    Image(systemName: "chevron.up.chevron.down").font(.caption.bold())
+                }
+                .font(.system(.subheadline, design: .rounded, weight: .bold))
+                .lineLimit(1).minimumScaleFactor(0.75)
+                .foregroundStyle(TiltFuseColors.rushBlue)
+                .padding(.horizontal, 12).padding(.vertical, 9)
+                .background(TiltFuseColors.sky, in: Capsule())
+            }
+            .foregroundStyle(TiltFuseColors.ink)
+            .padding(15)
+            .arcadeCard()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(language(.language))
+        .accessibilityValue(language.nativeName)
+    }
+}
+
 struct MainMenu: View {
+    @Environment(\.gameLanguage) private var language
     let start: (GameMode) -> Void
     let openSettings: () -> Void
 
@@ -30,31 +89,13 @@ struct MainMenu: View {
                 Image("DropRushWordmark")
                     .resizable()
                     .scaledToFit()
-                    .frame(maxWidth: 288, maxHeight: 190)
+                    .frame(maxWidth: 264, maxHeight: 164)
                     .padding(.horizontal, 36)
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel("Drop Rush")
                     .accessibilityAddTraits(.isHeader)
-                    .overlay(alignment: .topTrailing) {
-                        Button {
-                            ArcadeFeedback.click()
-                            openSettings()
-                        } label: {
-                            Image(systemName: "gearshape.fill")
-                                .font(.system(size: 20, weight: .bold))
-                                .foregroundStyle(TiltFuseColors.rushBlue)
-                                .frame(width: 46, height: 46)
-                                .arcadeCard(17)
-                        }
-                        .buttonStyle(ArcadePressStyle(cornerRadius: 17))
-                        .accessibilityLabel("Ayarlar")
-                    }
 
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Oyun modunu seç")
-                        .font(.system(.subheadline, design: .rounded, weight: .heavy))
-                        .accessibilityAddTraits(.isHeader)
-                        .padding(.leading, 5)
+                VStack(spacing: 9) {
                     ForEach(GameMode.allCases, id: \.self) { mode in
                         if mode == .daily {
                             // Re-read the record after midnight even when the menu stays open.
@@ -66,12 +107,26 @@ struct MainMenu: View {
                         }
                     }
                 }
+
+                Button {
+                    ArcadeFeedback.click()
+                    openSettings()
+                } label: {
+                    Label(language(.settings), systemImage: "gearshape.fill")
+                        .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                        .foregroundStyle(TiltFuseColors.rushBlue)
+                        .padding(.horizontal, 22)
+                        .frame(minHeight: 44)
+                        .arcadeCard(22)
+                }
+                .buttonStyle(ArcadePressStyle(cornerRadius: 22))
             }
         }
     }
 }
 
 private struct ModeCard: View {
+    @Environment(\.gameLanguage) private var language
     let mode: GameMode
     let day: DailyChallenge?
     let start: (GameMode) -> Void
@@ -102,78 +157,80 @@ private struct ModeCard: View {
 
     private var detail: String {
         switch mode {
-        case .endless: "5 can · Sınırsız süre"
-        case .blitz: "2 dakika · Kombolarla süre kazan"
-        case .daily: "100 blok · Her gün yeni bir dizi"
+        case .endless: language(.endlessInfo)
+        case .blitz: language(.blitzInfo)
+        case .daily: language(.dailyInfo)
         }
     }
 
     var body: some View {
-        let record = GameManager.record(for: mode, on: day)
+        let record = ModeRecord(mode, on: day).best()
         let shape = RoundedRectangle(cornerRadius: 25, style: .continuous)
         Button {
             ArcadeFeedback.click()
             start(mode)
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Image(systemName: symbol)
-                    .font(.system(size: 25, weight: .black, design: .rounded))
+                    .font(.system(size: 22, weight: .black, design: .rounded))
                     .foregroundStyle(accent)
-                    .frame(width: 48, height: 48)
+                    .frame(width: 42, height: 42)
                     .background(.white, in: RoundedRectangle(cornerRadius: 16))
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(mode.title)
-                        .font(.system(.title2, design: .rounded, weight: .black))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(language(mode.title))
+                        .font(.system(.title3, design: .rounded, weight: .black))
                         .lineLimit(1).minimumScaleFactor(0.68)
                     Text(detail)
                         .font(.system(.caption, design: .rounded, weight: .semibold))
+                        .lineLimit(2).minimumScaleFactor(0.88)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 5) {
                         Image(systemName: "trophy.fill").accessibilityHidden(true)
-                        Text(mode == .daily ? "Bugün" : "Rekor")
-                        Text(record.formatted()).monospacedDigit()
+                        Text(language(mode.recordLabel))
+                        Text(language.number(record)).monospacedDigit()
                     }
                     .lineLimit(1).minimumScaleFactor(0.67)
                     .font(.system(.caption, design: .rounded, weight: .heavy))
-                    .padding(.horizontal, 9).padding(.vertical, 5)
+                    .padding(.horizontal, 9).padding(.vertical, 4)
                     .background(.white.opacity(mode == .blitz ? 0.34 : 0.17), in: Capsule())
-                    .padding(.top, 3)
+                    .padding(.top, 1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "play.fill")
                     .font(.system(size: 15, weight: .black))
                     .foregroundStyle(accent)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 30, height: 30)
                     .background(.white, in: Circle())
                     .accessibilityHidden(true)
             }
             .foregroundStyle(mode == .blitz ? TiltFuseColors.ink : Color.white)
-            .padding(.horizontal, 15)
-            .padding(.vertical, 16)
-            .frame(maxWidth: .infinity, minHeight: 112)
+            .padding(.horizontal, 13)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 94)
             .background(ramp, in: shape)
             .overlay(shape.strokeBorder(.white, lineWidth: 2))
         }
         .buttonStyle(ArcadePressStyle(cornerRadius: 25))
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Oyunu başlatır")
+        .accessibilityHint(language(.startHint))
     }
 }
 
 struct AudioLevels: View {
+    @Environment(\.gameLanguage) private var language
     @Binding var music: Double
     @Binding var effects: Double
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("Ses", systemImage: "waveform")
+            Label(language(.audio), systemImage: "waveform")
                 .font(.system(.headline, design: .rounded, weight: .heavy))
                 .foregroundStyle(TiltFuseColors.ink)
                 .accessibilityAddTraits(.isHeader)
-            VolumeTrack(title: "Müzik", symbol: "music.note", tint: TiltFuseColors.rushBlue, value: $music)
+            VolumeTrack(title: language(.music), symbol: "music.note", tint: TiltFuseColors.rushBlue, value: $music)
             Rectangle().fill(TiltFuseColors.sky).frame(height: 1).accessibilityHidden(true)
-            VolumeTrack(title: "Ses Efektleri", symbol: "speaker.wave.2.fill", tint: TiltFuseColors.pink, value: $effects)
+            VolumeTrack(title: language(.effects), symbol: "speaker.wave.2.fill", tint: TiltFuseColors.pink, value: $effects)
         }
         .padding(17)
         .arcadeCard()
@@ -236,12 +293,12 @@ private struct VolumeTrack: View {
 }
 
 struct MenuAction: View {
-    private let title: LocalizedStringKey
+    private let title: String
     private let symbol: String
     private let primary: Bool
     private let action: () -> Void
 
-    init(_ title: LocalizedStringKey, symbol: String, primary: Bool = true, action: @escaping () -> Void) {
+    init(_ title: String, symbol: String, primary: Bool = true, action: @escaping () -> Void) {
         self.title = title
         self.symbol = symbol
         self.primary = primary
@@ -293,12 +350,13 @@ struct ArcadePressStyle: ButtonStyle {
 }
 
 struct TiltOptions: View {
+    @Environment(\.gameLanguage) private var language
     @Binding var enabled: Bool
     @Binding var sensitivity: Int
     let queued: Bool
     let recenter: () -> Void
     @State private var expanded = false
-    private let names = ["Düşük", "Normal", "Yüksek"]
+    private let names: [GameText] = [.low, .normal, .high]
 
     var body: some View {
         VStack(spacing: 9) {
@@ -311,10 +369,10 @@ struct TiltOptions: View {
                         .foregroundStyle(TiltFuseColors.mint)
                         .frame(width: 36, height: 36)
                         .background(TiltFuseColors.mintWash, in: RoundedRectangle(cornerRadius: 12))
-                    Text("Eğim Ayarları")
+                    Text(language(.tilt))
                         .font(.system(.headline, design: .rounded, weight: .heavy))
                     Spacer()
-                    Text(enabled ? "Açık" : "Kapalı")
+                    Text(language(enabled ? .enabled : .disabled))
                         .font(.system(.caption, design: .rounded, weight: .bold))
                         .foregroundStyle(TiltFuseColors.mutedInk)
                     Image(systemName: expanded ? "chevron.up" : "chevron.down")
@@ -324,7 +382,7 @@ struct TiltOptions: View {
                 .frame(minHeight: 44)
             }
             .buttonStyle(ArcadePressStyle(cornerRadius: 12))
-            .accessibilityHint(expanded ? "Seçenekleri gizler" : "Seçenekleri gösterir")
+            .accessibilityHint(language(expanded ? .hideOptions : .showOptions))
             if expanded {
                 Rectangle().fill(TiltFuseColors.sky).frame(height: 1).accessibilityHidden(true)
                 Button {
@@ -332,15 +390,15 @@ struct TiltOptions: View {
                     enabled.toggle()
                 } label: {
                     HStack {
-                        Text("Eğim kontrolü")
+                        Text(language(.tiltControl))
                         Spacer(minLength: 8)
-                        chip(enabled ? "Açık" : "Kapalı", selected: enabled)
+                        chip(language(enabled ? .enabled : .disabled), selected: enabled)
                             .frame(maxWidth: 84)
                     }
                 }
                 .buttonStyle(ArcadePressStyle(cornerRadius: 12))
                 if enabled {
-                    Text("Hassasiyet")
+                    Text(language(.sensitivity))
                         .font(.system(.caption, design: .rounded, weight: .bold))
                         .foregroundStyle(TiltFuseColors.mutedInk)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -350,13 +408,13 @@ struct TiltOptions: View {
                                 ArcadeFeedback.click()
                                 sensitivity = index
                             } label: {
-                                chip(names[index], selected: sensitivity == index)
+                                chip(language(names[index]), selected: sensitivity == index)
                             }
                             .buttonStyle(ArcadePressStyle(cornerRadius: 12))
                             .accessibilityAddTraits(sensitivity == index ? .isSelected : [])
                         }
                     }
-                    MenuAction(queued ? "Merkezleme bekliyor" : "Eğimi merkezle",
+                    MenuAction(language(queued ? .pending : .recenter),
                                symbol: "scope", primary: false, action: recenter)
                         .disabled(queued)
                 }

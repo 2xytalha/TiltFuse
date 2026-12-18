@@ -1,0 +1,53 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSMotionUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop Rush uses your device’s tilt to control gravity in the game."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop Rush, oyun içindeki yerçekimini kontrol etmek için telefonun eğimini kullanır."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop Rush usa la inclinación del dispositivo para controlar la gravedad en el juego."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop Rush nutzt die Neigung deines Geräts, um die Schwerkraft im Spiel zu steuern."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop Rush utilise l’inclinaison de ton appareil pour contrôler la gravité dans le jeu."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop Rushは端末の傾きを使ってゲーム内の重力を調整します。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Drop Rush usa a inclinação do dispositivo para controlar a gravidade no jogo."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

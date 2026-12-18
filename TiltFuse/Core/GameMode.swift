@@ -3,11 +3,19 @@ import Foundation
 enum GameMode: CaseIterable, Hashable, Sendable {
     case endless, blitz, daily
 
-    var title: String {
+    var title: GameText {
         switch self {
-        case .endless: "Endless Flow"
-        case .blitz: "2-Minute Blitz"
-        case .daily: "Daily Seed"
+        case .endless: .endless
+        case .blitz: .blitz
+        case .daily: .daily
+        }
+    }
+
+    var recordLabel: GameText {
+        switch self {
+        case .endless: .highScore
+        case .blitz: .blitzBest
+        case .daily: .dailyBest
         }
     }
 
@@ -37,6 +45,26 @@ enum GameMode: CaseIterable, Hashable, Sendable {
     }
 }
 
+/// Resolve the key once, so a round spanning UTC midnight still belongs to its seed.
+struct ModeRecord: Sendable {
+    private let key: String
+
+    init(_ mode: GameMode, on challenge: DailyChallenge? = nil) {
+        key = mode.recordKey(on: challenge)
+    }
+
+    func best(in defaults: UserDefaults = .standard) -> Int64 {
+        Int64(defaults.integer(forKey: key))
+    }
+
+    @discardableResult
+    func submit(_ score: Int64, in defaults: UserDefaults = .standard) -> Bool {
+        guard score > best(in: defaults) else { return false }
+        defaults.set(score, forKey: key)
+        return true
+    }
+}
+
 /// The deadline uses active time, including hitstop but excluding pauses.
 struct BlitzRound: Sendable {
     static let duration = 120
@@ -46,10 +74,6 @@ struct BlitzRound: Sendable {
     private(set) var fever = 0
     private(set) var bonusSeconds = 0.0
     var deadline: Double { Double(Self.duration) + bonusSeconds }
-
-    static func bonusText(_ seconds: Double) -> String {
-        seconds.formatted(.number.precision(.fractionLength(0...1)))
-    }
 
     func remaining(at elapsed: Double) -> Int {
         Int(max(0, deadline - elapsed).rounded(.up))

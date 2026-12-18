@@ -17,7 +17,7 @@
    buildConfigurationList = A00000000000000000000010;
    developmentRegion = en;
    hasScannedForEncodings = 0;
-   knownRegions = (en, Base, tr,);
+   knownRegions = (en, Base, tr, es, de, fr, ja, pt,);
    mainGroup = A00000000000000000000003;
    minimizedProjectReferenceProxies = 1;
    preferredProjectObjectVersion = 77;

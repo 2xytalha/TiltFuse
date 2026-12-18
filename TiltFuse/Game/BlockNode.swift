@@ -52,19 +52,19 @@ final class BlockNode: SKNode {
 }
 
 extension BlockColor {
-    var title: String {
+    var title: GameText {
         switch self {
-        case .mint: "Turkuaz"
-        case .coral: "Kırmızı"
-        case .violet: "Mor"
-        case .honey: "Sarı"
-        case .blue: "Mavi"
-        case .rose: "Pembe"
-        case .green: "Yeşil"
-        case .orange: "Turuncu"
-        case .lime: "Limon yeşili"
-        case .indigo: "İndigo"
-        case .ice: "Buz mavisi"
+        case .mint: .mint
+        case .coral: .coral
+        case .violet: .violet
+        case .honey: .honey
+        case .blue: .blue
+        case .rose: .rose
+        case .green: .green
+        case .orange: .orange
+        case .lime: .lime
+        case .indigo: .indigo
+        case .ice: .ice
         }
     }
 }

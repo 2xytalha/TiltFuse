@@ -1,0 +1,829 @@
+import Foundation
+
+enum GameLanguage: String, CaseIterable, Sendable {
+    case en, tr, es, de, fr, ja, pt
+
+    static let storageKey = "tiltfuse.language"
+
+    static func preferred(_ identifiers: [String]) -> Self {
+        for identifier in identifiers {
+            let code = identifier.prefix { $0 != "-" && $0 != "_" }
+            if let language = Self(rawValue: code.lowercased()) { return language }
+        }
+        return .en
+    }
+
+    var nativeName: String {
+        switch self {
+        case .en: "English"
+        case .tr: "Türkçe"
+        case .es: "Español"
+        case .de: "Deutsch"
+        case .fr: "Français"
+        case .ja: "日本語"
+        case .pt: "Português"
+        }
+    }
+
+    var locale: Locale { Locale(identifier: rawValue) }
+
+    func number(_ value: Int64) -> String {
+        value.formatted(.number.locale(locale))
+    }
+
+    func decimal(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0...1)).locale(locale))
+    }
+
+    func bonus(_ value: Double) -> String {
+        "+" + callAsFunction(.seconds, decimal(value))
+    }
+
+    func caps(_ key: GameText) -> String {
+        callAsFunction(key).uppercased(with: locale)
+    }
+
+    func callAsFunction(_ key: GameText, _ arguments: String...) -> String {
+        let row = key.translation
+        var text: String
+        switch self {
+        case .en: text = row.en
+        case .tr: text = row.tr
+        case .es: text = row.es
+        case .de: text = row.de
+        case .fr: text = row.fr
+        case .ja: text = row.ja
+        case .pt: text = row.pt
+        }
+        for (index, value) in arguments.enumerated() {
+            text = text.replacingOccurrences(of: "{\(index)}", with: value)
+        }
+        return text
+    }
+}
+
+/// SwiftUI, SpriteKit and off-screen share rendering use the same typed catalog.
+/// Each entry must supply all seven translations to compile.
+fileprivate struct Translation {
+    let en, tr, es, de, fr, ja, pt: String
+}
+
+enum GameText: CaseIterable, Sendable {
+    case settings, language, endless, blitz, daily, endlessInfo
+    case blitzInfo, dailyInfo, highScore, blitzBest, dailyBest, startHint
+    case audio, music, effects, tilt, tiltControl, sensitivity
+    case low, normal, high, enabled, disabled, hideOptions
+    case showOptions, recenter, pending, home, pause, paused
+    case resume, restart, replay, overflow, boardFull, timeUp
+    case gameOver, score, finalScore, time, left, timeLeft
+    case bestCombo, timeEarned, seconds, dailyShort, blitzShort, level
+    case levelShort, colors, blitzRules, dailyRules, blocks, drops
+    case allBlocks, newDaily, retry, playToday, rules, complete
+    case share, fever, untilLevel, maxLevel, nextFactor, maxBase
+    case lives, next, nextBlock, lastMatches, combo, comboFactor
+    case danger, opening, firstStage, medium, speedUp, hard
+    case dangerZone, newFactor, clear, mint, coral, violet
+    case honey, blue, rose, green, orange, lime
+    case indigo, ice
+
+    fileprivate var translation: Translation {
+        switch self {
+        case .settings:
+            Translation(en: "Settings",
+                        tr: "Ayarlar",
+                        es: "Ajustes",
+                        de: "Einstellungen",
+                        fr: "Réglages",
+                        ja: "設定",
+                        pt: "Configurações")
+        case .language:
+            Translation(en: "Language",
+                        tr: "Dil",
+                        es: "Idioma",
+                        de: "Sprache",
+                        fr: "Langue",
+                        ja: "言語",
+                        pt: "Idioma")
+        case .endless:
+            Translation(en: "Endless Flow",
+                        tr: "Sınırsız Akış",
+                        es: "Flujo infinito",
+                        de: "Endlosmodus",
+                        fr: "Flux infini",
+                        ja: "エンドレス",
+                        pt: "Fluxo infinito")
+        case .blitz:
+            Translation(en: "2-Minute Blitz",
+                        tr: "2 Dakikalık Blitz",
+                        es: "Blitz de 2 minutos",
+                        de: "2-Minuten-Blitz",
+                        fr: "Blitz de 2 minutes",
+                        ja: "2分間ブリッツ",
+                        pt: "Blitz de 2 minutos")
+        case .daily:
+            Translation(en: "Daily Seed",
+                        tr: "Günün Dizisi",
+                        es: "Secuencia diaria",
+                        de: "Tagesfolge",
+                        fr: "Séquence du jour",
+                        ja: "デイリーチャレンジ",
+                        pt: "Sequência diária")
+        case .endlessInfo:
+            Translation(en: "5 lives · No time limit",
+                        tr: "5 can · Sınırsız süre",
+                        es: "5 vidas · Sin límite de tiempo",
+                        de: "5 Leben · Kein Zeitlimit",
+                        fr: "5 vies · Temps illimité",
+                        ja: "ライフ5個・時間制限なし",
+                        pt: "5 vidas · Tempo ilimitado")
+        case .blitzInfo:
+            Translation(en: "Earn extra time with combos",
+                        tr: "Kombolarla ek süre kazan",
+                        es: "Gana tiempo con combos",
+                        de: "Mehr Zeit durch Kombos",
+                        fr: "Gagne du temps avec les combos",
+                        ja: "コンボで時間を延ばそう",
+                        pt: "Ganhe tempo com combos")
+        case .dailyInfo:
+            Translation(en: "100 blocks · Same for everyone",
+                        tr: "100 blok · Herkese aynı sıra",
+                        es: "100 bloques · Mismo orden para todos",
+                        de: "100 Blöcke · Gleiche Folge für alle",
+                        fr: "100 blocs · Même ordre pour tous",
+                        ja: "100ブロック・全員同じ順番",
+                        pt: "100 blocos · Mesma ordem para todos")
+        case .highScore:
+            Translation(en: "High score",
+                        tr: "En yüksek skor",
+                        es: "Mejor puntuación",
+                        de: "Bestpunktzahl",
+                        fr: "Meilleur score",
+                        ja: "ハイスコア",
+                        pt: "Melhor pontuação")
+        case .blitzBest:
+            Translation(en: "Best Blitz score",
+                        tr: "Blitz rekoru",
+                        es: "Récord de Blitz",
+                        de: "Blitz-Rekord",
+                        fr: "Record Blitz",
+                        ja: "ブリッツ最高スコア",
+                        pt: "Recorde no Blitz")
+        case .dailyBest:
+            Translation(en: "Today’s best",
+                        tr: "Günün rekoru",
+                        es: "Récord de hoy",
+                        de: "Tagesrekord",
+                        fr: "Record du jour",
+                        ja: "今日のベスト",
+                        pt: "Recorde de hoje")
+        case .startHint:
+            Translation(en: "Starts the game",
+                        tr: "Oyunu başlatır",
+                        es: "Inicia la partida",
+                        de: "Startet das Spiel",
+                        fr: "Lance la partie",
+                        ja: "ゲームを開始します",
+                        pt: "Inicia a partida")
+        case .audio:
+            Translation(en: "Sound",
+                        tr: "Ses",
+                        es: "Sonido",
+                        de: "Ton",
+                        fr: "Son",
+                        ja: "サウンド",
+                        pt: "Som")
+        case .music:
+            Translation(en: "Music",
+                        tr: "Müzik",
+                        es: "Música",
+                        de: "Musik",
+                        fr: "Musique",
+                        ja: "音楽",
+                        pt: "Música")
+        case .effects:
+            Translation(en: "Sound effects",
+                        tr: "Ses efektleri",
+                        es: "Efectos de sonido",
+                        de: "Soundeffekte",
+                        fr: "Effets sonores",
+                        ja: "効果音",
+                        pt: "Efeitos sonoros")
+        case .tilt:
+            Translation(en: "Tilt settings",
+                        tr: "Eğim ayarları",
+                        es: "Inclinación",
+                        de: "Neigung",
+                        fr: "Inclinaison",
+                        ja: "傾き設定",
+                        pt: "Inclinação")
+        case .tiltControl:
+            Translation(en: "Tilt control",
+                        tr: "Eğim kontrolü",
+                        es: "Control por inclinación",
+                        de: "Neigungssteuerung",
+                        fr: "Contrôle par inclinaison",
+                        ja: "傾き操作",
+                        pt: "Controle por inclinação")
+        case .sensitivity:
+            Translation(en: "Sensitivity",
+                        tr: "Hassasiyet",
+                        es: "Sensibilidad",
+                        de: "Empfindlichkeit",
+                        fr: "Sensibilité",
+                        ja: "感度",
+                        pt: "Sensibilidade")
+        case .low:
+            Translation(en: "Low",
+                        tr: "Düşük",
+                        es: "Baja",
+                        de: "Niedrig",
+                        fr: "Faible",
+                        ja: "低",
+                        pt: "Baixa")
+        case .normal:
+            Translation(en: "Normal",
+                        tr: "Normal",
+                        es: "Normal",
+                        de: "Normal",
+                        fr: "Normale",
+                        ja: "標準",
+                        pt: "Normal")
+        case .high:
+            Translation(en: "High",
+                        tr: "Yüksek",
+                        es: "Alta",
+                        de: "Hoch",
+                        fr: "Élevée",
+                        ja: "高",
+                        pt: "Alta")
+        case .enabled:
+            Translation(en: "On",
+                        tr: "Açık",
+                        es: "Sí",
+                        de: "An",
+                        fr: "Oui",
+                        ja: "オン",
+                        pt: "Sim")
+        case .disabled:
+            Translation(en: "Off",
+                        tr: "Kapalı",
+                        es: "No",
+                        de: "Aus",
+                        fr: "Non",
+                        ja: "オフ",
+                        pt: "Não")
+        case .hideOptions:
+            Translation(en: "Hides options",
+                        tr: "Seçenekleri gizler",
+                        es: "Oculta las opciones",
+                        de: "Blendet Optionen aus",
+                        fr: "Masque les options",
+                        ja: "オプションを隠します",
+                        pt: "Oculta as opções")
+        case .showOptions:
+            Translation(en: "Shows options",
+                        tr: "Seçenekleri gösterir",
+                        es: "Muestra las opciones",
+                        de: "Zeigt Optionen an",
+                        fr: "Affiche les options",
+                        ja: "オプションを表示します",
+                        pt: "Mostra as opções")
+        case .recenter:
+            Translation(en: "Recenter tilt",
+                        tr: "Eğimi merkezle",
+                        es: "Centrar inclinación",
+                        de: "Neigung zentrieren",
+                        fr: "Recentrer l’inclinaison",
+                        ja: "傾きをリセット",
+                        pt: "Centralizar inclinação")
+        case .pending:
+            Translation(en: "Recenter pending",
+                        tr: "Merkezleme bekliyor",
+                        es: "Centrado pendiente",
+                        de: "Zentrierung ausstehend",
+                        fr: "Recentrage en attente",
+                        ja: "リセット待機中",
+                        pt: "Centralização pendente")
+        case .home:
+            Translation(en: "Main menu",
+                        tr: "Ana menü",
+                        es: "Menú principal",
+                        de: "Hauptmenü",
+                        fr: "Menu principal",
+                        ja: "メインメニュー",
+                        pt: "Menu principal")
+        case .pause:
+            Translation(en: "Pause",
+                        tr: "Duraklat",
+                        es: "Pausar",
+                        de: "Pause",
+                        fr: "Pause",
+                        ja: "一時停止",
+                        pt: "Pausar")
+        case .paused:
+            Translation(en: "Paused",
+                        tr: "Duraklatıldı",
+                        es: "En pausa",
+                        de: "Pausiert",
+                        fr: "En pause",
+                        ja: "一時停止中",
+                        pt: "Em pausa")
+        case .resume:
+            Translation(en: "Resume",
+                        tr: "Devam et",
+                        es: "Continuar",
+                        de: "Fortsetzen",
+                        fr: "Reprendre",
+                        ja: "再開",
+                        pt: "Continuar")
+        case .restart:
+            Translation(en: "Restart",
+                        tr: "Yeniden başlat",
+                        es: "Reiniciar",
+                        de: "Neu starten",
+                        fr: "Recommencer",
+                        ja: "最初から",
+                        pt: "Reiniciar")
+        case .replay:
+            Translation(en: "Play again",
+                        tr: "Yeniden oyna",
+                        es: "Volver a jugar",
+                        de: "Noch mal spielen",
+                        fr: "Rejouer",
+                        ja: "もう一度遊ぶ",
+                        pt: "Jogar de novo")
+        case .overflow:
+            Translation(en: "Overflow in {0} s",
+                        tr: "Taşmaya {0} sn",
+                        es: "Desborde en {0} s",
+                        de: "Überlauf in {0} s",
+                        fr: "Débordement dans {0} s",
+                        ja: "あと{0}秒であふれます",
+                        pt: "Transborda em {0} s")
+        case .boardFull:
+            Translation(en: "Board overflow",
+                        tr: "Tahta taştı",
+                        es: "Tablero lleno",
+                        de: "Spielfeld voll",
+                        fr: "Plateau plein",
+                        ja: "ブロックがあふれました",
+                        pt: "Tabuleiro cheio")
+        case .timeUp:
+            Translation(en: "Time’s up!",
+                        tr: "Süre doldu!",
+                        es: "¡Se acabó el tiempo!",
+                        de: "Zeit abgelaufen!",
+                        fr: "Temps écoulé !",
+                        ja: "タイムアップ！",
+                        pt: "Tempo esgotado!")
+        case .gameOver:
+            Translation(en: "Game over",
+                        tr: "Oyun bitti",
+                        es: "Fin de la partida",
+                        de: "Spiel vorbei",
+                        fr: "Partie terminée",
+                        ja: "ゲームオーバー",
+                        pt: "Fim de jogo")
+        case .score:
+            Translation(en: "Score",
+                        tr: "Skor",
+                        es: "Puntos",
+                        de: "Punkte",
+                        fr: "Score",
+                        ja: "スコア",
+                        pt: "Pontos")
+        case .finalScore:
+            Translation(en: "Final score",
+                        tr: "Final skor",
+                        es: "Puntuación final",
+                        de: "Endpunktzahl",
+                        fr: "Score final",
+                        ja: "最終スコア",
+                        pt: "Pontuação final")
+        case .time:
+            Translation(en: "Time",
+                        tr: "Süre",
+                        es: "Tiempo",
+                        de: "Zeit",
+                        fr: "Temps",
+                        ja: "時間",
+                        pt: "Tempo")
+        case .left:
+            Translation(en: "Left",
+                        tr: "Kalan",
+                        es: "Resta",
+                        de: "Rest",
+                        fr: "Reste",
+                        ja: "残り",
+                        pt: "Falta")
+        case .timeLeft:
+            Translation(en: "Time left",
+                        tr: "Kalan süre",
+                        es: "Tiempo restante",
+                        de: "Restzeit",
+                        fr: "Temps restant",
+                        ja: "残り時間",
+                        pt: "Tempo restante")
+        case .bestCombo:
+            Translation(en: "Best combo",
+                        tr: "En iyi kombo",
+                        es: "Mejor combo",
+                        de: "Beste Kombo",
+                        fr: "Meilleur combo",
+                        ja: "最大コンボ",
+                        pt: "Melhor combo")
+        case .timeEarned:
+            Translation(en: "Time earned",
+                        tr: "Kazanılan süre",
+                        es: "Tiempo extra",
+                        de: "Bonuszeit",
+                        fr: "Temps gagné",
+                        ja: "追加時間",
+                        pt: "Tempo extra")
+        case .seconds:
+            Translation(en: "{0} s",
+                        tr: "{0} sn",
+                        es: "{0} s",
+                        de: "{0} s",
+                        fr: "{0} s",
+                        ja: "{0}秒",
+                        pt: "{0} s")
+        case .dailyShort:
+            Translation(en: "Daily",
+                        tr: "Günlük",
+                        es: "Diario",
+                        de: "Täglich",
+                        fr: "Du jour",
+                        ja: "デイリー",
+                        pt: "Diário")
+        case .blitzShort:
+            Translation(en: "Blitz",
+                        tr: "Blitz",
+                        es: "Blitz",
+                        de: "Blitz",
+                        fr: "Blitz",
+                        ja: "ブリッツ",
+                        pt: "Blitz")
+        case .level:
+            Translation(en: "Level {0}",
+                        tr: "Seviye {0}",
+                        es: "Nivel {0}",
+                        de: "Level {0}",
+                        fr: "Niveau {0}",
+                        ja: "レベル{0}",
+                        pt: "Nível {0}")
+        case .levelShort:
+            Translation(en: "Lv. {0}",
+                        tr: "Sv. {0}",
+                        es: "Nv. {0}",
+                        de: "Lv. {0}",
+                        fr: "Niv. {0}",
+                        ja: "Lv.{0}",
+                        pt: "Nv. {0}")
+        case .colors:
+            Translation(en: "{0} colors",
+                        tr: "{0} renk",
+                        es: "{0} colores",
+                        de: "{0} Farben",
+                        fr: "{0} couleurs",
+                        ja: "{0}色",
+                        pt: "{0} cores")
+        case .blitzRules:
+            Translation(en: "Each combo of ×2 or higher adds 0.5 s and 1 Fever point. Get 5 points for another 5 s. You have 3 s to move blocks below the line.",
+                        tr: "×2 ve üstü her kombo 0,5 sn ve 1 Fever puanı kazandırır. 5 puanda 5 sn daha kazanırsın. Çizgiyi aşan blokları 3 sn içinde indir.",
+                        es: "Cada combo de ×2 o más suma 0,5 s y 1 punto Fever. Con 5 puntos ganas 5 s más. Tienes 3 s para bajar los bloques que pasen la línea.",
+                        de: "Jede Kombo ab ×2 bringt 0,5 s und 1 Fever-Punkt. Bei 5 Punkten gibt es 5 s extra. Hol die Blöcke in 3 s unter die Linie zurück.",
+                        fr: "Chaque combo de ×2 ou plus rapporte 0,5 s et 1 point Fever. À 5 points, tu gagnes 5 s de plus. Tu as 3 s pour ramener les blocs sous la ligne.",
+                        ja: "×2以上のコンボごとに0.5秒とフィーバー1ポイントを獲得。5ポイントでさらに5秒追加。線を越えたブロックは3秒以内に戻そう。",
+                        pt: "Cada combo de ×2 ou mais dá 0,5 s e 1 ponto Fever. Com 5 pontos, ganhe mais 5 s. Traga os blocos de volta para baixo da linha em 3 s.")
+        case .dailyRules:
+            Translation(en: "Everyone gets the same four colors in the same order. Move blocks below the line within 3 s. You get 3 more seconds after the last drop.",
+                        tr: "Herkese aynı dört renk ve aynı blok sırası. Çizgiyi aşan blokları 3 sn içinde indir. Son bloktan sonra 3 saniyen daha var.",
+                        es: "Los cuatro colores y el orden son iguales para todos. Baja los bloques que pasen la línea en 3 s. Tras el último bloque tienes 3 s más.",
+                        de: "Alle erhalten dieselben vier Farben in derselben Reihenfolge. Hol die Blöcke in 3 s unter die Linie zurück. Nach dem letzten Block bleiben dir noch 3 s.",
+                        fr: "Les quatre couleurs et leur ordre sont les mêmes pour tous. Ramène les blocs sous la ligne en 3 s. Après le dernier bloc, il te reste 3 s.",
+                        ja: "4色のブロックが全員同じ順番で落ちてきます。線を越えたブロックは3秒以内に戻そう。最後のブロックが出たら残り3秒です。",
+                        pt: "Todos recebem as mesmas quatro cores na mesma ordem. Traga os blocos de volta para baixo da linha em 3 s. Após o último bloco, você tem mais 3 s.")
+        case .blocks:
+            Translation(en: "Blocks",
+                        tr: "Blok",
+                        es: "Bloques",
+                        de: "Blöcke",
+                        fr: "Blocs",
+                        ja: "ブロック",
+                        pt: "Blocos")
+        case .drops:
+            Translation(en: "Blocks dropped: {0}/{1}",
+                        tr: "Gelen blok: {0}/{1}",
+                        es: "Bloques caídos: {0}/{1}",
+                        de: "Gefallene Blöcke: {0}/{1}",
+                        fr: "Blocs tombés : {0}/{1}",
+                        ja: "落下ブロック数：{0}/{1}",
+                        pt: "Blocos que caíram: {0}/{1}")
+        case .allBlocks:
+            Translation(en: "100 blocks complete!",
+                        tr: "100 blok tamam!",
+                        es: "¡100 bloques completados!",
+                        de: "100 Blöcke geschafft!",
+                        fr: "100 blocs terminés !",
+                        ja: "100ブロック達成！",
+                        pt: "100 blocos concluídos!")
+        case .newDaily:
+            Translation(en: "New daily best!",
+                        tr: "Yeni günlük rekor!",
+                        es: "¡Nuevo récord diario!",
+                        de: "Neuer Tagesrekord!",
+                        fr: "Nouveau record du jour !",
+                        ja: "本日の新記録！",
+                        pt: "Novo recorde diário!")
+        case .retry:
+            Translation(en: "Try again",
+                        tr: "Tekrar dene",
+                        es: "Reintentar",
+                        de: "Erneut versuchen",
+                        fr: "Réessayer",
+                        ja: "もう一度挑戦",
+                        pt: "Tentar de novo")
+        case .playToday:
+            Translation(en: "Play today’s challenge",
+                        tr: "Bugünün oyununa başla",
+                        es: "Jugar el reto de hoy",
+                        de: "Heutige Runde spielen",
+                        fr: "Jouer au défi du jour",
+                        ja: "今日のチャレンジに挑戦",
+                        pt: "Jogar o desafio de hoje")
+        case .rules:
+            Translation(en: "Rules v{0}",
+                        tr: "Kural v{0}",
+                        es: "Reglas v{0}",
+                        de: "Regeln v{0}",
+                        fr: "Règles v{0}",
+                        ja: "ルール v{0}",
+                        pt: "Regras v{0}")
+        case .complete:
+            Translation(en: "Complete",
+                        tr: "Tamamlandı",
+                        es: "Completado",
+                        de: "Geschafft",
+                        fr: "Terminé",
+                        ja: "クリア",
+                        pt: "Concluído")
+        case .share:
+            Translation(en: "Share score",
+                        tr: "Skoru paylaş",
+                        es: "Compartir puntuación",
+                        de: "Punkte teilen",
+                        fr: "Partager le score",
+                        ja: "スコアを共有",
+                        pt: "Compartilhar pontuação")
+        case .fever:
+            Translation(en: "Fever",
+                        tr: "Fever",
+                        es: "Fever",
+                        de: "Fever",
+                        fr: "Fever",
+                        ja: "フィーバー",
+                        pt: "Fever")
+        case .untilLevel:
+            Translation(en: "Until level {0}",
+                        tr: "Sv. {0} için kalan",
+                        es: "Para el nivel {0}",
+                        de: "Bis Level {0}",
+                        fr: "Avant le niv. {0}",
+                        ja: "レベル{0}まで",
+                        pt: "Até o nível {0}")
+        case .maxLevel:
+            Translation(en: "Max level",
+                        tr: "En yüksek seviye",
+                        es: "Nivel máximo",
+                        de: "Max. Level",
+                        fr: "Niveau max.",
+                        ja: "最高レベル",
+                        pt: "Nível máximo")
+        case .nextFactor:
+            Translation(en: "Next multiplier",
+                        tr: "Sonraki çarpan",
+                        es: "Próx. multiplicador",
+                        de: "Nächster Faktor",
+                        fr: "Prochain bonus",
+                        ja: "次の倍率",
+                        pt: "Próx. multiplicador")
+        case .maxBase:
+            Translation(en: "Max base",
+                        tr: "Maksimum taban",
+                        es: "Base máxima",
+                        de: "Max. Basis",
+                        fr: "Base max.",
+                        ja: "基本倍率上限",
+                        pt: "Base máxima")
+        case .lives:
+            Translation(en: "Lives",
+                        tr: "Can",
+                        es: "Vidas",
+                        de: "Leben",
+                        fr: "Vies",
+                        ja: "ライフ",
+                        pt: "Vidas")
+        case .next:
+            Translation(en: "Next",
+                        tr: "Sırada",
+                        es: "Siguiente",
+                        de: "Danach",
+                        fr: "Suivant",
+                        ja: "次",
+                        pt: "Próximo")
+        case .nextBlock:
+            Translation(en: "Next block, {0}",
+                        tr: "Sıradaki blok, {0}",
+                        es: "Siguiente bloque, {0}",
+                        de: "Nächster Block, {0}",
+                        fr: "Bloc suivant, {0}",
+                        ja: "次のブロック、{0}",
+                        pt: "Próximo bloco, {0}")
+        case .lastMatches:
+            Translation(en: "Last matches, {0} s left",
+                        tr: "Son eşleşmeler için {0} sn",
+                        es: "Últimas combinaciones, quedan {0} s",
+                        de: "Letzte Treffer, noch {0} s",
+                        fr: "Dernières combinaisons, encore {0} s",
+                        ja: "最後のマッチまで残り{0}秒",
+                        pt: "Últimas combinações, restam {0} s")
+        case .combo:
+            Translation(en: "Combo",
+                        tr: "Kombo",
+                        es: "Combo",
+                        de: "Kombo",
+                        fr: "Combo",
+                        ja: "コンボ",
+                        pt: "Combo")
+        case .comboFactor:
+            Translation(en: "Combo multiplier {0}",
+                        tr: "Kombo çarpanı {0}",
+                        es: "Multiplicador de combo {0}",
+                        de: "Kombo-Faktor {0}",
+                        fr: "Multiplicateur de combo {0}",
+                        ja: "コンボ倍率{0}",
+                        pt: "Multiplicador de combo {0}")
+        case .danger:
+            Translation(en: "Danger",
+                        tr: "Tehlike",
+                        es: "Peligro",
+                        de: "Gefahr",
+                        fr: "Danger",
+                        ja: "危険",
+                        pt: "Perigo")
+        case .opening:
+            Translation(en: "Start",
+                        tr: "Başlangıç",
+                        es: "Inicio",
+                        de: "Start",
+                        fr: "Départ",
+                        ja: "スタート",
+                        pt: "Início")
+        case .firstStage:
+            Translation(en: "Stage 1",
+                        tr: "Aşama 1",
+                        es: "Fase 1",
+                        de: "Stufe 1",
+                        fr: "Étape 1",
+                        ja: "ステージ1",
+                        pt: "Fase 1")
+        case .medium:
+            Translation(en: "Medium",
+                        tr: "Orta seviye",
+                        es: "Nivel medio",
+                        de: "Mittel",
+                        fr: "Intermédiaire",
+                        ja: "中級",
+                        pt: "Nível médio")
+        case .speedUp:
+            Translation(en: "Speed up!",
+                        tr: "Hızlan!",
+                        es: "¡Más rápido!",
+                        de: "Tempo hoch!",
+                        fr: "Accélération !",
+                        ja: "スピードアップ！",
+                        pt: "Mais rápido!")
+        case .hard:
+            Translation(en: "Hard",
+                        tr: "Zor seviye",
+                        es: "Nivel difícil",
+                        de: "Schwer",
+                        fr: "Difficile",
+                        ja: "上級",
+                        pt: "Nível difícil")
+        case .dangerZone:
+            Translation(en: "Danger zone!",
+                        tr: "Tehlike bölgesi!",
+                        es: "¡Zona de peligro!",
+                        de: "Gefahrenzone!",
+                        fr: "Zone de danger !",
+                        ja: "危険ゾーン！",
+                        pt: "Zona de perigo!")
+        case .newFactor:
+            Translation(en: "New multiplier",
+                        tr: "Yeni çarpan",
+                        es: "Nuevo multiplicador",
+                        de: "Neuer Faktor",
+                        fr: "Nouveau multiplicateur",
+                        ja: "新しい倍率",
+                        pt: "Novo multiplicador")
+        case .clear:
+            Translation(en: "Board clear!",
+                        tr: "Tahta temiz!",
+                        es: "¡Tablero limpio!",
+                        de: "Feld geräumt!",
+                        fr: "Plateau vidé !",
+                        ja: "全消し！",
+                        pt: "Tabuleiro limpo!")
+        case .mint:
+            Translation(en: "Turquoise",
+                        tr: "Turkuaz",
+                        es: "Turquesa",
+                        de: "Türkis",
+                        fr: "Turquoise",
+                        ja: "ターコイズ",
+                        pt: "Turquesa")
+        case .coral:
+            Translation(en: "Red",
+                        tr: "Kırmızı",
+                        es: "Rojo",
+                        de: "Rot",
+                        fr: "Rouge",
+                        ja: "赤",
+                        pt: "Vermelho")
+        case .violet:
+            Translation(en: "Purple",
+                        tr: "Mor",
+                        es: "Morado",
+                        de: "Violett",
+                        fr: "Violet",
+                        ja: "紫",
+                        pt: "Roxo")
+        case .honey:
+            Translation(en: "Yellow",
+                        tr: "Sarı",
+                        es: "Amarillo",
+                        de: "Gelb",
+                        fr: "Jaune",
+                        ja: "黄",
+                        pt: "Amarelo")
+        case .blue:
+            Translation(en: "Blue",
+                        tr: "Mavi",
+                        es: "Azul",
+                        de: "Blau",
+                        fr: "Bleu",
+                        ja: "青",
+                        pt: "Azul")
+        case .rose:
+            Translation(en: "Pink",
+                        tr: "Pembe",
+                        es: "Rosa",
+                        de: "Rosa",
+                        fr: "Rose",
+                        ja: "ピンク",
+                        pt: "Rosa")
+        case .green:
+            Translation(en: "Green",
+                        tr: "Yeşil",
+                        es: "Verde",
+                        de: "Grün",
+                        fr: "Vert",
+                        ja: "緑",
+                        pt: "Verde")
+        case .orange:
+            Translation(en: "Orange",
+                        tr: "Turuncu",
+                        es: "Naranja",
+                        de: "Orange",
+                        fr: "Orange",
+                        ja: "オレンジ",
+                        pt: "Laranja")
+        case .lime:
+            Translation(en: "Lime green",
+                        tr: "Limon yeşili",
+                        es: "Verde lima",
+                        de: "Limettengrün",
+                        fr: "Vert citron",
+                        ja: "黄緑",
+                        pt: "Verde-limão")
+        case .indigo:
+            Translation(en: "Indigo",
+                        tr: "İndigo",
+                        es: "Índigo",
+                        de: "Indigo",
+                        fr: "Indigo",
+                        ja: "藍色",
+                        pt: "Índigo")
+        case .ice:
+            Translation(en: "Ice blue",
+                        tr: "Buz mavisi",
+                        es: "Azul hielo",
+                        de: "Eisblau",
+                        fr: "Bleu glacier",
+                        ja: "アイスブルー",
+                        pt: "Azul-gelo")
+        }
+    }
+}

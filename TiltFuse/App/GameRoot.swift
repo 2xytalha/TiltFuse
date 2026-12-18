@@ -5,6 +5,7 @@ import SwiftUI
 struct GameRoot: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(GameLanguage.storageKey) private var language = GameLanguage.preferred(Locale.preferredLanguages)
     @StateObject private var manager = GameManager()
     @State private var scene: GameScene?
     @State private var showingGame = false
@@ -57,6 +58,9 @@ struct GameRoot: View {
         .simultaneousGesture(TapGesture().onEnded {
             if !showingGame { ArcadeFeedback.click() }
         }, including: showingGame ? .subviews : .all)
+        .environment(\.gameLanguage, language)
+        .environment(\.locale, language.locale)
+        .onChange(of: language) { _, value in scene?.language = value }
         .preferredColorScheme(.light)
         .onChange(of: musicVolume) { _, volume in manager.audio.musicVolume = Float(volume) }
         .onChange(of: effectsVolume) { _, volume in manager.audio.effectsVolume = Float(volume) }
@@ -162,7 +166,7 @@ struct GameRoot: View {
                     .allowsHitTesting(isPlaying)
             }
             if isPlaying, let remaining = manager.dangerSeconds {
-                Label("TAŞMA  \(remaining) sn", systemImage: "exclamationmark.triangle.fill")
+                Label(language(.overflow, String(remaining)), systemImage: "exclamationmark.triangle.fill")
                     .font(.system(.subheadline, design: .rounded, weight: .heavy))
                     .monospacedDigit().foregroundStyle(.white)
                     .padding(.horizontal, 14).padding(.vertical, 6)
@@ -187,9 +191,9 @@ struct GameRoot: View {
         let expiring = timed && manager.timeLeft <= 10
         return HStack(spacing: 5) {
             VStack(spacing: 1) {
-                Label("SKOR", systemImage: "trophy.fill")
+                Label(language.caps(.score), systemImage: "trophy.fill")
                     .foregroundStyle(TiltFuseColors.rushBlue)
-                Text(manager.score.formatted())
+                Text(language.number(manager.score))
                     .font(.system(size: 19, weight: .black, design: .rounded))
                     .monospacedDigit()
                     .minimumScaleFactor(0.50)
@@ -198,13 +202,13 @@ struct GameRoot: View {
             .hudCard(.white, accent: TiltFuseColors.electric)
             .layoutPriority(1)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Skor \(manager.score.formatted())")
+            .accessibilityLabel(language(.score) + " " + language.number(manager.score))
 
             modeIndicator
                 .frame(width: 78)
 
             VStack(spacing: 1) {
-                Label(timed ? "KALAN" : "SÜRE", systemImage: timed ? "bolt.fill" : "clock")
+                Label(timed ? language.caps(.left) : language.caps(.time), systemImage: timed ? "bolt.fill" : "clock")
                     .foregroundStyle(expiring ? TiltFuseColors.pink : TiltFuseColors.mutedInk)
                 Text(manager.durationText)
                     .font(.system(size: 17, weight: .heavy, design: .rounded))
@@ -231,11 +235,11 @@ struct GameRoot: View {
                     .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(.white.opacity(0.9), lineWidth: 1.5))
             }
             .buttonStyle(ArcadePressStyle(cornerRadius: 17))
-            .accessibilityLabel("Duraklat")
+            .accessibilityLabel(language(.pause))
             .disabled(!isPlaying)
         }
         .font(.system(size: 10, weight: .bold, design: .rounded))
-        .lineLimit(1)
+        .lineLimit(1).minimumScaleFactor(0.66)
     }
 
     private var modeIndicator: some View {
@@ -245,22 +249,22 @@ struct GameRoot: View {
         let border: Color
         switch manager.mode {
         case .daily:
-            title = "DAILY"
+            title = language.caps(.dailyShort)
             accent = TiltFuseColors.dailyInk
             fill = TiltFuseColors.iris
             border = TiltFuseColors.dailyInk
         case .blitz:
-            title = "BLITZ"
+            title = language.caps(.blitzShort)
             accent = TiltFuseColors.rushOrange
             fill = TiltFuseColors.cream
             border = TiltFuseColors.gold
         case .endless:
-            title = "SV \(manager.difficulty.level)"
+            title = language(.levelShort, String(manager.difficulty.level))
             accent = TiltFuseColors.rushBlue
             fill = TiltFuseColors.sky
             border = TiltFuseColors.rim
         }
-        let spoken = manager.mode == .endless ? "Seviye \(manager.difficulty.level)" : manager.mode.title
+        let spoken = manager.mode == .endless ? language(.level, String(manager.difficulty.level)) : language(manager.mode.title)
         return VStack(spacing: 3) {
             Text(title)
                 .font(.system(size: 13, weight: .black, design: .rounded))
@@ -270,7 +274,7 @@ struct GameRoot: View {
         .padding(.horizontal, 6)
         .hudCard(fill, accent: border)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(spoken), \(manager.difficulty.colorCount) renk")
+        .accessibilityLabel(spoken + ", " + language(.colors, String(manager.difficulty.colorCount)))
     }
 
     private var paletteDots: some View {
@@ -300,10 +304,11 @@ struct GameRoot: View {
     private var settingsScreen: some View {
         RushPage {
             VStack(spacing: 16) {
-                RushHeader(title: "Ayarlar", symbol: "gearshape.fill", accent: TiltFuseColors.rushBlue)
+                RushHeader(title: language(.settings), symbol: "gearshape.fill", accent: TiltFuseColors.rushBlue)
+                LanguagePicker(language: $language)
                 AudioLevels(music: $musicVolume, effects: $effectsVolume)
                 tiltOptions
-                MenuAction("Ana Menü", symbol: "chevron.left") { showingSettings = false }
+                MenuAction(language(.home), symbol: "chevron.left") { showingSettings = false }
             }
         }
     }
@@ -318,23 +323,24 @@ struct GameRoot: View {
     private var pauseOverlay: some View {
         RushPage {
             VStack(spacing: 13) {
-                RushHeader(title: "Duraklatıldı", symbol: "pause.fill", accent: TiltFuseColors.rushBlue,
-                           subtitle: manager.mode.title)
+                RushHeader(title: language(.paused), symbol: "pause.fill", accent: TiltFuseColors.rushBlue,
+                           subtitle: language(manager.mode.title))
                 HStack(spacing: 8) {
-                    resultMetric("Skor", value: manager.score.formatted(), symbol: "trophy.fill",
+                    resultMetric(language(.score), value: language.number(manager.score), symbol: "trophy.fill",
                                  accent: TiltFuseColors.rushBlue, fill: .white)
-                    resultMetric(manager.mode == .blitz ? "Kalan süre" : "Süre", value: manager.durationText,
+                    resultMetric(manager.mode == .blitz ? language(.timeLeft) : language(.time), value: manager.durationText,
                                  symbol: "clock", accent: TiltFuseColors.rushOrange, fill: TiltFuseColors.cream)
                 }
-                MenuAction("Devam Et", symbol: "play.fill") { manuallyPaused = false }
+                MenuAction(language(.resume), symbol: "play.fill") { manuallyPaused = false }
                 if let daily = manager.daily { DailyPauseDetails(round: daily) }
+                LanguagePicker(language: $language)
                 AudioLevels(music: $musicVolume, effects: $effectsVolume)
                 tiltOptions
                 if manager.mode == .blitz {
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: "bolt.fill")
                             .foregroundStyle(TiltFuseColors.rushOrange)
-                        Text("×2 ve üstü her kombo: +0,5 sn ve 1 Fever. 5 Fever: ek +5 sn. Çizgiyi aşan blokları 3 saniyede kurtar.")
+                        Text(language(.blitzRules))
                             .font(.system(.caption, design: .rounded, weight: .semibold))
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -353,31 +359,31 @@ struct GameRoot: View {
 
     @ViewBuilder
     private var pauseNavigation: some View {
-        MenuAction("Yeniden Başlat", symbol: "arrow.clockwise", primary: false) { restart() }
-        MenuAction("Ana Menü", symbol: "house.fill", primary: false) { returnToMainMenu() }
+        MenuAction(language(.restart), symbol: "arrow.clockwise", primary: false) { restart() }
+        MenuAction(language(.home), symbol: "house.fill", primary: false) { returnToMainMenu() }
     }
 
     private var gameOverOverlay: some View {
         let timed = manager.mode == .blitz
-        let title = timed ? (manager.dangerSeconds == 0 ? "Tahta taştı" : "Süre doldu") : "Oyun Bitti"
+        let title = timed ? (manager.dangerSeconds == 0 ? language(.boardFull) : language(.timeUp)) : language(.gameOver)
         return RushPage {
             VStack(spacing: 15) {
                 RushHeader(title: title, symbol: timed ? "flag.checkered" : "heart.slash.fill",
                            accent: timed ? TiltFuseColors.rushOrange : TiltFuseColors.pink,
-                           subtitle: manager.mode.title)
+                           subtitle: language(manager.mode.title))
                 scorePanel
                 HStack(spacing: 8) {
-                    resultMetric("Süre", value: GameManager.timeText(manager.seconds), symbol: "stopwatch",
+                    resultMetric(language(.time), value: GameManager.timeText(manager.seconds), symbol: "stopwatch",
                                  accent: TiltFuseColors.rushBlue, fill: .white)
-                    resultMetric("En iyi kombo", value: "×\(manager.bestCombo)", symbol: "bolt.fill",
+                    resultMetric(language(.bestCombo), value: "×\(manager.bestCombo)", symbol: "bolt.fill",
                                  accent: TiltFuseColors.rushOrange, fill: TiltFuseColors.cream)
                 }
                 if timed {
-                    resultMetric("Kazanılan süre", value: "+\(BlitzRound.bonusText(manager.blitz.bonusSeconds)) sn",
+                    resultMetric(language(.timeEarned), value: language.bonus(manager.blitz.bonusSeconds),
                                  symbol: "flame.fill", accent: TiltFuseColors.pink, fill: TiltFuseColors.rose)
                 }
-                MenuAction("Yeniden Oyna", symbol: "arrow.clockwise") { restart() }
-                MenuAction("Ana Menü", symbol: "house.fill", primary: false) { returnToMainMenu() }
+                MenuAction(language(.replay), symbol: "arrow.clockwise") { restart() }
+                MenuAction(language(.home), symbol: "house.fill", primary: false) { returnToMainMenu() }
             }
         }
         .disabled(phase != .active)
@@ -385,18 +391,18 @@ struct GameRoot: View {
 
     private var scorePanel: some View {
         VStack(spacing: 9) {
-            Text("FİNAL SKOR")
+            Text(language.caps(.finalScore))
                 .font(.system(.caption, design: .rounded, weight: .heavy))
-            Text(manager.score.formatted())
+            Text(language.number(manager.score))
                 .font(.system(size: 48, weight: .black, design: .rounded))
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.45)
-                .accessibilityLabel("Final skor \(manager.score.formatted())")
+                .accessibilityLabel(language(.finalScore) + " " + language.number(manager.score))
             HStack(spacing: 8) {
                 Image(systemName: "trophy.fill").foregroundStyle(TiltFuseColors.gold)
-                Text("En Yüksek Skor")
+                Text(language(manager.mode.recordLabel))
                     .font(.system(.caption, design: .rounded, weight: .bold))
                 Spacer(minLength: 4)
-                Text(manager.highScore.formatted())
+                Text(language.number(manager.highScore))
                     .font(.system(.headline, design: .rounded, weight: .heavy))
                     .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
             }
@@ -444,7 +450,7 @@ struct GameRoot: View {
     private func restart(mode: GameMode? = nil) {
         scene?.suspend()
         manager.reset(mode: mode ?? manager.mode)
-        let replacement = GameScene.makeDemo(manager: manager)
+        let replacement = GameScene.makeDemo(manager: manager, language: language)
         replacement.reduceMotion = reduceMotion
         scene = replacement
         flashOpacity = 0
@@ -474,6 +480,7 @@ private extension View {
 
 @MainActor
 private struct RoundFooter: View {
+    @Environment(\.gameLanguage) private var language
     @ObservedObject var manager: GameManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -486,10 +493,10 @@ private struct RoundFooter: View {
                 VStack(spacing: 4) {
                     if let daily = manager.daily {
                         dailyProgress(daily)
-                        targetCard("Günün rekoru", value: manager.highScore.formatted(), fill: TiltFuseColors.iris)
+                        targetCard(language(.dailyBest), value: language.number(manager.highScore), fill: TiltFuseColors.iris)
                     } else if manager.mode == .blitz {
                         fever
-                        targetCard("Kazanılan süre", value: "+\(BlitzRound.bonusText(manager.blitz.bonusSeconds)) sn", fill: TiltFuseColors.sky)
+                        targetCard(language(.timeEarned), value: language.bonus(manager.blitz.bonusSeconds), fill: TiltFuseColors.sky)
                     } else {
                         lives
                         levelGoal
@@ -501,7 +508,7 @@ private struct RoundFooter: View {
                 VStack(spacing: 4) {
                     combo
                     if manager.mode != .endless {
-                        targetCard("En iyi kombo", value: "×\(manager.bestCombo)",
+                        targetCard(language(.bestCombo), value: "×\(manager.bestCombo)",
                                    fill: TiltFuseColors.iris)
                     } else {
                         factorGoal
@@ -511,13 +518,13 @@ private struct RoundFooter: View {
             }
             .font(.system(size: 11, weight: .bold, design: .rounded))
             .lineLimit(1)
-            .minimumScaleFactor(0.76)
+            .minimumScaleFactor(0.65)
         }
     }
 
     private func dailyProgress(_ round: DailyRound) -> some View {
         VStack(spacing: 1) {
-            Text("BLOK").font(.system(size: 10, weight: .bold, design: .rounded))
+            Text(language.caps(.blocks)).font(.system(size: 10, weight: .bold, design: .rounded))
             Text("\(round.drops) / \(DailyRound.limit)")
                 .font(.system(size: 18, weight: .black, design: .rounded))
                 .monospacedDigit()
@@ -525,12 +532,12 @@ private struct RoundFooter: View {
         }
         .hudCard(.white, accent: TiltFuseColors.dailyInk)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(DailyRound.limit) bloktan \(round.drops) tanesi geldi")
+        .accessibilityLabel(language(.drops, String(round.drops), String(DailyRound.limit)))
     }
 
     private var fever: some View {
         VStack(spacing: 3) {
-            Text("FEVER  +\(BlitzRound.rewardSeconds) sn")
+            Text(language.caps(.fever) + "  " + language.bonus(Double(BlitzRound.rewardSeconds)))
             HStack(spacing: 4) {
                 ForEach(0..<BlitzRound.feverTarget, id: \.self) { index in
                     RoundedRectangle(cornerRadius: 3)
@@ -543,16 +550,16 @@ private struct RoundFooter: View {
         }
         .hudCard(TiltFuseColors.rose, accent: TiltFuseColors.pink)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Fever \(manager.blitz.fever) / \(BlitzRound.feverTarget)")
+        .accessibilityLabel(language(.fever) + " \(manager.blitz.fever) / \(BlitzRound.feverTarget)")
     }
 
     private var levelGoal: some View {
         Group {
             if let goal = manager.difficulty.nextGoal {
-                targetCard("SV \(goal.level) için kalan", value: GameManager.timeText(goal.remaining(at: manager.seconds)),
+                targetCard(language(.untilLevel, String(goal.level)), value: GameManager.timeText(goal.remaining(at: manager.seconds)),
                            fill: TiltFuseColors.sky)
             } else {
-                targetCard("En yüksek seviye", value: "SV \(manager.difficulty.level)", fill: TiltFuseColors.sky)
+                targetCard(language(.maxLevel), value: language(.levelShort, String(manager.difficulty.level)), fill: TiltFuseColors.sky)
             }
         }
     }
@@ -561,10 +568,10 @@ private struct RoundFooter: View {
         let fill = TiltFuseColors.iris
         return Group {
             if let goal = manager.difficulty.nextGoal {
-                targetCard("Sonraki çarpan", value: goal.factor.caption, fill: fill)
+                targetCard(language(.nextFactor), value: goal.factor.caption(in: language), fill: fill)
             } else {
                 let base = ScoreFactor(level: manager.difficulty.level, chain: 1)
-                targetCard("Maksimum taban", value: base.caption, fill: fill)
+                targetCard(language(.maxBase), value: base.caption(in: language), fill: fill)
             }
         }
     }
@@ -582,7 +589,7 @@ private struct RoundFooter: View {
 
     private var lives: some View {
         VStack(spacing: 4) {
-            Text("CAN")
+            Text(language.caps(.lives))
             HStack(spacing: 2) {
                 ForEach(0..<RoundLives.maximum, id: \.self) { index in
                     Image(systemName: index < manager.lives ? "heart.fill" : "heart")
@@ -596,7 +603,7 @@ private struct RoundFooter: View {
         }
         .hudCard(TiltFuseColors.rose, accent: TiltFuseColors.pink)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(manager.lives) can, en fazla \(RoundLives.maximum)")
+        .accessibilityLabel(language(.lives) + " \(manager.lives) / \(RoundLives.maximum)")
     }
 
     @ViewBuilder
@@ -604,7 +611,7 @@ private struct RoundFooter: View {
         if let color = manager.nextColor {
             let tint = Color(uiColor: BlockNode.tint(color))
             VStack(spacing: 3) {
-                Text("SIRADA")
+                Text(language.caps(.next))
                     .font(.system(size: 10, weight: .heavy, design: .rounded))
                     .foregroundStyle(TiltFuseColors.rushBlue)
                 RushBlockFace(tint: tint)
@@ -613,12 +620,12 @@ private struct RoundFooter: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .arcadeCard(24, fill: .white, accent: tint)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Sıradaki blok, \(color.title)")
+            .accessibilityLabel(language(.nextBlock, language(color.title)))
         } else if let remaining = manager.finalSeconds {
             VStack(spacing: 3) {
                 Image(systemName: "flag.checkered")
                     .font(.system(size: 18, weight: .heavy))
-                Text("\(remaining) sn")
+                Text(language(.seconds, String(remaining)))
                     .font(.system(size: 18, weight: .black, design: .rounded))
                     .monospacedDigit()
             }
@@ -626,15 +633,15 @@ private struct RoundFooter: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .arcadeCard(24, fill: TiltFuseColors.iris, accent: TiltFuseColors.dailyInk)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Son eşleşmeler için \(remaining) saniye")
+            .accessibilityLabel(language(.lastMatches, String(remaining)))
         }
     }
 
     private var combo: some View {
         let animate = !reduceMotion && manager.score > 0
         return VStack(spacing: 2) {
-            Text("KOMBO").font(.system(size: 10, weight: .bold, design: .rounded))
-            Text(manager.factor.caption)
+            Text(language.caps(.combo)).font(.system(size: 10, weight: .bold, design: .rounded))
+            Text(manager.factor.caption(in: language))
                 .font(.system(size: 20, weight: .black, design: .rounded))
                 .foregroundStyle(manager.multiplier > 1 ? Color(red: 0.83, green: 0.26, blue: 0.03) : TiltFuseColors.ink)
                 .monospacedDigit()
@@ -651,6 +658,6 @@ private struct RoundFooter: View {
         }
         .hudCard(TiltFuseColors.cream, accent: TiltFuseColors.gold)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Kombo çarpanı \(manager.factor.caption)")
+        .accessibilityLabel(language(.comboFactor, manager.factor.caption(in: language)))
     }
 }

@@ -15,9 +15,16 @@ struct DailyChallenge: Equatable, Sendable {
         dayUTC = UInt64(year * 10_000 + month * 100 + day)
     }
 
-    var dateLabel: String {
-        String(format: "%02d.%02d.%04d", Int(dayUTC % 100),
-               Int(dayUTC / 100 % 100), Int(dayUTC / 10_000))
+    func dateLabel(in language: GameLanguage) -> String {
+        let year = dayUTC / 10_000
+        let month = String(format: "%02d", Int(dayUTC / 100 % 100))
+        let day = String(format: "%02d", Int(dayUTC % 100))
+        switch language {
+        case .en: return "\(month)/\(day)/\(year)"
+        case .ja: return "\(year)/\(month)/\(day)"
+        case .tr, .de: return "\(day).\(month).\(year)"
+        case .es, .fr, .pt: return "\(day)/\(month)/\(year)"
+        }
     }
 
     var recordKey: String {
@@ -117,12 +124,12 @@ struct DailyResult: Equatable, Sendable {
     let drops: Int
     let outcome: DailyRound.Outcome
 
-    var summary: String {
-        let status = outcome == .complete ? "Tamamlandı" : "Tahta taştı"
+    func summary(in language: GameLanguage) -> String {
+        let status = language(outcome == .complete ? .complete : .boardFull)
         return """
-        Drop Rush · Daily Seed · \(challenge.dateLabel) UTC
-        \(score.formatted()) puan · En iyi kombo ×\(bestCombo)
-        \(drops)/\(DailyRound.limit) blok · \(status) · Kural v\(DailyChallenge.rulesVersion)
+        Drop Rush · \(language(.daily)) · \(challenge.dateLabel(in: language)) UTC
+        \(language(.score)) \(language.number(score)) · \(language(.bestCombo)) ×\(bestCombo)
+        \(language(.drops, String(drops), String(DailyRound.limit))) · \(status) · \(language(.rules, String(DailyChallenge.rulesVersion)))
         """
     }
 }

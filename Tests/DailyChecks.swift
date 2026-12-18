@@ -5,7 +5,7 @@ enum DailyChecks {
         let midnight = Date(timeIntervalSince1970: 1_797_552_000)
         let today = DailyChallenge(date: midnight.addingTimeInterval(-1))
         let tomorrow = DailyChallenge(date: midnight)
-        precondition(today.dayUTC == 20261217 && today.dateLabel == "17.12.2026")
+        precondition(today.dayUTC == 20261217 && today.dateLabel(in: .tr) == "17.12.2026")
         precondition(tomorrow.dayUTC == 20261218 && today != tomorrow)
         precondition(DailyChallenge(date: midnight.addingTimeInterval(86_399)) == tomorrow)
         precondition(DailyChallenge(date: Date(timeIntervalSince1970: 1_798_761_600)).dayUTC == 20270101)
@@ -108,13 +108,13 @@ enum DailyChecks {
     private static func checkSharing(challenge: DailyChallenge) {
         let result = DailyResult(challenge: challenge, score: 8200, bestCombo: 6,
                                  drops: 100, outcome: .complete)
-        let text = result.summary
-        precondition(text.contains(challenge.dateLabel) && text.contains("UTC"))
-        precondition(text.contains(result.score.formatted()) && text.contains("×6") && text.contains("v1"))
+        let text = result.summary(in: .tr)
+        precondition(text.contains(challenge.dateLabel(in: .tr)) && text.contains("UTC"))
+        precondition(text.contains(GameLanguage.tr.number(result.score)) && text.contains("×6") && text.contains("v1"))
         precondition(text.contains("100/100") && text.contains("Tamamlandı"))
         for color in DailySequence.palette { precondition(!text.contains(String(describing: color))) }
         let early = DailyResult(challenge: challenge, score: 0, bestCombo: 1,
                                 drops: 17, outcome: .overflow)
-        precondition(early.summary.contains("Tahta taştı") && early.summary.contains("17/100"))
+        precondition(early.summary(in: .tr).contains("Tahta taştı") && early.summary(in: .tr).contains("17/100"))
     }
 }

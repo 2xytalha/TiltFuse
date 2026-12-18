@@ -5,7 +5,7 @@
     <key>CFBundleDisplayName</key>
     <string>Drop Rush</string>
     <key>NSMotionUsageDescription</key>
-    <string>Telefonun eğimini ölçerek oyun içi yerçekimini kontrol eder.</string>
+    <string>Drop Rush uses your device’s tilt to control gravity in the game.</string>
     <key>CADisableMinimumFrameDurationOnPhone</key>
     <true/>
 </dict>

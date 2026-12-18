@@ -105,9 +105,8 @@ struct ScoreFactor: Equatable, Sendable {
         tenths = 10 * chain + level - 1
     }
 
-    var caption: String {
-        let number = Double(tenths) / 10
-        return "×" + number.formatted(.number.precision(.fractionLength(0...1)))
+    func caption(in language: GameLanguage) -> String {
+        "×" + language.decimal(Double(tenths) / 10)
     }
 
     func points(for size: Int) -> Int64 {

@@ -36,9 +36,7 @@ final class GameManager: ObservableObject {
     @Published private(set) var timeLeft = BlitzRound.duration
     var durationText: String { Self.timeText(mode == .blitz ? timeLeft : seconds) }
 
-    static func record(for mode: GameMode, on challenge: DailyChallenge? = nil) -> Int64 {
-        Int64(UserDefaults.standard.integer(forKey: mode.recordKey(on: challenge)))
-    }
+    private var record = ModeRecord(.endless)
 
     var factor: ScoreFactor { ScoreFactor(level: difficulty.level, chain: multiplier) }
     var lastFactor: ScoreFactor { scoring.lastFactor }
@@ -49,7 +47,7 @@ final class GameManager: ObservableObject {
     @Published private(set) var difficulty = DifficultyProfile.initial
     @Published private(set) var lives = RoundLives.maximum
     @Published private(set) var isGameOver = false
-    @Published private(set) var highScore = GameManager.record(for: .endless)
+    @Published private(set) var highScore = ModeRecord(.endless).best()
     @Published private(set) var damageSerial = 0
     private var health = RoundLives()
     private var scoring = RoundScoring()
@@ -64,7 +62,8 @@ final class GameManager: ObservableObject {
         dailyResult = nil
         dailyRecordBeaten = false
         finalSeconds = nil
-        highScore = Self.record(for: mode, on: daily?.challenge)
+        record = ModeRecord(mode, on: daily?.challenge)
+        highScore = record.best()
         blitz = BlitzRound()
         timeLeft = BlitzRound.duration
         dangerSeconds = nil
@@ -103,10 +102,9 @@ final class GameManager: ObservableObject {
             dailyResult = DailyResult(challenge: daily.challenge, score: score, bestCombo: bestCombo,
                                       drops: daily.drops, outcome: outcome)
             // A restart/abandoned run must not displace a finished daily score.
-            if score > highScore {
+            if record.submit(score) {
                 dailyRecordBeaten = true
                 highScore = score
-                UserDefaults.standard.set(score, forKey: daily.challenge.recordKey)
             }
             finishRound()
         } else if countdown == 0 {
@@ -185,9 +183,8 @@ final class GameManager: ObservableObject {
             if let cue { audio.cue(cue) }
         }
         if score != scoring.score { score = scoring.score }
-        if mode != .daily, score > highScore {
+        if mode != .daily, score > highScore, record.submit(score) {
             highScore = score
-            UserDefaults.standard.set(highScore, forKey: mode.recordKey())
             if let cue = cueSignals.record(beaten: true) { audio.cue(cue) }
         }
         if multiplier != scoring.multiplier { multiplier = scoring.multiplier }
