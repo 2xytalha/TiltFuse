@@ -10,7 +10,8 @@ struct GameRoot: View {
     @State private var scene: GameScene?
     @State private var showingGame = false
     @AppStorage("tiltfuse.tutorial.v1.seen") private var tutorialSeen = false
-    @State private var choosingLanguage = false
+    private enum SettingsDialog { case language, about }
+    @State private var dialog: SettingsDialog?
     @State private var showingTutorial = false
     @State private var pendingMode: GameMode?
     @State private var showingSettings = false
@@ -69,11 +70,13 @@ struct GameRoot: View {
         .simultaneousGesture(TapGesture().onEnded {
             if !showingGame { ArcadeFeedback.click() }
         }, including: showingGame ? .subviews : .all)
-        .disabled(choosingLanguage || showingTutorial)
-        .accessibilityHidden(choosingLanguage || showingTutorial)
+        .disabled(dialog != nil || showingTutorial)
+        .accessibilityHidden(dialog != nil || showingTutorial)
         .overlay {
-            if choosingLanguage {
-                LanguageDialog(language: $language) { choosingLanguage = false }
+            if dialog == .language {
+                LanguageDialog(language: $language) { dialog = nil }
+            } else if dialog == .about {
+                AboutDialog { dialog = nil }
             } else if showingTutorial {
                 TutorialView(tiltEnabled: tiltEnabled, startingRound: pendingMode != nil) {
                     tutorialSeen = true
@@ -332,12 +335,13 @@ struct GameRoot: View {
         RushPage {
             VStack(spacing: 16) {
                 RushHeader(title: language(.settings), symbol: "gearshape.fill", accent: TiltFuseColors.rushBlue)
-                LanguagePicker(language: language) { choosingLanguage = true }
+                SettingsRow(item: .language) { dialog = .language }
                 MenuAction(language(.tutorial), symbol: "graduationcap.fill", primary: false) {
                     showingTutorial = true
                 }
                 AudioLevels(music: $musicVolume, effects: $effectsVolume)
                 tiltOptions
+                SettingsRow(item: .about) { dialog = .about }
                 MenuAction(language(.home), symbol: "chevron.left") { showingSettings = false }
             }
         }
@@ -363,7 +367,7 @@ struct GameRoot: View {
                 }
                 MenuAction(language(.resume), symbol: "play.fill") { manuallyPaused = false }
                 if let daily = manager.daily { DailyPauseDetails(round: daily) }
-                LanguagePicker(language: language) { choosingLanguage = true }
+                SettingsRow(item: .language) { dialog = .language }
                 AudioLevels(music: $musicVolume, effects: $effectsVolume)
                 tiltOptions
                 if manager.mode == .blitz {

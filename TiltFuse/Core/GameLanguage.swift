@@ -85,6 +85,7 @@ enum GameText: CaseIterable, Sendable {
     case dangerZone, newFactor, clear, mint, coral, violet
     case honey, blue, rose, green, orange, lime
     case indigo, ice
+    case about, developer, versionBuild
     case tutorial
     case skip
     case done
@@ -104,6 +105,16 @@ enum GameText: CaseIterable, Sendable {
 
     fileprivate var translation: Translation {
         switch self {
+        case .about:
+            Translation(en: "About", tr: "Hakkında", es: "Acerca de", de: "Über",
+                        fr: "À propos", ja: "このゲームについて", pt: "Sobre")
+        case .developer:
+            Translation(en: "Developer", tr: "Geliştirici", es: "Desarrollador", de: "Entwickler",
+                        fr: "Développeur", ja: "開発者", pt: "Desenvolvedor")
+        case .versionBuild:
+            Translation(en: "v{0} (Build {1})", tr: "v{0} (Derleme {1})", es: "v{0} (Compilación {1})",
+                        de: "v{0} (Build {1})", fr: "v{0} (Build {1})", ja: "v{0}（ビルド {1}）",
+                        pt: "v{0} (Compilação {1})")
         case .tutorial:
             Translation(en: "How to play",
                         tr: "Nasıl oynanır?",

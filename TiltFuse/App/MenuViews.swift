@@ -31,8 +31,12 @@ extension EnvironmentValues {
     }
 }
 
-struct LanguagePicker: View {
-    let language: GameLanguage
+struct SettingsRow: View {
+    enum Item { case language, about }
+    @Environment(\.gameLanguage) private var language
+    let item: Item
+    private var title: String { language(item == .language ? .language : .about) }
+    private var value: String { item == .language ? language.nativeName : "Drop Rush" }
     let open: () -> Void
 
     var body: some View {
@@ -41,15 +45,19 @@ struct LanguagePicker: View {
             open()
         } label: {
             HStack(spacing: 10) {
-                Text("🌍").font(.title2)
+                Group {
+                    if item == .language { Text("🌍") }
+                    else { Image(systemName: "info.circle.fill") }
+                }
+                    .font(.title2)
                     .foregroundStyle(TiltFuseColors.dailyInk)
                     .frame(width: 36, height: 36)
                     .background(TiltFuseColors.iris, in: RoundedRectangle(cornerRadius: 12))
-                Text(language(.language))
+                Text(title)
                     .font(.system(.headline, design: .rounded, weight: .heavy))
                 Spacer(minLength: 2)
                 HStack(spacing: 6) {
-                    Text(language.nativeName)
+                    Text(value)
                     Image(systemName: "chevron.right").font(.caption.bold())
                 }
                 .font(.system(.subheadline, design: .rounded, weight: .bold))
@@ -63,8 +71,8 @@ struct LanguagePicker: View {
             .arcadeCard()
         }
         .buttonStyle(ArcadePressStyle(cornerRadius: 24))
-        .accessibilityLabel(language(.language))
-        .accessibilityValue(language.nativeName)
+        .accessibilityLabel(title)
+        .accessibilityValue(value)
     }
 }
 
