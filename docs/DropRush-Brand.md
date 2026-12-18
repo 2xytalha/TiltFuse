@@ -20,6 +20,14 @@ Drop Rush, parmakla fırlatma ve fizik tabanlı Match-3+ patlamalarını birleş
 
 Uygulama adı Home Screen üzerinde Drop Rush. İç Xcode hedefi, paylaşılan scheme, geçici bundle identifier, UserDefaults anahtarları ve CI dosya yolları mevcut kurulum ve skorlarla uyumluluk için korunur. Mağaza yayınından önce nihai Bundle ID ve ad uygunluğu ayrıca doğrulanmalıdır.
 
+## Arayüz sistemi (0.12.0)
+
+- Ana menüde mevcut özgün logo, mavi Endless Flow ve altın Blitz mod kartları; her modun kendi rekoru ve ayarlar kısayolu.
+- Ortak açık renkli, opak menü kartları, yuvarlak tipografi, basılı konumda kısa parıltı/ölçek geri bildirimi. Ana menüdeki kenar blokları yalnızca dekoratif; hareketi azaltma tercihi korunur.
+- Ayarlar ve duraklatma menülerinde aynı ses kaydırıcıları ve eğim seçenekleri. Menülerin tek kaydırma alanı ve VoiceOver etiketleri vardır. Duraklatma/sonuç ekranları tüm kullanılabilir ekranı kaplar; SpriteKit sahnesi yerinde kalır ve mevcut duraklatma mantığı korunur.
+- Oyun alanı 360:640 oranında kalır. Üst HUD skor, aktif renkler, süre ve duraklatmayı; alt HUD can/Fever, sıradaki blok ve komboyu kendi renk kodlarıyla sunar. Aşama anonsları, tehlike etiketi ve board-clear görselleri aynı paleti kullanır.
+- Fizik, skor, eşleşme, kombo süresi, sesler, zorluk ve kayıt anahtarları değiştirilmemiştir.
+
 ## Üretim açıklamaları
 
 Görseller yerleşik görüntü üreticisiyle oluşturuldu, boyutları asset catalog gereksinimlerine göre uyarlandı.

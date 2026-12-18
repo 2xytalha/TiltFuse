@@ -129,7 +129,7 @@ final class GameScene: SKScene {
         let dangerY = CGFloat(CeilingLayout.dangerY(height: Double(size.height)))
         let danger = SKShapeNode(rect: CGRect(x: 0, y: dangerY,
                                                width: size.width, height: size.height-dangerY))
-        danger.fillColor = SKColor(red: 1, green: 0.16, blue: 0.23, alpha: 0.065)
+        danger.fillColor = SKColor(red: 1, green: 0.29, blue: 0.43, alpha: 0.09)
         danger.strokeColor = .clear
         danger.zPosition = -1
         scene.addChild(danger)
@@ -137,11 +137,21 @@ final class GameScene: SKScene {
         linePath.move(to: CGPoint(x: 0, y: dangerY))
         linePath.addLine(to: CGPoint(x: size.width, y: dangerY))
         let dangerLine = SKShapeNode(path: linePath)
-        dangerLine.strokeColor = SKColor(red: 1, green: 0.27, blue: 0.32, alpha: 0.85)
+        dangerLine.strokeColor = SKColor(red: 0.93, green: 0.22, blue: 0.39, alpha: 0.90)
         dangerLine.lineWidth = 2
         dangerLine.glowWidth = 2
         dangerLine.zPosition = 2
         scene.addChild(dangerLine)
+        // A visual-only warning, aligned with the existing danger boundary.
+        let warning = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        warning.text = "TEHLİKE"
+        warning.fontSize = 10
+        warning.fontColor = SKColor(red: 0.76, green: 0.12, blue: 0.29, alpha: 1)
+        warning.horizontalAlignmentMode = .left
+        warning.verticalAlignmentMode = .bottom
+        warning.position = CGPoint(x: 12, y: dangerY + 5)
+        warning.zPosition = 0
+        scene.addChild(warning)
 
         var random = SystemRandomNumberGenerator()
         let colors = DifficultyProfile.starterColors(using: &random)
@@ -409,15 +419,15 @@ final class GameScene: SKScene {
         let subtitle: String
         switch profile.stage {
         case .opening:
-            accent = SKColor(red: 0.14, green: 0.33, blue: 0.84, alpha: 1)
+            accent = SKColor(red: 0.05, green: 0.34, blue: 0.77, alpha: 1)
             title = "BAŞLANGIÇ"
             subtitle = "STAGE 1"
         case .medium:
-            accent = SKColor(red: 0.81, green: 0.30, blue: 0.02, alpha: 1)
+            accent = SKColor(red: 0.76, green: 0.30, blue: 0.05, alpha: 1)
             title = "ORTA SEVİYE"
             subtitle = "SPEED UP!"
         case .hard:
-            accent = SKColor(red: 0.86, green: 0.09, blue: 0.29, alpha: 1)
+            accent = SKColor(red: 0.85, green: 0.15, blue: 0.38, alpha: 1)
             title = "ZOR SEVİYE"
             subtitle = "DANGER ZONE!"
         }
@@ -444,21 +454,28 @@ final class GameScene: SKScene {
         banner.name = "stageBanner"
         banner.fillColor = .white
         banner.strokeColor = accent
-        banner.lineWidth = 3
+        banner.lineWidth = 2.5
+        let titlePlate = SKShapeNode(rectOf: CGSize(width: 272, height: 43), cornerRadius: 18)
+        titlePlate.fillColor = accent
+        titlePlate.strokeColor = .clear
+        titlePlate.position.y = 14
+        titlePlate.zPosition = 1
+        banner.addChild(titlePlate)
         banner.zPosition = 50
         banner.position.y = brief ? size.height * 0.23 : size.height * 0.08
         let heading = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         heading.text = title
-        heading.fontSize = 31
-        heading.fontColor = accent
+        heading.fontSize = 27
+        heading.fontColor = .white
         heading.verticalAlignmentMode = .center
-        heading.position.y = 11
-        heading.zPosition = 1
+        heading.position.y = 14
+        heading.zPosition = 2
         banner.addChild(heading)
         let detail = SKLabelNode(fontNamed: "AvenirNext-Bold")
         detail.text = brief ? subtitle : subtitle + "  ·  " + newFactor
         detail.fontSize = 15
-        detail.fontColor = SKColor(red: 0.17, green: 0.19, blue: 0.42, alpha: 1)
+        detail.fontColor = SKColor(red: 0.10, green: 0.16, blue: 0.36, alpha: 1)
+        detail.setScale(min(1, 266 / max(1, detail.frame.width)))
         detail.verticalAlignmentMode = .center
         detail.position.y = -20
         detail.zPosition = 1
@@ -976,16 +993,25 @@ final class GameScene: SKScene {
         let banner = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         banner.text = "BOARD CLEAR!"
         banner.fontSize = 38
-        banner.fontColor = .systemIndigo
+        banner.fontColor = SKColor(red: 0.05, green: 0.34, blue: 0.77, alpha: 1)
         banner.position = cameraCenter
         banner.verticalAlignmentMode = .center
         banner.zPosition = 40
         let scale = min(1, size.width * 0.84 / max(1, banner.frame.width))
+        let plate = SKShapeNode(rectOf: CGSize(width: max(286, banner.frame.width + 28), height: 105),
+                                cornerRadius: 26)
+        plate.fillColor = SKColor(red: 1, green: 0.98, blue: 0.92, alpha: 0.98)
+        plate.strokeColor = SKColor(red: 1, green: 0.71, blue: 0.20, alpha: 1)
+        plate.lineWidth = 2.5
+        plate.position.y = -11
+        plate.zPosition = -1
+        banner.addChild(plate)
         let points = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         points.text = "+\(bonus)"
         points.fontSize = 26
-        points.fontColor = .systemPink
-        points.position.y = -48
+        points.fontColor = SKColor(red: 0.76, green: 0.30, blue: 0.05, alpha: 1)
+        points.position.y = -37
+        points.zPosition = 1
         banner.addChild(points)
         decorate(banner, count: 10)
         banner.setScale(reduceMotion ? scale : 0.1)

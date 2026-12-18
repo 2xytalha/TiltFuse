@@ -20,159 +20,110 @@ enum ArcadeFeedback {
     }
 }
 
-enum TiltFuseColors {
-    static let ink = Color(red: 0.10, green: 0.16, blue: 0.36)
-    static let panel = Color.white
-    static let mint = Color(red: 0, green: 0.48, blue: 0.44)
-    static let lime = Color(red: 0.57, green: 1, blue: 0.71)
-    static let sky = Color(red: 0.87, green: 0.96, blue: 1)
-    static let rim = Color(red: 0.27, green: 0.50, blue: 0.96)
-    static let rushBlue = Color(red: 0.05, green: 0.37, blue: 0.78)
-    static let rushOrange = Color(red: 0.76, green: 0.30, blue: 0.05)
-    static func spectrum(elapsed: Double) -> LinearGradient {
-        let phase = 0.52 + elapsed / 96
-        func tone(_ offset: Double, _ saturation: Double) -> Color {
-            Color(hue: (phase + offset).truncatingRemainder(dividingBy: 1),
-                  saturation: saturation, brightness: 1)
-        }
-        return LinearGradient(colors: [tone(0, 0.27), tone(0.07, 0.09), tone(0.21, 0.22)],
-                              startPoint: .topLeading, endPoint: .bottomTrailing)
-    }
-
-    static let canvas = LinearGradient(colors: [.init(red: 0.74, green: 0.92, blue: 1),
-                                                sky, .init(red: 1, green: 0.92, blue: 0.82)],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing)
-}
-
-extension View {
-    func arcadeCard(_ radius: CGFloat = 25) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius)
-        return background(Color.white, in: shape)
-            .overlay(shape.strokeBorder(TiltFuseColors.rim, lineWidth: 3))
-    }
-}
-
-private struct FloatingTiles: View {
-    @Environment(\.accessibilityReduceMotion) private var reduced
-    @State private var drifting = false
-    private let colors: [Color] = [.cyan, .orange, .pink, .blue, .mint, .yellow]
-
-    var body: some View {
-        GeometryReader { geo in
-            ForEach(0..<12, id: \.self) { i in
-                let side = CGFloat(31 + i % 4 * 9)
-                let x = geo.size.width * CGFloat((i * 37 + 7) % 100) / 100
-                let y = geo.size.height * (CGFloat(i) + 0.5) / 12
-                let duration = 2.4 + Double(i % 5) * 0.45
-                let moving = drifting && !reduced
-                RoundedRectangle(cornerRadius: 11)
-                    .fill(colors[i % colors.count].gradient)
-                    .overlay(alignment: .top) {
-                        Capsule().fill(.white.opacity(0.7))
-                            .frame(width: side * 0.48, height: 3)
-                            .padding(.top, 6)
-                    }
-                    .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(.white.opacity(0.8), lineWidth: 2))
-                    .opacity(0.58)
-                    .frame(width: side, height: side)
-                    .rotationEffect(.degrees(Double(i * 29) + (moving ? 25 : 0)))
-                    .position(x: x, y: y)
-                    .offset(y: moving ? (i.isMultiple(of: 2) ? 24 : -24) : 0)
-                    .animation(reduced ? nil : .easeInOut(duration: duration)
-                        .repeatForever(autoreverses: true), value: drifting)
-            }
-        }
-        .onAppear { drifting = true }
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
-    }
-}
-
 struct MainMenu: View {
     let start: (GameMode) -> Void
     let openSettings: () -> Void
 
     var body: some View {
-        GeometryReader { geo in
-            ScrollView {
-                VStack(spacing: 18) {
-                    Image("DropRushWordmark")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: 310)
-                        .frame(height: geo.size.height < 660 ? 150 : 200)
-                        .accessibilityLabel("Drop Rush")
-                        .accessibilityAddTraits(.isHeader)
-
-                    VStack(spacing: 12) {
-                        Text("OYUN MODU SEÇ")
-                            .font(.system(size: 13, weight: .heavy, design: .rounded))
-                            .tracking(1.25)
-                            .foregroundStyle(TiltFuseColors.ink)
-
-                        ForEach(GameMode.allCases, id: \.self) { mode in
-                            modeButton(mode)
-                        }
-
-                        MenuAction("Ayarlar", symbol: "gearshape.fill", primary: false, action: openSettings)
+        RushPage(animated: true) {
+            VStack(spacing: 16) {
+                HStack {
+                    Spacer()
+                    Button {
+                        ArcadeFeedback.click()
+                        openSettings()
+                    } label: {
+                        Image(systemName: "gearshape.fill")
+                            .font(.system(size: 21, weight: .bold))
+                            .foregroundStyle(TiltFuseColors.rushBlue)
+                            .frame(width: 48, height: 48)
+                            .arcadeCard(18)
                     }
-                    .padding(18)
-                    .arcadeCard(26)
+                    .buttonStyle(ArcadePressStyle(cornerRadius: 18))
+                    .accessibilityLabel("Ayarlar")
                 }
-                .frame(maxWidth: 354)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 20)
-                .frame(maxWidth: .infinity, minHeight: geo.size.height)
+
+                Image("DropRushWordmark")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: 320, maxHeight: 218)
+                    .accessibilityLabel("Drop Rush")
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.bottom, 6)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Oyun modunu seç")
+                        .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                        .foregroundStyle(TiltFuseColors.ink)
+                        .accessibilityAddTraits(.isHeader)
+                        .padding(.leading, 5)
+                    ForEach(GameMode.allCases, id: \.self) { mode in
+                        modeButton(mode)
+                    }
+                }
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
-        .background(FloatingTiles().ignoresSafeArea())
     }
 
     private func modeButton(_ mode: GameMode) -> some View {
         let timed = mode == .blitz
+        let foreground = timed ? TiltFuseColors.ink : Color.white
         let accent = timed ? TiltFuseColors.rushOrange : TiltFuseColors.rushBlue
-        let bright = timed ? Color(red: 1, green: 0.70, blue: 0.14) : Color(red: 0.03, green: 0.75, blue: 1)
-        let fill = timed ? Color(red: 1, green: 0.94, blue: 0.84) : TiltFuseColors.sky
-        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
         return Button {
             ArcadeFeedback.click()
             start(mode)
         } label: {
-            HStack(spacing: 11) {
-                Image(systemName: timed ? "bolt.fill" : "infinity")
-                    .font(.system(size: 22, weight: .heavy))
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .background(
-                        LinearGradient(colors: [bright, accent], startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: RoundedRectangle(cornerRadius: 13)
-                    )
-                    .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(.white.opacity(0.7), lineWidth: 1.5))
-
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(mode.title)
-                        .font(.system(size: 19, weight: .heavy, design: .rounded))
-                        .foregroundStyle(TiltFuseColors.ink)
-                    Text(timed ? "2 dakika • Kombolarla süre kazan" : "5 can • Sınırsız süre")
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .foregroundStyle(TiltFuseColors.ink)
-                    Label("Rekor  \(GameManager.record(for: mode).formatted())", systemImage: "trophy.fill")
-                        .font(.system(.caption, design: .rounded, weight: .bold))
-                        .monospacedDigit().foregroundStyle(accent)
+            VStack(alignment: .leading, spacing: 13) {
+                HStack(spacing: 12) {
+                    Image(systemName: timed ? "bolt.fill" : "infinity")
+                        .font(.system(size: 29, weight: .black))
+                        .foregroundStyle(timed ? TiltFuseColors.rushOrange : TiltFuseColors.rushBlue)
+                        .frame(width: 55, height: 55)
+                        .background(.white, in: RoundedRectangle(cornerRadius: 18))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(mode.title)
+                            .font(.system(.title2, design: .rounded, weight: .black))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.70)
+                        Text(timed ? "2 dakika · Kombolarla süre kazan" : "5 can · Sınırsız süre")
+                            .font(.system(.caption, design: .rounded, weight: .semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "play.fill")
-                    .font(.caption.bold())
-                    .foregroundStyle(accent)
+
+                HStack(spacing: 9) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Label("Rekor", systemImage: "trophy.fill")
+                            .font(.system(.caption2, design: .rounded, weight: .bold))
+                        Text(GameManager.record(for: mode).formatted())
+                            .font(.system(.title3, design: .rounded, weight: .heavy))
+                            .monospacedDigit()
+                            .lineLimit(1).minimumScaleFactor(0.6)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Spacer(minLength: 0)
+                    Label("Başla", systemImage: "play.fill")
+                        .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                        .foregroundStyle(accent)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 40)
+                        .background(.white, in: Capsule())
+                }
+                .padding(5)
+                .background(.white.opacity(timed ? 0.32 : 0.16), in: RoundedRectangle(cornerRadius: 18))
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.72)
-            .padding(12)
-            .background(fill, in: shape)
-            .overlay(shape.strokeBorder(accent.opacity(0.5), lineWidth: 2))
+            .foregroundStyle(foreground)
+            .padding(15)
+            .background(timed ? TiltFuseColors.goldRamp : TiltFuseColors.blueRamp, in: shape)
+            .overlay(shape.strokeBorder(.white, lineWidth: 2))
         }
-        .buttonStyle(ArcadePressStyle(cornerRadius: 18))
+        .buttonStyle(ArcadePressStyle(cornerRadius: 26))
+        .accessibilityElement(children: .combine)
         .accessibilityHint("Oyunu başlatır")
     }
 }
@@ -182,10 +133,17 @@ struct AudioLevels: View {
     @Binding var effects: Double
 
     var body: some View {
-        VStack(spacing: 8) {
-            VolumeTrack(title: "Müzik", symbol: "music.note", tint: .indigo, value: $music)
-            VolumeTrack(title: "Ses Efektleri", symbol: "speaker.wave.2.fill", tint: .pink, value: $effects)
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Ses", systemImage: "waveform")
+                .font(.system(.headline, design: .rounded, weight: .heavy))
+                .foregroundStyle(TiltFuseColors.ink)
+                .accessibilityAddTraits(.isHeader)
+            VolumeTrack(title: "Müzik", symbol: "music.note", tint: TiltFuseColors.rushBlue, value: $music)
+            Rectangle().fill(TiltFuseColors.sky).frame(height: 1).accessibilityHidden(true)
+            VolumeTrack(title: "Ses Efektleri", symbol: "speaker.wave.2.fill", tint: TiltFuseColors.pink, value: $effects)
         }
+        .padding(17)
+        .arcadeCard()
     }
 }
 
@@ -196,33 +154,50 @@ private struct VolumeTrack: View {
     @Binding var value: Double
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Label(title, systemImage: symbol)
+        VStack(spacing: 2) {
+            HStack(spacing: 9) {
+                Image(systemName: symbol)
+                    .foregroundStyle(tint)
+                    .frame(width: 32, height: 32)
+                    .background(tint.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
+                Text(title)
+                    .foregroundStyle(TiltFuseColors.ink)
                 Spacer()
-                Text(value, format: .percent.precision(.fractionLength(0))).monospacedDigit()
-            }.font(.subheadline.bold())
-            GeometryReader { geo in
-                let width = max(1, geo.size.width - 26)
-                let x = width * CGFloat(value)
+                Text(value, format: .percent.precision(.fractionLength(0)))
+                    .monospacedDigit()
+                    .foregroundStyle(tint)
+            }
+            .font(.system(.subheadline, design: .rounded, weight: .bold))
+            GeometryReader { geometry in
+                let width = max(1, geometry.size.width - 28)
+                let x = width * CGFloat(min(1, max(0, value)))
                 ZStack(alignment: .leading) {
-                    Capsule().fill(TiltFuseColors.sky).frame(height: 12)
-                    Capsule().fill(tint).frame(width: x + 13, height: 12)
-                    Circle().fill(.white).overlay(Circle().strokeBorder(tint, lineWidth: 4))
-                        .frame(width: 26, height: 26).offset(x: x)
+                    Capsule().fill(TiltFuseColors.sky).frame(height: 10)
+                    Capsule().fill(LinearGradient(colors: [tint.opacity(0.58), tint],
+                                                   startPoint: .leading, endPoint: .trailing))
+                        .frame(width: x + 14, height: 10)
+                    Circle().fill(.white)
+                        .overlay(Circle().strokeBorder(tint, lineWidth: 3))
+                        .overlay(Circle().fill(tint).padding(9))
+                        .frame(width: 28, height: 28).offset(x: x)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
                 .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
-                    value = Double(min(1, max(0, (drag.location.x - 13) / width)))
+                    value = Double(min(1, max(0, (drag.location.x - 14) / width)))
                 })
-            }.frame(height: 44)
+            }
+            .frame(height: 44)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(title))
         .accessibilityValue(Text(value, format: .percent.precision(.fractionLength(0))))
         .accessibilityAdjustableAction { direction in
-            value = max(0, min(1, value + (direction == .increment ? 0.01 : -0.01)))
+            switch direction {
+            case .increment: value = min(1, value + 0.05)
+            case .decrement: value = max(0, value - 0.05)
+            @unknown default: break
+            }
         }
     }
 }
@@ -241,41 +216,48 @@ struct MenuAction: View {
     }
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         Button {
             ArcadeFeedback.click()
             action()
         } label: {
             Label(title, systemImage: symbol)
-                .font(.headline)
-                .foregroundStyle(TiltFuseColors.ink)
+                .font(.system(.headline, design: .rounded, weight: .heavy))
+                .foregroundStyle(primary ? Color.white : TiltFuseColors.rushBlue)
+                .multilineTextAlignment(.center)
                 .padding(.horizontal, 12)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(primary ? TiltFuseColors.lime : TiltFuseColors.sky,
-                            in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(primary ? TiltFuseColors.mint : TiltFuseColors.rim, lineWidth: 2.5))
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background {
+                    if primary { shape.fill(TiltFuseColors.blueRamp) }
+                    else { shape.fill(Color.white) }
+                }
+                .overlay(shape.strokeBorder(primary ? Color.white : TiltFuseColors.rim.opacity(0.68), lineWidth: 1.8))
         }
-        .buttonStyle(ArcadePressStyle(cornerRadius: 14))
+        .buttonStyle(ArcadePressStyle(cornerRadius: 18))
     }
 }
 
 struct ArcadePressStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var enabled
     let cornerRadius: CGFloat
 
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         return configuration.label
-            .contentShape(RoundedRectangle(cornerRadius: cornerRadius))
+            .contentShape(shape)
             .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .strokeBorder(.white.opacity(pressed ? 0.8 : 0), lineWidth: 1.5)
+                shape.strokeBorder(.white.opacity(pressed ? 0.96 : 0), lineWidth: 3)
+                    .shadow(color: pressed ? TiltFuseColors.electric.opacity(0.65) : .clear, radius: 5)
                     .allowsHitTesting(false)
             }
-            .scaleEffect(pressed && !reduceMotion ? 1.025 : 1)
+            .opacity(enabled ? 1 : 0.54)
+            .scaleEffect(pressed && !reduceMotion ? 0.97 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.10), value: pressed)
     }
 }
-
 
 struct TiltOptions: View {
     @Binding var enabled: Bool
@@ -286,32 +268,50 @@ struct TiltOptions: View {
     private let names = ["Düşük", "Normal", "Yüksek"]
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 9) {
             Button {
                 ArcadeFeedback.click()
                 expanded.toggle()
             } label: {
-                HStack {
-                    Label("Eğim Ayarları", systemImage: "gyroscope")
+                HStack(spacing: 10) {
+                    Image(systemName: "gyroscope")
+                        .foregroundStyle(TiltFuseColors.mint)
+                        .frame(width: 36, height: 36)
+                        .background(TiltFuseColors.mintWash, in: RoundedRectangle(cornerRadius: 12))
+                    Text("Eğim Ayarları")
+                        .font(.system(.headline, design: .rounded, weight: .heavy))
                     Spacer()
+                    Text(enabled ? "Açık" : "Kapalı")
+                        .font(.system(.caption, design: .rounded, weight: .bold))
+                        .foregroundStyle(TiltFuseColors.mutedInk)
                     Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                }.frame(minHeight: 44)
+                        .font(.caption.bold())
+                        .foregroundStyle(TiltFuseColors.rushBlue)
+                }
+                .frame(minHeight: 44)
             }
             .buttonStyle(ArcadePressStyle(cornerRadius: 12))
+            .accessibilityHint(expanded ? "Seçenekleri gizler" : "Seçenekleri gösterir")
             if expanded {
+                Rectangle().fill(TiltFuseColors.sky).frame(height: 1).accessibilityHidden(true)
                 Button {
                     ArcadeFeedback.click()
                     enabled.toggle()
                 } label: {
                     HStack {
                         Text("Eğim kontrolü")
-                        Spacer()
+                        Spacer(minLength: 8)
                         chip(enabled ? "Açık" : "Kapalı", selected: enabled)
+                            .frame(maxWidth: 84)
                     }
                 }
                 .buttonStyle(ArcadePressStyle(cornerRadius: 12))
                 if enabled {
-                    HStack(spacing: 5) {
+                    Text("Hassasiyet")
+                        .font(.system(.caption, design: .rounded, weight: .bold))
+                        .foregroundStyle(TiltFuseColors.mutedInk)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: 6) {
                         ForEach(names.indices, id: \.self) { index in
                             Button {
                                 ArcadeFeedback.click()
@@ -329,16 +329,20 @@ struct TiltOptions: View {
                 }
             }
         }
-        .font(.subheadline.bold())
-        .padding(12)
-        .arcadeCard(18)
+        .font(.system(.subheadline, design: .rounded, weight: .bold))
+        .foregroundStyle(TiltFuseColors.ink)
+        .padding(15)
+        .arcadeCard()
     }
 
     private func chip(_ title: String, selected: Bool) -> some View {
-        Text(title).font(.footnote.bold()).lineLimit(1).minimumScaleFactor(0.7)
-            .frame(minWidth: 56, maxWidth: .infinity, minHeight: 44)
-            .background(selected ? TiltFuseColors.lime : TiltFuseColors.sky, in: RoundedRectangle(cornerRadius: 12))
+        Text(title)
+            .font(.system(.footnote, design: .rounded, weight: .heavy))
+            .foregroundStyle(selected ? Color.white : TiltFuseColors.rushBlue)
+            .lineLimit(1).minimumScaleFactor(0.75)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(selected ? TiltFuseColors.rushBlue : TiltFuseColors.sky, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(selected ? TiltFuseColors.mint : TiltFuseColors.rim, lineWidth: 2))
+                .strokeBorder(selected ? Color.white.opacity(0.7) : TiltFuseColors.rim.opacity(0.45), lineWidth: 1.5))
     }
 }
