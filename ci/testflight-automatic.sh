@@ -1,0 +1,66 @@
+#!/bin/bash
+set -euo pipefail
+source ci/toolchain.sh
+umask 077
+
+[[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch && "${GITHUB_REF:-}" == refs/heads/main ]] || exit 1
+for name in BUILD_NUMBER APP_BUNDLE_ID PRIVACY_POLICY_URL APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY_BASE64; do
+  if [[ -z "${!name:-}" ]]; then
+    echo "::error::Missing required secret, variable or input: $name"
+    exit 1
+  fi
+done
+[[ "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,3}$ ]] || { echo "::error::Expected build 1–9999"; exit 1; }
+[[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::Check APPLE_TEAM_ID"; exit 1; }
+[[ "$ASC_KEY_ID" =~ ^[A-Za-z0-9]{10}$ && "$ASC_ISSUER_ID" =~ ^[A-Fa-f0-9-]{36}$ ]] || {
+  echo "::error::Check App Store Connect team key ID and issuer ID"; exit 1;
+}
+configured_bundle="$(awk -F ' = ' '/^PRODUCT_BUNDLE_IDENTIFIER = / {print $2}' Config/Base.xcconfig)"
+version="$(awk -F ' = ' '/^MARKETING_VERSION = / {print $2}' Config/Base.xcconfig)"
+[[ "$APP_BUNDLE_ID" == "$configured_bundle" && "$APP_BUNDLE_ID" != com.example.* ]] || {
+  echo "::error::APP_BUNDLE_ID must match the registered project identity"; exit 1;
+}
+[[ "$PRIVACY_POLICY_URL" == https://?* && "$PRIVACY_POLICY_URL" != *[[:space:]]* ]] || {
+  echo "::error::Set PRIVACY_POLICY_URL to the public HTTPS privacy policy"; exit 1;
+}
+
+work="$(mktemp -d "$RUNNER_TEMP/droprush-auto.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+trap 'exit 130' INT TERM
+key="$work/AuthKey_$ASC_KEY_ID.p8"
+printf '%s' "$ASC_PRIVATE_KEY_BASE64" | base64 -D > "$key"
+unset ASC_PRIVATE_KEY_BASE64
+openssl pkey -in "$key" -noout >/dev/null
+auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+archive="$work/TiltFuse.xcarchive"
+# Xcode manages signing assets and uses cloud distribution signing when needed.
+# Never revoke existing Apple certificates or remove the Game Center entitlement.
+xcodebuild "${project_args[@]}" -configuration Release -archivePath "$archive" \
+  -derivedDataPath "$work/dd" "${auth[@]}" CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+  PRODUCT_BUNDLE_IDENTIFIER="$APP_BUNDLE_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+  PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" archive
+
+app="$archive/Products/Applications/TiltFuse.app"
+plist="$app/Info.plist"
+test -s "$app/PrivacyInfo.xcprivacy"
+test -s "$app/embedded.mobileprovision"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" == "$APP_BUNDLE_ID" ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" == "$BUILD_NUMBER" ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" == "$version" ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$plist")" == "DropRush!" ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :DropRushPrivacyPolicyURL' "$plist")" == "$PRIVACY_POLICY_URL" ]]
+codesign --verify --strict --verbose=2 "$app"
+codesign -d --entitlements :- "$app" > "$work/signed-entitlements.plist"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.game-center' "$work/signed-entitlements.plist")" == true ]] || {
+  echo "::error::Archive lacks Game Center entitlement. Enable Game Center on the registered App ID."; exit 1;
+}
+python3 - "$work/ExportOptions.plist" <<'PY'
+import os, plistlib, sys
+with open(sys.argv[1], "wb") as f:
+    plistlib.dump(dict(method="app-store-connect", destination="upload", signingStyle="automatic",
+                       teamID=os.environ["APPLE_TEAM_ID"], manageAppVersionAndBuildNumber=False,
+                       uploadSymbols=True), f)
+PY
+xcodebuild -exportArchive -archivePath "$archive" -exportPath "$work/export" \
+  -exportOptionsPlist "$work/ExportOptions.plist" "${auth[@]}"
+echo "Xcode export/upload completed for $version ($BUILD_NUMBER). Check processing in App Store Connect."

@@ -2,6 +2,11 @@ name: DropRush! · Upload to TestFlight
 'on':
   workflow_dispatch:
     inputs:
+      signing:
+        description: 'Automatic Xcode cloud signing (recommended) or manual certificate'
+        type: choice
+        options: [automatic, manual]
+        default: automatic
       build_number:
         description: 'Unused, increasing CFBundleVersion for this version (1–9999)'
         type: string
@@ -26,7 +31,19 @@ jobs:
           persist-credentials: false
       - name: Check Xcode and run the same core tests
         run: bash ci/verify.sh
+      - name: Automatic Xcode signing and upload
+        if: inputs.signing != 'manual'
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          APP_BUNDLE_ID: ${{ vars.APP_BUNDLE_ID }}
+          PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY_BASE64: ${{ secrets.ASC_PRIVATE_KEY_BASE64 }}
+        run: bash ci/testflight-automatic.sh
       - name: Confirm distribution inputs, sign, export, validate and upload
+        if: inputs.signing == 'manual'
         env:
           BUILD_NUMBER: ${{ inputs.build_number }}
           APP_BUNDLE_ID: ${{ vars.APP_BUNDLE_ID }}

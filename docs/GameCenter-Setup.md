@@ -29,12 +29,7 @@ required. No backend, API key or external SDK is included in the client.
    Complete the required localized metadata (English, Turkish, Spanish,
    German, French, Japanese and Portuguese as supported by App Store Connect)
    and leaderboard review/release configuration.
-3. Regenerate the App Store distribution provisioning profile after enabling
-   Game Center. Update the `APPSTORE_PROFILE_BASE64` secret for the
-   `testflight` environment. Existing distribution certificates and App Store
-   Connect API credentials can be reused when still valid for the same team.
-   The signed CI preflight checks the profile before building and confirms the
-   exported IPA actually has `com.apple.developer.game-center = true`.
+3. With automatic signing (default), Xcode manages signing assets after you enable Game Center. Use a valid team App Store Connect API key with cloud-signing permissions. No P12 or downloaded profile is needed. The signed archive is checked for the Game Center entitlement. If selecting manual signing instead, regenerate the distribution profile after enabling Game Center, update `APPSTORE_PROFILE_BASE64`, and use its matching P12. The manual workflow verifies the exported IPA entitlement.
 4. Build and test with the registered Bundle ID, Game Center-capable
    provisioning, and real test Game Center accounts on iPhone. The normal
    unsigned Debug/Release workflow stays separate from the manual

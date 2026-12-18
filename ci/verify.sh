@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 source ci/toolchain.sh
+for script in ci/testflight-automatic.sh ci/testflight.sh ci/unsigned.sh; do bash -n "$script"; done
 plutil -lint Config/Info.plist Config/GameCenter.entitlements TiltFuse/PrivacyInfo.xcprivacy
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.game-center' Config/GameCenter.entitlements)" == true ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :NSPrivacyAccessedAPITypes:1:NSPrivacyAccessedAPIType' TiltFuse/PrivacyInfo.xcprivacy)" == NSPrivacyAccessedAPICategorySystemBootTime ]]
