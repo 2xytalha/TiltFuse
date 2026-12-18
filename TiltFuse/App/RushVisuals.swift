@@ -17,6 +17,11 @@ enum TiltFuseColors {
     static let rose = Color(red: 1, green: 0.91, blue: 0.94)
     static let rim = Color(red: 0.42, green: 0.64, blue: 0.91)
 
+    static let dailyInk = Color(red: 0.32, green: 0.16, blue: 0.68)
+    static let dailyRamp = LinearGradient(
+        colors: [Color(red: 0.46, green: 0.29, blue: 0.85), dailyInk],
+        startPoint: .topLeading, endPoint: .bottomTrailing
+    )
     static let blueRamp = LinearGradient(
         colors: [Color(red: 0.02, green: 0.48, blue: 0.88), rushBlue],
         startPoint: .topLeading, endPoint: .bottomTrailing

@@ -1,26 +1,30 @@
 import Foundation
 
 enum GameMode: CaseIterable, Hashable, Sendable {
-    case endless, blitz
+    case endless, blitz, daily
 
     var title: String {
         switch self {
         case .endless: "Endless Flow"
         case .blitz: "2-Minute Blitz"
+        case .daily: "Daily Seed"
         }
     }
 
     var comboWindow: Double {
         switch self {
-        case .endless: 3.0
+        case .endless, .daily: 3.0
         case .blitz: 2.5
         }
     }
 
-    var recordKey: String {
+    var usesOverflow: Bool { self == .blitz || self == .daily }
+
+    func recordKey(on challenge: DailyChallenge? = nil) -> String {
         switch self {
         case .endless: "tiltfuse.highScore" // Keep existing records.
         case .blitz: "tiltfuse.blitz.highScore"
+        case .daily: (challenge ?? DailyChallenge(date: .now)).recordKey
         }
     }
 
@@ -28,6 +32,7 @@ enum GameMode: CaseIterable, Hashable, Sendable {
         switch self {
         case .endless: .at(elapsed: elapsed)
         case .blitz: .blitz(elapsed: elapsed)
+        case .daily: .daily
         }
     }
 }
@@ -64,7 +69,7 @@ struct BlitzRound: Sendable {
 
 /// Only live, unheld, non-fusing tiles above the line are supplied each frame.
 /// Dropping a tile from that snapshot cancels just its own countdown.
-struct BlitzOverflow {
+struct BoardOverflow {
     struct Sample {
         let id: BlockID
         let resting: Bool

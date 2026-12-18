@@ -26,7 +26,7 @@ struct DifficultyProfile: Equatable, Sendable {
     }
 
     var nextGoal: Goal? {
-        guard level < Self.maximumLevel else { return nil }
+        guard !isDaily, level < Self.maximumLevel else { return nil }
         return Goal(level: level + 1,
                     seconds: level * Self.secondsPerLevel)
     }
@@ -35,6 +35,10 @@ struct DifficultyProfile: Equatable, Sendable {
     let level: Int
     let colorCount: Int
     private let paceStep: Int
+    private var isDaily = false
+
+    // Fixed v1 drop speed and palette. No leveling or rescue weights.
+    static let daily = Self(level: 1, colorCount: 4, paceStep: 6, isDaily: true)
 
     static func at(elapsed: Double) -> Self {
         let seconds = elapsed.isFinite ? max(0, elapsed) : 0
@@ -61,14 +65,17 @@ struct DifficultyProfile: Equatable, Sendable {
         return base + boost * (1 - base)
     }
 
-    var spawnInterval: Double { SpawnCadence.interval - (SpawnCadence.interval - 0.36) * pace }
+    var spawnInterval: Double {
+        isDaily ? DailyRound.interval : SpawnCadence.interval - (SpawnCadence.interval - 0.36) * pace
+    }
     var startingSpeed: Double { SpawnCadence.startingSpeed + 365 * pace }
     var acceleration: Double { SpawnCadence.acceleration + 840 * pace }
     var maximumSpeed: Double { SpawnCadence.maximumSpeed + 810 * pace }
     var maximumIncoming: Int { stage == .hard ? 3 : 2 }
 
     var palette: [BlockColor] {
-        Array([BlockColor.mint, .coral, .violet, .honey, .blue, .rose, .green, .orange, .lime, .indigo, .ice].prefix(colorCount))
+        if isDaily { return DailySequence.palette }
+        return Array([BlockColor.mint, .coral, .violet, .honey, .blue, .rose, .green, .orange, .lime, .indigo, .ice].prefix(colorCount))
     }
 
     static func starterColors<R: RandomNumberGenerator>(using random: inout R) -> [BlockColor] {
@@ -78,7 +85,7 @@ struct DifficultyProfile: Equatable, Sendable {
     }
 }
 
-/// Numeric levels update the HUD and pace silently. Only a change of
+/// Numeric levels update the HUD and pace without pausing. Only a change of
 /// difficulty stage can request a board reset and preparation break.
 struct StageSignals {
     static let reminderInterval = 25.0

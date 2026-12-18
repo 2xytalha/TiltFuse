@@ -26,103 +26,136 @@ struct MainMenu: View {
 
     var body: some View {
         RushPage(animated: true) {
-            VStack(spacing: 16) {
-                HStack {
-                    Spacer()
-                    Button {
-                        ArcadeFeedback.click()
-                        openSettings()
-                    } label: {
-                        Image(systemName: "gearshape.fill")
-                            .font(.system(size: 21, weight: .bold))
-                            .foregroundStyle(TiltFuseColors.rushBlue)
-                            .frame(width: 48, height: 48)
-                            .arcadeCard(18)
-                    }
-                    .buttonStyle(ArcadePressStyle(cornerRadius: 18))
-                    .accessibilityLabel("Ayarlar")
-                }
-
+            VStack(spacing: 14) {
                 Image("DropRushWordmark")
                     .resizable()
                     .scaledToFit()
-                    .frame(maxWidth: 320, maxHeight: 218)
+                    .frame(maxWidth: 288, maxHeight: 190)
+                    .padding(.horizontal, 36)
+                    .frame(maxWidth: .infinity)
                     .accessibilityLabel("Drop Rush")
                     .accessibilityAddTraits(.isHeader)
-                    .padding(.bottom, 6)
+                    .overlay(alignment: .topTrailing) {
+                        Button {
+                            ArcadeFeedback.click()
+                            openSettings()
+                        } label: {
+                            Image(systemName: "gearshape.fill")
+                                .font(.system(size: 20, weight: .bold))
+                                .foregroundStyle(TiltFuseColors.rushBlue)
+                                .frame(width: 46, height: 46)
+                                .arcadeCard(17)
+                        }
+                        .buttonStyle(ArcadePressStyle(cornerRadius: 17))
+                        .accessibilityLabel("Ayarlar")
+                    }
 
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Oyun modunu seç")
                         .font(.system(.subheadline, design: .rounded, weight: .heavy))
-                        .foregroundStyle(TiltFuseColors.ink)
                         .accessibilityAddTraits(.isHeader)
                         .padding(.leading, 5)
                     ForEach(GameMode.allCases, id: \.self) { mode in
-                        modeButton(mode)
+                        if mode == .daily {
+                            // Re-read the record after midnight even when the menu stays open.
+                            TimelineView(.everyMinute) { context in
+                                ModeCard(mode: mode, day: DailyChallenge(date: context.date), start: start)
+                            }
+                        } else {
+                            ModeCard(mode: mode, day: nil, start: start)
+                        }
                     }
                 }
             }
         }
     }
+}
 
-    private func modeButton(_ mode: GameMode) -> some View {
-        let timed = mode == .blitz
-        let foreground = timed ? TiltFuseColors.ink : Color.white
-        let accent = timed ? TiltFuseColors.rushOrange : TiltFuseColors.rushBlue
-        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
-        return Button {
+private struct ModeCard: View {
+    let mode: GameMode
+    let day: DailyChallenge?
+    let start: (GameMode) -> Void
+
+    private var accent: Color {
+        switch mode {
+        case .endless: TiltFuseColors.rushBlue
+        case .blitz: TiltFuseColors.rushOrange
+        case .daily: TiltFuseColors.dailyInk
+        }
+    }
+
+    private var ramp: LinearGradient {
+        switch mode {
+        case .endless: TiltFuseColors.blueRamp
+        case .blitz: TiltFuseColors.goldRamp
+        case .daily: TiltFuseColors.dailyRamp
+        }
+    }
+
+    private var symbol: String {
+        switch mode {
+        case .endless: "infinity"
+        case .blitz: "bolt.fill"
+        case .daily: "calendar"
+        }
+    }
+
+    private var detail: String {
+        switch mode {
+        case .endless: "5 can · Sınırsız süre"
+        case .blitz: "2 dakika · Kombolarla süre kazan"
+        case .daily: "100 blok · Her gün yeni bir dizi"
+        }
+    }
+
+    var body: some View {
+        let record = GameManager.record(for: mode, on: day)
+        let shape = RoundedRectangle(cornerRadius: 25, style: .continuous)
+        Button {
             ArcadeFeedback.click()
             start(mode)
         } label: {
-            VStack(alignment: .leading, spacing: 13) {
-                HStack(spacing: 12) {
-                    Image(systemName: timed ? "bolt.fill" : "infinity")
-                        .font(.system(size: 29, weight: .black))
-                        .foregroundStyle(timed ? TiltFuseColors.rushOrange : TiltFuseColors.rushBlue)
-                        .frame(width: 55, height: 55)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 18))
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(mode.title)
-                            .font(.system(.title2, design: .rounded, weight: .black))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.70)
-                        Text(timed ? "2 dakika · Kombolarla süre kazan" : "5 can · Sınırsız süre")
-                            .font(.system(.caption, design: .rounded, weight: .semibold))
-                            .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.system(size: 25, weight: .black, design: .rounded))
+                    .foregroundStyle(accent)
+                    .frame(width: 48, height: 48)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(mode.title)
+                        .font(.system(.title2, design: .rounded, weight: .black))
+                        .lineLimit(1).minimumScaleFactor(0.68)
+                    Text(detail)
+                        .font(.system(.caption, design: .rounded, weight: .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 5) {
+                        Image(systemName: "trophy.fill").accessibilityHidden(true)
+                        Text(mode == .daily ? "Bugün" : "Rekor")
+                        Text(record.formatted()).monospacedDigit()
                     }
-                    Spacer(minLength: 0)
+                    .lineLimit(1).minimumScaleFactor(0.67)
+                    .font(.system(.caption, design: .rounded, weight: .heavy))
+                    .padding(.horizontal, 9).padding(.vertical, 5)
+                    .background(.white.opacity(mode == .blitz ? 0.34 : 0.17), in: Capsule())
+                    .padding(.top, 3)
                 }
-
-                HStack(spacing: 9) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Label("Rekor", systemImage: "trophy.fill")
-                            .font(.system(.caption2, design: .rounded, weight: .bold))
-                        Text(GameManager.record(for: mode).formatted())
-                            .font(.system(.title3, design: .rounded, weight: .heavy))
-                            .monospacedDigit()
-                            .lineLimit(1).minimumScaleFactor(0.6)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Spacer(minLength: 0)
-                    Label("Başla", systemImage: "play.fill")
-                        .font(.system(.subheadline, design: .rounded, weight: .heavy))
-                        .foregroundStyle(accent)
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 40)
-                        .background(.white, in: Capsule())
-                }
-                .padding(5)
-                .background(.white.opacity(timed ? 0.32 : 0.16), in: RoundedRectangle(cornerRadius: 18))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "play.fill")
+                    .font(.system(size: 15, weight: .black))
+                    .foregroundStyle(accent)
+                    .frame(width: 36, height: 36)
+                    .background(.white, in: Circle())
+                    .accessibilityHidden(true)
             }
-            .foregroundStyle(foreground)
-            .padding(15)
-            .background(timed ? TiltFuseColors.goldRamp : TiltFuseColors.blueRamp, in: shape)
+            .foregroundStyle(mode == .blitz ? TiltFuseColors.ink : Color.white)
+            .padding(.horizontal, 15)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity, minHeight: 112)
+            .background(ramp, in: shape)
             .overlay(shape.strokeBorder(.white, lineWidth: 2))
         }
-        .buttonStyle(ArcadePressStyle(cornerRadius: 26))
+        .buttonStyle(ArcadePressStyle(cornerRadius: 25))
         .accessibilityElement(children: .combine)
         .accessibilityHint("Oyunu başlatır")
     }

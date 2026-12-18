@@ -10,6 +10,7 @@ final class AudioManager {
     private var whooshVoices: [AVAudioPlayer] = []
     private let cueBank = ArcadeCueBank()
     private var startPending = false
+    private var resultCue = ArcadeCue.gameOver
     private var effectsActive = false
     private var cursor = 0
     private var stage: DifficultyProfile.Stage = .opening
@@ -74,10 +75,11 @@ final class AudioManager {
 
     /// Called once while the ending round is still active. The result
     /// playback policy lets this cue (and the final damage sound) finish.
-    func finishRound() {
+    func finishRound(cue ending: ArcadeCue = .gameOver) {
+        resultCue = ending
         guard effectsActive, effectsVolume > 0 else { return }
         cueBank.stop(keeping: [.damage])
-        cue(.gameOver)
+        cue(ending)
     }
 
     private func playMusic() {
@@ -139,7 +141,7 @@ final class AudioManager {
         let wasActive = effectsActive
         effectsActive = false
         if wasActive { stopMatchEffects() }
-        cueBank.stop(keeping: keepResultTail ? [.damage, .gameOver] : [])
+        cueBank.stop(keeping: keepResultTail ? [.damage, resultCue] : [])
     }
 
     private func stopMatchEffects() {

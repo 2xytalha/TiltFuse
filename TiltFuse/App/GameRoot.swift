@@ -132,8 +132,16 @@ struct GameRoot: View {
             .allowsHitTesting(isPlaying)
             // Keep the SpriteView mounted; menus are separate input and
             // accessibility regions and never restart a paused round.
-            if manager.isGameOver { gameOverOverlay }
-            else if manuallyPaused || phase != .active { pauseOverlay }
+            if manager.isGameOver {
+                if let result = manager.dailyResult {
+                    DailyResultsView(result: result, highScore: manager.highScore,
+                                     newRecord: manager.dailyRecordBeaten,
+                                     restart: { restart() }, home: returnToMainMenu)
+                        .disabled(phase != .active)
+                } else {
+                    gameOverOverlay
+                }
+            } else if manuallyPaused || phase != .active { pauseOverlay }
         }
         .task(id: manager.isGameOver) {
             guard manager.isGameOver else { return }
@@ -192,20 +200,8 @@ struct GameRoot: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Skor \(manager.score.formatted())")
 
-            VStack(spacing: 3) {
-                Text(timed ? "BLITZ" : "SV \(manager.difficulty.level)")
-                    .font(.system(size: 13, weight: .black, design: .rounded))
-                    .foregroundStyle(timed ? TiltFuseColors.rushOrange : TiltFuseColors.rushBlue)
-                    .monospacedDigit()
-                paletteDots
-            }
-            .padding(.horizontal, 6)
-            .hudCard(timed ? TiltFuseColors.cream : TiltFuseColors.sky,
-                     accent: timed ? TiltFuseColors.gold : TiltFuseColors.rim)
-            .frame(width: 78)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(timed ? "Blitz, \(manager.difficulty.colorCount) renk"
-                                : "Seviye \(manager.difficulty.level), \(manager.difficulty.colorCount) renk")
+            modeIndicator
+                .frame(width: 78)
 
             VStack(spacing: 1) {
                 Label(timed ? "KALAN" : "SÜRE", systemImage: timed ? "bolt.fill" : "clock")
@@ -240,6 +236,41 @@ struct GameRoot: View {
         }
         .font(.system(size: 10, weight: .bold, design: .rounded))
         .lineLimit(1)
+    }
+
+    private var modeIndicator: some View {
+        let title: String
+        let accent: Color
+        let fill: Color
+        let border: Color
+        switch manager.mode {
+        case .daily:
+            title = "DAILY"
+            accent = TiltFuseColors.dailyInk
+            fill = TiltFuseColors.iris
+            border = TiltFuseColors.dailyInk
+        case .blitz:
+            title = "BLITZ"
+            accent = TiltFuseColors.rushOrange
+            fill = TiltFuseColors.cream
+            border = TiltFuseColors.gold
+        case .endless:
+            title = "SV \(manager.difficulty.level)"
+            accent = TiltFuseColors.rushBlue
+            fill = TiltFuseColors.sky
+            border = TiltFuseColors.rim
+        }
+        let spoken = manager.mode == .endless ? "Seviye \(manager.difficulty.level)" : manager.mode.title
+        return VStack(spacing: 3) {
+            Text(title)
+                .font(.system(size: 13, weight: .black, design: .rounded))
+                .foregroundStyle(accent).monospacedDigit()
+            paletteDots
+        }
+        .padding(.horizontal, 6)
+        .hudCard(fill, accent: border)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(spoken), \(manager.difficulty.colorCount) renk")
     }
 
     private var paletteDots: some View {
@@ -296,6 +327,7 @@ struct GameRoot: View {
                                  symbol: "clock", accent: TiltFuseColors.rushOrange, fill: TiltFuseColors.cream)
                 }
                 MenuAction("Devam Et", symbol: "play.fill") { manuallyPaused = false }
+                if let daily = manager.daily { DailyPauseDetails(round: daily) }
                 AudioLevels(music: $musicVolume, effects: $effectsVolume)
                 tiltOptions
                 if manager.mode == .blitz {
@@ -452,7 +484,10 @@ private struct RoundFooter: View {
             let wing = max(0, (geometry.size.width - side) / 2 - gap)
             HStack(spacing: gap) {
                 VStack(spacing: 4) {
-                    if manager.mode == .blitz {
+                    if let daily = manager.daily {
+                        dailyProgress(daily)
+                        targetCard("Günün rekoru", value: manager.highScore.formatted(), fill: TiltFuseColors.iris)
+                    } else if manager.mode == .blitz {
                         fever
                         targetCard("Kazanılan süre", value: "+\(BlitzRound.bonusText(manager.blitz.bonusSeconds)) sn", fill: TiltFuseColors.sky)
                     } else {
@@ -465,7 +500,7 @@ private struct RoundFooter: View {
                     .frame(width: side, height: side)
                 VStack(spacing: 4) {
                     combo
-                    if manager.mode == .blitz {
+                    if manager.mode != .endless {
                         targetCard("En iyi kombo", value: "×\(manager.bestCombo)",
                                    fill: TiltFuseColors.iris)
                     } else {
@@ -478,6 +513,19 @@ private struct RoundFooter: View {
             .lineLimit(1)
             .minimumScaleFactor(0.76)
         }
+    }
+
+    private func dailyProgress(_ round: DailyRound) -> some View {
+        VStack(spacing: 1) {
+            Text("BLOK").font(.system(size: 10, weight: .bold, design: .rounded))
+            Text("\(round.drops) / \(DailyRound.limit)")
+                .font(.system(size: 18, weight: .black, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(TiltFuseColors.dailyInk)
+        }
+        .hudCard(.white, accent: TiltFuseColors.dailyInk)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(DailyRound.limit) bloktan \(round.drops) tanesi geldi")
     }
 
     private var fever: some View {
@@ -551,19 +599,35 @@ private struct RoundFooter: View {
         .accessibilityLabel("\(manager.lives) can, en fazla \(RoundLives.maximum)")
     }
 
+    @ViewBuilder
     private var preview: some View {
-        let tint = Color(uiColor: BlockNode.tint(manager.preview.color))
-        return VStack(spacing: 3) {
-            Text("SIRADA")
-                .font(.system(size: 10, weight: .heavy, design: .rounded))
-                .foregroundStyle(TiltFuseColors.rushBlue)
-            RushBlockFace(tint: tint)
-                .frame(width: 39, height: 39)
+        if let color = manager.nextColor {
+            let tint = Color(uiColor: BlockNode.tint(color))
+            VStack(spacing: 3) {
+                Text("SIRADA")
+                    .font(.system(size: 10, weight: .heavy, design: .rounded))
+                    .foregroundStyle(TiltFuseColors.rushBlue)
+                RushBlockFace(tint: tint)
+                    .frame(width: 39, height: 39)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .arcadeCard(24, fill: .white, accent: tint)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Sıradaki blok, \(color.title)")
+        } else if let remaining = manager.finalSeconds {
+            VStack(spacing: 3) {
+                Image(systemName: "flag.checkered")
+                    .font(.system(size: 18, weight: .heavy))
+                Text("\(remaining) sn")
+                    .font(.system(size: 18, weight: .black, design: .rounded))
+                    .monospacedDigit()
+            }
+            .foregroundStyle(TiltFuseColors.dailyInk)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .arcadeCard(24, fill: TiltFuseColors.iris, accent: TiltFuseColors.dailyInk)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Son eşleşmeler için \(remaining) saniye")
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .arcadeCard(24, fill: .white, accent: tint)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Sıradaki blok, \(manager.preview.color.title)")
     }
 
     private var combo: some View {

@@ -1,7 +1,7 @@
 enum ModeChecks {
     static func run() {
-        precondition(GameMode.endless.recordKey == "tiltfuse.highScore")
-        precondition(GameMode.blitz.recordKey != GameMode.endless.recordKey)
+        precondition(GameMode.endless.recordKey() == "tiltfuse.highScore")
+        precondition(GameMode.blitz.recordKey() != GameMode.endless.recordKey())
         let opening = GameMode.blitz.profile(at: 0)
         let finish = GameMode.blitz.profile(at: 120)
         precondition(opening.spawnInterval < DifficultyProfile.initial.spawnInterval)
@@ -13,11 +13,12 @@ enum ModeChecks {
         checkComboWindows()
         checkClockAndFever()
         checkOverflow()
+        DailyChecks.run()
         print("PASS Blitz active time, Fever, overflow saves and mode isolation")
     }
 
     private static func checkComboWindows() {
-        for (mode, window) in [(GameMode.endless, 3.0), (.blitz, 2.5)] {
+        for (mode, window) in [(GameMode.endless, 3.0), (.blitz, 2.5), (.daily, 3.0)] {
             var scoring = RoundScoring(mode: mode)
             scoring.resolve(sizes: [3], at: 0)
             scoring.expire(at: window - 0.01)
@@ -71,12 +72,12 @@ enum ModeChecks {
     }
 
     private static func checkOverflow() {
-        let a = BlitzOverflow.Sample(id: BlockID(rawValue: 1), resting: true, speed: 0, spin: 0)
-        let b = BlitzOverflow.Sample(id: BlockID(rawValue: 2), resting: true, speed: 0, spin: 0)
-        let slow = BlitzOverflow.Sample(id: a.id, resting: false, speed: 1, spin: -0.1)
-        let moving = BlitzOverflow.Sample(id: a.id, resting: false, speed: 40, spin: 0)
-        let rotating = BlitzOverflow.Sample(id: a.id, resting: false, speed: 0, spin: -0.5)
-        var risk = BlitzOverflow()
+        let a = BoardOverflow.Sample(id: BlockID(rawValue: 1), resting: true, speed: 0, spin: 0)
+        let b = BoardOverflow.Sample(id: BlockID(rawValue: 2), resting: true, speed: 0, spin: 0)
+        let slow = BoardOverflow.Sample(id: a.id, resting: false, speed: 1, spin: -0.1)
+        let moving = BoardOverflow.Sample(id: a.id, resting: false, speed: 40, spin: 0)
+        let rotating = BoardOverflow.Sample(id: a.id, resting: false, speed: 0, spin: -0.5)
+        var risk = BoardOverflow()
         precondition(risk.inspect([a], at: 0) == 3)
         precondition(risk.inspect([a, b], at: 1) == 2)
         risk.rescue(a.id)

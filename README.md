@@ -2,18 +2,30 @@
 
 ![Drop Rush logo](TiltFuse/Resources/Assets.xcassets/DropRushWordmark.imageset/DropRushWordmark.png)
 
-iPhone için serbest fizik tabanlı Match-3+ oyunu. Drop Rush, Endless Flow ve 2-Minute Blitz modlarını içerir. TiltFuse repo ve Xcode hedefinin eski teknik kod adıdır.
+iPhone için serbest fizik tabanlı Match-3+ oyunu. Drop Rush, Endless Flow, 2-Minute Blitz ve Daily Seed modlarını içerir. TiltFuse repo ve Xcode hedefinin eski teknik kod adıdır.
 
 [Görsel kimlik](docs/DropRush-Brand.md)
 
 [Modüler teknik brif](docs/TiltFuse-Modular-Tech-Spec.md) · [Dosya ağacı](docs/TiltFuse-Modular-Tech-Spec.md#repo) · [Dağıtım ayarları](docs/TiltFuse-Modular-Tech-Spec.md#ci) · [Kopyalanabilir komutlar](docs/TiltFuse-Modular-Tech-Spec.md#komut)
+
+## v0.13.0 · Daily Seed
+
+Günün 100 bloğuyla en yüksek skoru hedefle. Günlük oyun çevrimdışı çalışır, sınırsız tekrar oynanabilir ve 00.00 UTC’de yenilenir. Gün değişirken açık olan tur başladığı güne aittir. Yeniden başlatılan tur güncel tarihi kullanır.
+
+- Başlangıçta dört renkli dört sabit blok vardır. Aynı günün açılış düzeni ve sonraki 100 rengin sırası herkes için aynıdır. Fırlatma ve eğim hareketleri, açık şeritler ve fizik sonuçları oyuncuya bağlıdır.
+- Her 1,25 oyun saniyesinde bir yeni blok gelir. Şeritler doluysa veya özel bir patlama sürüyorsa sıra kaybolmadan bekler. Yardım ağırlıkları, aşama geçişleri, canlar ve Fever bu modda kullanılmaz.
+- Kombo penceresi 3 saniyedir. Dörtlüde Cross Blast, beş ve üstünde Board Clear geçerlidir. Çizginin üzerinde kalan blokları kurtarmak için 3 saniye vardır. Yüzüncü bloktan sonra son eşleşmelere 3 oyun saniyesi tanınır.
+- Tur bittiğinde tamamlanan ve taşma ile sona eren oyunların en iyi skoru, tarih ve kural sürümüne göre cihazda saklanır. Erken çıkış ve yeniden başlatma günlük rekoru değiştirmez.
+- **Skoru Paylaş**, ekran görüntüsü almadan tarih, skor, en iyi kombo, blok sayısı, sonuç ve kural sürümünden bir kart üretir. Paylaşım yalnızca oyuncunun seçimiyle yapılır.
+
+Cihaz kontrolü için Daily Seed’i iki kez açıp ilk renklerle açılış düzenini karşılaştır. Duraklatıp devam ettiğinde sıradaki renk ve sayaç korunmalı. Tur sonunda **Skoru Paylaş** ile kartı ve cihazın paylaşım ekranını kontrol et.
 
 ## İlk doğrulama
 
 1. ZIP içeriğini, gizli `.github` klasörü dahil, repo köküne koy. `TiltFuse.xcodeproj`, `TiltFuse/`, `ci/` ve `.github/` aynı seviyede olmalı.
 2. `main` push’unda, PR açıldığında veya **Actions → TiltFuse · Verify and unsigned IPA** üzerinden doğrulamayı çalıştır. Normal iş için Apple anahtarı gerekmez.
 3. Günlükte Xcode 26.3, iOS 26.2 SDK, Swift 6.2.x, BFS ve oyun kuralları kontrolleri ve iki iPhone derlemesini kontrol et. Çıktı **Artifacts** altında imzasız IPA ve SHA-256 özetidir. Telefonda açmadan önce IPA’yı uygun sertifikayla imzala.
-4. Cihazda 12 blok düşer. **Duraklat** konumları korur, **Yeniden başla** sahneyi sıfırlar. Güncel mekanikleri aşağıdaki v0.2.0 bölümünde dene.
+4. Ana menüden üç moddan birini seç. **Duraklat** konumları korur, **Yeniden Başlat** sahneyi sıfırlar.
 
 ## Paketin sınırı
 

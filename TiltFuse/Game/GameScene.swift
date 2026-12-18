@@ -30,7 +30,7 @@ final class GameScene: SKScene {
     private let boardCamera = SKCameraNode()
     private let ceiling = SKShapeNode()
     private var ceilingHazard = CeilingHazard()
-    private var overflow = BlitzOverflow()
+    private var overflow = BoardOverflow()
     private var pendingDamage = false
     private var ceilingY: CGFloat { CGFloat(CeilingLayout.ceilingY(height: Double(size.height))) }
     private var cameraShake = CameraShake()
@@ -153,10 +153,17 @@ final class GameScene: SKScene {
         warning.zPosition = 0
         scene.addChild(warning)
 
-        var random = SystemRandomNumberGenerator()
-        let colors = DifficultyProfile.starterColors(using: &random)
-        for (position, color) in zip(BlockLayout.starterPositions(using: &random), colors) {
-            scene.addBlock(color: color, at: CGPoint(x: CGFloat(position.x), y: CGFloat(position.y)))
+        if let daily = manager.daily {
+            for starter in daily.challenge.starters {
+                let point = CGPoint(x: CGFloat(starter.position.x), y: CGFloat(starter.position.y))
+                scene.addBlock(color: starter.color, at: point)
+            }
+        } else {
+            var random = SystemRandomNumberGenerator()
+            let colors = DifficultyProfile.starterColors(using: &random)
+            for (position, color) in zip(BlockLayout.starterPositions(using: &random), colors) {
+                scene.addBlock(color: color, at: CGPoint(x: CGFloat(position.x), y: CGFloat(position.y)))
+            }
         }
         return scene
     }
@@ -312,10 +319,12 @@ final class GameScene: SKScene {
         manager?.tick(at: clock.time, elapsed: clock.elapsed)
         if manager?.mode == .endless { updateStage() }
         guard !clock.preparing else { return }
-        processInput()
+        // A fuse confirmed by the previous simulation still counts. No new
+        // input is processed once the final Daily play window has closed.
+        if manager?.daily?.secondsLeft(at: clock.time) != 0 { processInput() }
         // A last-frame grab or completed fusion can still rescue a full board.
-        if let manager, manager.mode == .blitz {
-            manager.updateOverflow(blitzCountdown())
+        if let manager, manager.mode.usesOverflow {
+            manager.updateOverflow(overflowCountdown(), at: clock.time)
             if manager.isGameOver {
                 freezeFinishedRound()
                 return
@@ -364,9 +373,9 @@ final class GameScene: SKScene {
         clusterFuse = ClusterFuse()
     }
 
-    private func blitzCountdown() -> Int? {
+    private func overflowCountdown() -> Int? {
         let line = CeilingLayout.dangerY(height: Double(size.height))
-        var samples: [BlitzOverflow.Sample] = []
+        var samples: [BoardOverflow.Sample] = []
         for (id, block) in blocks {
             let y = Double(block.position.y)
             guard y + BlockLayout.radius >= line, incoming[id] == nil,
@@ -1142,13 +1151,16 @@ final class GameScene: SKScene {
     }
 
     private func spawnIfDue() {
-        // Higher levels allow independent overlapping descents, not batches.
-        // Busy lanes consume their slot; missed slots never accumulate.
-        let difficulty = manager?.difficulty ?? .initial
-        guard clock.time >= spawnBlockedUntil, let manager,
-              spawnCadence.takeSlot(at: clock.time, incomingCount: incoming.count, difficulty: difficulty),
-              blocks.count < SpawnCadence.safetyCapacity(width: Double(size.width), height: Double(size.height)) else { return }
-        let palette = difficulty.palette
+        guard clock.time >= spawnBlockedUntil, let manager else { return }
+        let difficulty = manager.difficulty
+        if let daily = manager.daily {
+            guard daily.isDue(at: clock.time), incoming.count < difficulty.maximumIncoming else { return }
+        } else {
+            guard spawnCadence.takeSlot(at: clock.time, incomingCount: incoming.count,
+                                       difficulty: difficulty) else { return }
+        }
+        guard blocks.count < SpawnCadence.safetyCapacity(width: Double(size.width),
+                                                        height: Double(size.height)) else { return }
         let positions = BlockLayout.spawnLanes(width: Double(size.width)).map { CGFloat($0) }
         let spawnY = CGFloat(CeilingLayout.spawnY(height: Double(size.height)))
         let candidates = (0..<positions.count).map { offset in
@@ -1163,11 +1175,22 @@ final class GameScene: SKScene {
                 let occupied = ContactGeometry.corners(center: other, angle: Double(block.zRotation))
                 return ContactGeometry.distance(polygon, occupied) < 2
             }
-        }) else { return }
-        let next = manager.mode == .endless
-            ? rescue.color(forSuccessfulSpawn: palette, roll: Double.random(in: 0..<1))
-            : (palette.randomElement() ?? .mint)
-        let color = manager.consumePreview(next: next)
+        }) else {
+            // A full board must not skip a daily color or run the lane search at 120 Hz.
+            if manager.mode == .daily { spawnBlockedUntil = clock.time + 0.1 }
+            return
+        }
+        let color: BlockColor
+        switch manager.mode {
+        case .daily:
+            guard let accepted = manager.acceptDailyDrop(at: clock.time) else { return }
+            color = accepted
+        case .endless:
+            let next = rescue.color(forSuccessfulSpawn: difficulty.palette, roll: Double.random(in: 0..<1))
+            color = manager.consumePreview(next: next)
+        case .blitz:
+            color = manager.consumePreview(next: difficulty.palette.randomElement() ?? .mint)
+        }
         addBlock(color: color, at: position, incoming: true)
         spawnIndex += 1
     }
