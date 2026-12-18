@@ -12,13 +12,35 @@ enum ArcadeTextures {
     static let tileSide = faceSide + 2 * padding
     private static let tileSize = CGSize(width: tileSide, height: tileSide)
     private static let tileRect = CGRect(origin: .zero, size: tileSize).insetBy(dx: padding, dy: padding)
-    private static var tiles: [BlockColor: SKTexture] = [:]
+    private struct TileKey: Hashable {
+        let color: BlockColor
+        let theme: BlockTheme
+    }
+    private struct TileArt {
+        let texture: SKTexture
+        let image: UIImage
+    }
+    // At most five themes × eleven colors. Preview and scene share the same raster.
+    private static var tiles: [TileKey: TileArt] = [:]
     private static var backdrop: (size: CGSize, texture: SKTexture)?
 
-    static func tile(_ color: BlockColor) -> SKTexture {
-        if let cached = tiles[color] { return cached }
+    static func tile(_ color: BlockColor, theme: BlockTheme) -> SKTexture {
+        artwork(color, theme: theme).texture
+    }
+
+    static func tileImage(_ color: BlockColor, theme: BlockTheme) -> UIImage {
+        artwork(color, theme: theme).image
+    }
+
+    private static func artwork(_ color: BlockColor, theme: BlockTheme) -> TileArt {
+        let key = TileKey(color: color, theme: theme)
+        if let cached = tiles[key] { return cached }
         let tint = BlockNode.tint(color)
-        let texture = render(size: tileSize, scale: 3) { context in
+        let image = raster(size: tileSize, scale: 3) { context in
+            if theme != .classic {
+                drawAlternate(context, tint: tint, theme: theme)
+                return
+            }
             let rim = rounded(tileRect, radius: 12)
             context.saveGState()
             context.setShadow(offset: .zero, blur: 9, color: tint.withAlphaComponent(0.45).cgColor)
@@ -68,30 +90,90 @@ enum ArcadeTextures {
             context.restoreGState()
             stroke(context, face, color: .white.withAlphaComponent(0.32), width: 0.9)
         }
-        tiles[color] = texture
-        return texture
+        guard let image else { return TileArt(texture: clearPixel, image: UIImage()) }
+        let texture = SKTexture(cgImage: image)
+        texture.filteringMode = .linear
+        let artwork = TileArt(texture: texture, image: UIImage(cgImage: image, scale: 3, orientation: .up))
+        tiles[key] = artwork
+        return artwork
     }
 
-    private static var symbols: [BlockColor: SKTexture] = [:]
-
-    static func symbol(_ color: BlockColor) -> SKTexture {
-        if let cached = symbols[color] { return cached }
-        let configuration = UIImage.SymbolConfiguration(pointSize: 26, weight: .heavy)
-        let tint = color.darkSymbol ? UIColor(red: 0.10, green: 0.16, blue: 0.31, alpha: 1) : .white
-        guard let image = UIImage(systemName: color.symbolName, withConfiguration: configuration)?
-            .withTintColor(tint, renderingMode: .alwaysOriginal) else { return clearPixel }
-        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 32, height: 32))
-        let square = renderer.image { _ in
-            let factor = min(28 / image.size.width, 28 / image.size.height)
-            let size = CGSize(width: image.size.width * factor, height: image.size.height * factor)
-            image.draw(in: CGRect(x: (32 - size.width) / 2, y: (32 - size.height) / 2,
-                                  width: size.width, height: size.height))
+    private static func drawAlternate(_ context: CGContext, tint: SKColor, theme: BlockTheme) {
+        let radius: CGFloat
+        switch theme {
+        case .classic, .satin: radius = 12
+        case .crystal: radius = 7
+        case .neon: radius = 11
+        case .jelly: radius = 17
         }
-        // Transparent canvas; no opaque patch over the tile's bevel.
-        let texture = SKTexture(image: square)
-        texture.filteringMode = .linear
-        symbols[color] = texture
-        return texture
+        let rim = rounded(tileRect, radius: radius)
+        context.saveGState()
+        context.setShadow(offset: .zero, blur: theme == .neon ? 9 : 4,
+                          color: tint.withAlphaComponent(theme == .neon ? 0.85 : 0.30).cgColor)
+        context.addPath(rim)
+        context.setFillColor(tint.cgColor)
+        context.fillPath()
+        context.restoreGState()
+        context.saveGState()
+        context.addPath(rim)
+        context.clip()
+        switch theme {
+        case .classic: break
+        case .satin:
+            // Matte ceramic: a broad, soft reflection instead of a glossy inset.
+            shade(context, in: tileRect, colors: [.white.withAlphaComponent(0.26), .clear,
+                                                  .black.withAlphaComponent(0.20)])
+            let inner = rounded(tileRect.insetBy(dx: 3, dy: 3), radius: 10)
+            stroke(context, inner, color: .white.withAlphaComponent(0.24), width: 1.2)
+        case .crystal:
+            // Edge-to-edge triangular facets; no icon or glyph at the center.
+            shade(context, in: tileRect, colors: [.white.withAlphaComponent(0.45), .clear,
+                                                  .black.withAlphaComponent(0.26)])
+            let a = CGPoint(x: tileRect.minX, y: tileRect.maxY)
+            let b = CGPoint(x: tileRect.maxX, y: tileRect.maxY)
+            let c = CGPoint(x: tileRect.maxX, y: tileRect.minY)
+            let d = CGPoint(x: tileRect.minX, y: tileRect.minY)
+            let inner = tileRect.insetBy(dx: 10, dy: 10)
+            let m = CGPoint(x: inner.midX, y: inner.midY)
+            fillPolygon(context, points: [a, b, m], color: .white.withAlphaComponent(0.24))
+            fillPolygon(context, points: [b, c, m], color: .black.withAlphaComponent(0.16))
+            fillPolygon(context, points: [c, d, m], color: .black.withAlphaComponent(0.30))
+            fillPolygon(context, points: [d, a, m], color: .white.withAlphaComponent(0.10))
+            stroke(context, rounded(inner, radius: 3), color: .white.withAlphaComponent(0.42), width: 1)
+        case .neon:
+            // Saturated luminous track surrounding a colored, not black, face.
+            shade(context, in: tileRect, colors: [.white.withAlphaComponent(0.10), .clear,
+                                                  .black.withAlphaComponent(0.25)])
+            let inner = rounded(tileRect.insetBy(dx: 4, dy: 4), radius: 8)
+            stroke(context, inner, color: .white.withAlphaComponent(0.82), width: 2.3)
+            stroke(context, rounded(tileRect.insetBy(dx: 8, dy: 8), radius: 6),
+                   color: .white.withAlphaComponent(0.22), width: 1.1)
+        case .jelly:
+            shade(context, in: tileRect, colors: [.white.withAlphaComponent(0.53), .white.withAlphaComponent(0.10),
+                                                  .clear, .black.withAlphaComponent(0.23)])
+            let face = tileRect.insetBy(dx: 5, dy: 5)
+            stroke(context, rounded(face, radius: 13), color: .white.withAlphaComponent(0.56), width: 1.3)
+            let top = CGRect(x: face.minX + 5, y: face.maxY - 9,
+                             width: face.width - 10, height: 6)
+            context.addPath(rounded(top, radius: 3))
+            context.setFillColor(SKColor.white.withAlphaComponent(0.74).cgColor)
+            context.fillPath()
+            let lower = CGRect(x: face.minX + 11, y: face.minY + 5,
+                               width: face.width - 22, height: 2.6)
+            context.addPath(rounded(lower, radius: 1.3))
+            context.setFillColor(SKColor.white.withAlphaComponent(0.32).cgColor)
+            context.fillPath()
+        }
+        context.restoreGState()
+        stroke(context, rim, color: .white.withAlphaComponent(0.54), width: 0.9)
+    }
+
+    private static func fillPolygon(_ context: CGContext, points: [CGPoint], color: SKColor) {
+        guard points.count >= 3 else { return }
+        context.addLines(between: points)
+        context.closePath()
+        context.setFillColor(color.cgColor)
+        context.fillPath()
     }
 
     static let fuseRing: SKTexture = render(size: tileSize, scale: 3) { context in
@@ -153,19 +235,21 @@ enum ArcadeTextures {
     private static let clearPixel = SKTexture(data: Data([0, 0, 0, 0]), size: CGSize(width: 1, height: 1))
 
     private static func render(size: CGSize, scale: CGFloat, draw: (CGContext) -> Void) -> SKTexture {
-        guard let context = CGContext(data: nil, width: Int(ceil(size.width * scale)),
-                                      height: Int(ceil(size.height * scale)), bitsPerComponent: 8,
-                                      bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
-            return clearPixel
-        }
-        context.scaleBy(x: scale, y: scale)
-        context.clear(CGRect(origin: .zero, size: size))
-        draw(context)
-        guard let image = context.makeImage() else { return clearPixel }
+        guard let image = raster(size: size, scale: scale, draw: draw) else { return clearPixel }
         let texture = SKTexture(cgImage: image)
         texture.filteringMode = .linear
         return texture
+    }
+
+    private static func raster(size: CGSize, scale: CGFloat, draw: (CGContext) -> Void) -> CGImage? {
+        guard let context = CGContext(data: nil, width: Int(ceil(size.width * scale)),
+                                      height: Int(ceil(size.height * scale)), bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.scaleBy(x: scale, y: scale)
+        context.clear(CGRect(origin: .zero, size: size))
+        draw(context)
+        return context.makeImage()
     }
 
     private static func rounded(_ rect: CGRect, radius: CGFloat) -> CGPath {

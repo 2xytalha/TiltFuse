@@ -8,6 +8,14 @@ iPhone için serbest fizik tabanlı Match-3+ oyunu. Drop Rush, Endless Flow, 2-M
 
 [Modüler teknik brif](docs/TiltFuse-Modular-Tech-Spec.md) · [Dosya ağacı](docs/TiltFuse-Modular-Tech-Spec.md#repo) · [Dağıtım ayarları](docs/TiltFuse-Modular-Tech-Spec.md#ci) · [Kopyalanabilir komutlar](docs/TiltFuse-Modular-Tech-Spec.md#komut)
 
+## v0.19.0 · Blok koleksiyonu ve günlük görevler
+
+- Beş sembolsüz blok teması: Klasik (ücretsiz), Saten (2 yıldız), Kristal (5), Neon (9), Jöle (15). Temalar aynı renk kimliklerini ve fizik ölçülerini korur. Oyun, sıradaki blok, eğitim ve koleksiyon aynı önbelleğe alınmış görselleri kullanır.
+- Her UTC gününde üç mini görev: eşleşme/blok temizleme, özel patlama/kombo ve skor kazanılan bitmiş tur. Hedefler güne göre dönüşür; tüm oyun modlarındaki gerçek skor olayları sayılır. Tamamlanan her görev bir yıldızı otomatik kazandırır; yıldızlar harcanmaz.
+- Görev ilerlemesi, yıldızlar ve seçili tema cihazda ayrı bir kayıt olarak saklanır. Günlük sayaç 00:00 UTC'de yenilenir; eski günlere geri dönülmesi tekrar ödül vermez. Öğretici, aşama temizliği ve yarıda bırakılan turlar tamamlanmış tur sayılmaz.
+- Blok sembolleri, SpriteKit sembol katmanı, HUD/öğretici sembolleri ve sembol ayarı kaldırıldı. Titreşim ayarı korunur. Game Center sıralamaları ve oyun ekonomisi değişmedi.
+- Koleksiyon çevrimdışı, cihaz bazlı ve kozmetiktir; Game Center cihazlar arası tema/görev senkronizasyonu yapmaz.
+
 ## v0.18.0 · Game Center ve global sıralamalar
 
 - Ana menüden Endless Flow, 2-Minute Blitz ve Daily Seed için ayrı global/arkadaş sıralamaları, kişisel sıra ve cihaz rekoru.

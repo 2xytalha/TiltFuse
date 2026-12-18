@@ -78,7 +78,6 @@ enum EndlessSaveChecks {
         precondition(store.read() == nil)
         try? Data("corrupt".utf8).write(to: url)
         precondition(store.read() == nil)
-        precondition(Set(BlockColor.allCases.map(\.symbolName)).count == BlockColor.allCases.count)
-        print("PASS atomic Endless checkpoint, score/lives/preview/physics, freeze, stage and combo restore, corruption and symbols")
+        print("PASS atomic Endless checkpoint, score/lives/preview/physics, freeze, stage and combo restore, and corruption")
     }
 }

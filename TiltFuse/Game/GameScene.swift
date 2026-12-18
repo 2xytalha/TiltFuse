@@ -128,19 +128,14 @@ final class GameScene: SKScene {
     private var calibrated = false
     private var lastCheckpoint = -Double.infinity
 
-    var symbolsEnabled = true {
-        didSet {
-            guard oldValue != symbolsEnabled else { return }
-            for block in blocks.values { block.setSymbolVisible(symbolsEnabled) }
-        }
-    }
+    private var theme = BlockTheme.classic
 
     static func makeDemo(manager: GameManager, language: GameLanguage, size: CGSize = boardSize,
-                         saved: EndlessSave? = nil, symbolsEnabled: Bool = true) -> GameScene {
+                         saved: EndlessSave? = nil, theme: BlockTheme = .classic) -> GameScene {
         let scene = GameScene(size: size)
         scene.manager = manager
         scene.language = language
-        scene.symbolsEnabled = symbolsEnabled
+        scene.theme = theme
         scene.scaleMode = .aspectFit
         scene.backgroundColor = .clear
         scene.physicsWorld.gravity = CGVector(dx: 0, dy: CGFloat(JuiceTuning.gravity))
@@ -230,9 +225,8 @@ final class GameScene: SKScene {
                           restoredID: BlockID? = nil) -> BlockNode {
         let id = restoredID ?? BlockID(rawValue: nextID + 1)
         nextID = max(nextID, id.rawValue)
-        let node = BlockNode(id: id, color: color)
+        let node = BlockNode(id: id, color: color, theme: theme)
         node.position = position
-        node.setSymbolVisible(symbolsEnabled)
         node.zPosition = 1
         blocks[id] = node
         matchScanner.invalidate()

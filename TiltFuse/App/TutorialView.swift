@@ -3,6 +3,7 @@ import SwiftUI
 struct TutorialView: View {
     let tiltEnabled: Bool
     let startingRound: Bool
+    let theme: BlockTheme
     let finish: () -> Void
     @Environment(\.gameLanguage) private var language
     @State private var lesson = Lesson.steer
@@ -48,7 +49,7 @@ struct TutorialView: View {
                     .frame(maxWidth: .infinity, minHeight: 88)
                     .arcadeCard(22, fill: solved ? TiltFuseColors.mintWash : .white)
 
-                PracticeBoard(lesson: lesson, tiltEnabled: tiltEnabled, solved: $solved)
+                PracticeBoard(lesson: lesson, tiltEnabled: tiltEnabled, theme: theme, solved: $solved)
                     .id(lesson)
                     .aspectRatio(7.0 / 6.0, contentMode: .fit)
                     .accessibilityElement(children: .ignore)
@@ -81,7 +82,7 @@ private struct PracticeBoard: View {
     let lesson: Lesson
     let tiltEnabled: Bool
     @Binding var solved: Bool
-    @AppStorage("tiltfuse.symbolsEnabled") private var symbolsEnabled = true
+    let theme: BlockTheme
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var position: CGPoint
@@ -89,9 +90,10 @@ private struct PracticeBoard: View {
     @State private var guide = false
     @State private var burst = false
 
-    init(lesson: Lesson, tiltEnabled: Bool, solved: Binding<Bool>) {
+    init(lesson: Lesson, tiltEnabled: Bool, theme: BlockTheme, solved: Binding<Bool>) {
         self.lesson = lesson
         self.tiltEnabled = tiltEnabled
+        self.theme = theme
         _solved = solved
         _position = State(initialValue: lesson.start)
     }
@@ -119,10 +121,10 @@ private struct PracticeBoard: View {
                 if !solved {
                     target(unit)
                     neighbors(unit)
-                    tile(position, tint, unit)
+                    tile(position, lessonColor, unit)
                     if !dragging && (lesson != .steer || abs(position.x - 5) > 0.65) { hint(unit) }
                 } else if lesson == .steer {
-                    tile(lesson.target, tint, unit)
+                    tile(lesson.target, lessonColor, unit)
                 } else if lesson != .ceiling {
                     celebration(unit)
                 }
@@ -193,15 +195,18 @@ private struct PracticeBoard: View {
         CGPoint(x: (cell.x + 0.5) * unit, y: (cell.y + 0.5) * unit)
     }
 
-    private func tile(_ cell: CGPoint, _ color: Color, _ unit: CGFloat, symbol: BlockColor? = nil) -> some View {
-        let lessonColor: BlockColor = switch lesson {
+    private var lessonColor: BlockColor {
+        switch lesson {
         case .steer: .blue
         case .three: .rose
         case .four: .mint
         case .five: .violet
         case .ceiling: .honey
         }
-        return RushBlockFace(tint: color, symbol: symbolsEnabled ? (symbol ?? lessonColor) : nil)
+    }
+
+    private func tile(_ cell: CGPoint, _ color: BlockColor, _ unit: CGFloat) -> some View {
+        ThemedBlockFace(color: color, theme: theme)
             .frame(width: unit * 0.94, height: unit * 0.94)
             .position(point(cell, unit))
     }
@@ -216,16 +221,16 @@ private struct PracticeBoard: View {
     @ViewBuilder
     private func neighbors(_ unit: CGFloat) -> some View {
         ForEach(lesson.neighbors, id: \.self) { column in
-            tile(CGPoint(x: CGFloat(column), y: 5), tint, unit)
+            tile(CGPoint(x: CGFloat(column), y: 5), lessonColor, unit)
         }
         if lesson == .four || lesson == .five {
-            tile(CGPoint(x: 0, y: 5), TiltFuseColors.gold, unit, symbol: .honey)
-            tile(CGPoint(x: 6, y: 5), TiltFuseColors.electric, unit, symbol: .blue)
-            tile(CGPoint(x: 4, y: 4), TiltFuseColors.gold, unit, symbol: .honey)
+            tile(CGPoint(x: 0, y: 5), .honey, unit)
+            tile(CGPoint(x: 6, y: 5), .blue, unit)
+            tile(CGPoint(x: 4, y: 4), .honey, unit)
         }
         if lesson == .five {
-            tile(CGPoint(x: 0, y: 4), TiltFuseColors.pink, unit, symbol: .rose)
-            tile(CGPoint(x: 6, y: 4), TiltFuseColors.mint, unit, symbol: .mint)
+            tile(CGPoint(x: 0, y: 4), .rose, unit)
+            tile(CGPoint(x: 6, y: 4), .mint, unit)
         }
     }
 

@@ -24,28 +24,3 @@ struct BoardSnapshot: Sendable {
     let colors: [BlockID: BlockColor]
     let contacts: Set<ContactEdge>
 }
-
-extension BlockColor {
-    var symbolName: String {
-        switch self {
-        case .mint: "drop.fill"
-        case .coral: "heart.fill"
-        case .violet: "moon.fill"
-        case .honey: "star.fill"
-        case .blue: "diamond.fill"
-        case .rose: "sparkle"
-        case .green: "leaf.fill"
-        case .orange: "sun.max.fill"
-        case .lime: "bolt.fill"
-        case .indigo: "hexagon.fill"
-        case .ice: "snowflake"
-        }
-    }
-
-    var darkSymbol: Bool {
-        switch self {
-        case .mint, .honey, .green, .orange, .lime, .ice: true
-        default: false
-        }
-    }
-}

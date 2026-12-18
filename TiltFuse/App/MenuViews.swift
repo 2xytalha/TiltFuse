@@ -85,6 +85,7 @@ struct MainMenu: View {
     let resumeEndless: () -> Void
     let openSettings: () -> Void
     let openLeaderboards: () -> Void
+    let openCollection: (CollectionPage) -> Void
     @State private var endlessExpanded = false
 
     var body: some View {
@@ -124,6 +125,10 @@ struct MainMenu: View {
                     }
                 }
 
+                HStack(spacing: 8) {
+                    MenuAction(language(.dailyMissions), symbol: "checklist", primary: false) { openCollection(.missions) }
+                    MenuAction(language(.blockThemes), symbol: "square.grid.2x2.fill", primary: false) { openCollection(.themes) }
+                }
                 MenuAction(language(.leaderboards), symbol: "trophy.fill", primary: false, action: openLeaderboards)
 
                 Button {
@@ -240,13 +245,10 @@ private struct ModeCard: View {
 struct PlayOptions: View {
     @Environment(\.gameLanguage) private var language
     @Binding var haptics: Bool
-    @Binding var symbols: Bool
 
     var body: some View {
         VStack(spacing: 9) {
             option(.hapticsSetting, icon: "iphone.radiowaves.left.and.right", value: $haptics)
-            Rectangle().fill(TiltFuseColors.sky).frame(height: 1).accessibilityHidden(true)
-            option(.blockSymbols, icon: "square.grid.2x2.fill", value: $symbols)
         }
         .padding(15)
         .arcadeCard()

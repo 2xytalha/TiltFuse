@@ -7,14 +7,14 @@ final class BlockNode: SKNode {
     private(set) var blockColor: BlockColor
     let face: SKSpriteNode
     private let fuseOutline: SKSpriteNode
-    private let symbol: SKSpriteNode
+    private let theme: BlockTheme
 
-    init(id: BlockID, color: BlockColor) {
+    init(id: BlockID, color: BlockColor, theme: BlockTheme) {
         self.id = id
         blockColor = color
+        self.theme = theme
         let size = CGSize(width: ArcadeTextures.tileSide, height: ArcadeTextures.tileSide)
-        face = SKSpriteNode(texture: ArcadeTextures.tile(color), color: .white, size: size)
-        symbol = SKSpriteNode(texture: ArcadeTextures.symbol(color), color: .white, size: CGSize(width: 28, height: 28))
+        face = SKSpriteNode(texture: ArcadeTextures.tile(color, theme: theme), color: .white, size: size)
         fuseOutline = SKSpriteNode(texture: ArcadeTextures.fuseRing, color: .white, size: size)
         super.init()
         physicsBody = BodyFactory.block(side: Self.side)
@@ -22,8 +22,6 @@ final class BlockNode: SKNode {
         fuseOutline.isHidden = true
         fuseOutline.zPosition = 1
         face.addChild(fuseOutline)
-        symbol.zPosition = 0.5
-        face.addChild(symbol)
     }
 
     required init?(coder: NSCoder) { return nil }
@@ -46,11 +44,9 @@ final class BlockNode: SKNode {
 
     func recolor(to color: BlockColor) {
         blockColor = color
-        face.texture = ArcadeTextures.tile(color)
-        symbol.texture = ArcadeTextures.symbol(color)
+        face.texture = ArcadeTextures.tile(color, theme: theme)
     }
 
-    func setSymbolVisible(_ visible: Bool) { symbol.isHidden = !visible }
 
     func setFusing(_ active: Bool) {
         fuseOutline.isHidden = !active

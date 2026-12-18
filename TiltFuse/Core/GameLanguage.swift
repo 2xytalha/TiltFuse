@@ -75,7 +75,7 @@ enum GameText: CaseIterable, Sendable {
     case low, normal, high, enabled, disabled, hideOptions
     case showOptions, recenter, pending, home, pause, paused
     case resume, restart, replay, overflow, boardFull, timeUp
-    case newGame, newRecord, hapticsSetting, blockSymbols
+    case newGame, newRecord, hapticsSetting
     case gameOver, score, finalScore, time, left, timeLeft
     case bestCombo, timeEarned, seconds, dailyShort, blitzShort, level
     case levelShort, colors, blitzRules, dailyRules, blocks, drops
@@ -115,8 +115,165 @@ enum GameText: CaseIterable, Sendable {
     case connectGameCenter, gcChecking, gcOffline, gcUnavailable, gcNoEntries
     case gcRefresh, gcLoading, gcNotRanked, gcPending, gcDailyUTC
 
+    case dailyMissions, blockThemes, missionStars, starsHint
+    case missionMatches, missionBlocks, missionSpecials, missionCombos, missionRounds, missionDone
+    case allMissionsDone, themeClassic, themeSatin, themeCrystal, themeNeon, themeJelly
+    case themeSelected, themeEquip, unlockAtStars
+
     fileprivate var translation: Translation {
         switch self {
+        case .dailyMissions:
+            Translation(en: "Daily missions",
+                        tr: "Günlük görevler",
+                        es: "Misiones diarias",
+                        de: "Tagesmissionen",
+                        fr: "Missions du jour",
+                        ja: "デイリーミッション",
+                        pt: "Missões diárias")
+        case .blockThemes:
+            Translation(en: "Block themes",
+                        tr: "Blok temaları",
+                        es: "Temas de bloques",
+                        de: "Blockdesigns",
+                        fr: "Thèmes des blocs",
+                        ja: "ブロックテーマ",
+                        pt: "Temas de blocos")
+        case .missionStars:
+            Translation(en: "Reward stars",
+                        tr: "Ödül yıldızları",
+                        es: "Estrellas de premio",
+                        de: "Belohnungssterne",
+                        fr: "Étoiles bonus",
+                        ja: "報酬スター",
+                        pt: "Estrelas de recompensa")
+        case .starsHint:
+            Translation(en: "Complete missions to unlock themes.",
+                        tr: "Görevleri tamamla, temaları aç.",
+                        es: "Completa misiones para desbloquear temas.",
+                        de: "Schließe Missionen ab und schalte Designs frei.",
+                        fr: "Termine des missions pour débloquer des thèmes.",
+                        ja: "ミッションを達成してテーマを解放しよう。",
+                        pt: "Conclua missões para desbloquear temas.")
+        case .missionMatches:
+            Translation(en: "Create matches",
+                        tr: "Eşleşme yap",
+                        es: "Crea combinaciones",
+                        de: "Bilde Gruppen",
+                        fr: "Crée des combinaisons",
+                        ja: "マッチを作ろう",
+                        pt: "Faça combinações")
+        case .missionBlocks:
+            Translation(en: "Clear blocks",
+                        tr: "Blok patlat",
+                        es: "Elimina bloques",
+                        de: "Entferne Blöcke",
+                        fr: "Élimine des blocs",
+                        ja: "ブロックを消そう",
+                        pt: "Elimine blocos")
+        case .missionSpecials:
+            Translation(en: "Trigger special blasts (4+)",
+                        tr: "Özel patlama yap (4+)",
+                        es: "Activa explosiones especiales (4+)",
+                        de: "Löse Spezialexplosionen aus (4+)",
+                        fr: "Déclenche des explosions spéciales (4+)",
+                        ja: "特殊爆発を起こそう（4以上）",
+                        pt: "Ative explosões especiais (4+)")
+        case .missionCombos:
+            Translation(en: "Make combo matches",
+                        tr: "Kombolu eşleşme yap",
+                        es: "Haz combinaciones en cadena",
+                        de: "Erziele Kombos",
+                        fr: "Enchaîne des combos",
+                        ja: "コンボを決めよう",
+                        pt: "Faça combos")
+        case .missionRounds:
+            Translation(en: "Finish scored rounds",
+                        tr: "Skorlu tur tamamla",
+                        es: "Termina partidas con puntos",
+                        de: "Beende Runden mit Punkten",
+                        fr: "Termine des parties avec un score",
+                        ja: "スコアを獲得してラウンドを終えよう",
+                        pt: "Termine partidas com pontos")
+        case .missionDone:
+            Translation(en: "Done",
+                        tr: "Tamamlandı",
+                        es: "Hecho",
+                        de: "Erledigt",
+                        fr: "Terminé",
+                        ja: "達成",
+                        pt: "Concluída")
+        case .allMissionsDone:
+            Translation(en: "All daily missions complete!",
+                        tr: "Tüm günlük görevler tamamlandı!",
+                        es: "¡Todas las misiones diarias completadas!",
+                        de: "Alle Tagesmissionen erledigt!",
+                        fr: "Toutes les missions du jour sont terminées !",
+                        ja: "デイリーミッション全達成！",
+                        pt: "Todas as missões diárias concluídas!")
+        case .themeClassic:
+            Translation(en: "Classic",
+                        tr: "Klasik",
+                        es: "Clásico",
+                        de: "Klassisch",
+                        fr: "Classique",
+                        ja: "クラシック",
+                        pt: "Clássico")
+        case .themeSatin:
+            Translation(en: "Satin",
+                        tr: "Saten",
+                        es: "Satén",
+                        de: "Satin",
+                        fr: "Satin",
+                        ja: "サテン",
+                        pt: "Cetim")
+        case .themeCrystal:
+            Translation(en: "Crystal",
+                        tr: "Kristal",
+                        es: "Cristal",
+                        de: "Kristall",
+                        fr: "Cristal",
+                        ja: "クリスタル",
+                        pt: "Cristal")
+        case .themeNeon:
+            Translation(en: "Neon",
+                        tr: "Neon",
+                        es: "Neón",
+                        de: "Neon",
+                        fr: "Néon",
+                        ja: "ネオン",
+                        pt: "Neon")
+        case .themeJelly:
+            Translation(en: "Jelly",
+                        tr: "Jöle",
+                        es: "Gelatina",
+                        de: "Jelly",
+                        fr: "Gelée",
+                        ja: "ジェリー",
+                        pt: "Gelatina")
+        case .themeSelected:
+            Translation(en: "Selected",
+                        tr: "Seçili",
+                        es: "Seleccionado",
+                        de: "Ausgewählt",
+                        fr: "Sélectionné",
+                        ja: "選択中",
+                        pt: "Selecionado")
+        case .themeEquip:
+            Translation(en: "Use theme",
+                        tr: "Temayı kullan",
+                        es: "Usar tema",
+                        de: "Design verwenden",
+                        fr: "Utiliser le thème",
+                        ja: "テーマを使う",
+                        pt: "Usar tema")
+        case .unlockAtStars:
+            Translation(en: "{0} stars",
+                        tr: "{0} yıldız",
+                        es: "{0} estrellas",
+                        de: "{0} Sterne",
+                        fr: "{0} étoiles",
+                        ja: "スター {0} 個",
+                        pt: "{0} estrelas")
         case .leaderboards:
             Translation(en: "Leaderboards",
                         tr: "Sıralamalar",
@@ -688,9 +845,6 @@ enum GameText: CaseIterable, Sendable {
         case .hapticsSetting:
             Translation(en: "Vibration", tr: "Titreşim", es: "Vibración",
                         de: "Vibration", fr: "Vibrations", ja: "振動", pt: "Vibração")
-        case .blockSymbols:
-            Translation(en: "Block symbols", tr: "Blok sembolleri", es: "Símbolos de bloques",
-                        de: "Blocksymbole", fr: "Symboles des blocs", ja: "ブロック記号", pt: "Símbolos dos blocos")
         case .restart:
             Translation(en: "Restart",
                         tr: "Yeniden başlat",

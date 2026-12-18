@@ -62,6 +62,7 @@ final class GameManager: ObservableObject {
     let audio = AudioManager()
     let tilt = TiltController()
     let gameCenter = GameCenterService()
+    let collection = CollectionStore()
 
     func reset(mode: GameMode) {
         self.mode = mode
@@ -168,6 +169,7 @@ final class GameManager: ObservableObject {
             audio.finishRound()
         }
         isGameOver = true
+        if score > 0 { collection.record(.finished) }
         gameCenter.submitFinished(mode: mode, score: score, dayUTC: dailyResult?.challenge.dayUTC)
     }
 
@@ -189,6 +191,9 @@ final class GameManager: ObservableObject {
             blitz.recordResolution(multiplier: scoring.multiplier, elapsed: elapsed)
             if RoundCueSignals.feverCompleted(from: previous, to: blitz) { audio.cue(.fever) }
             updateTimeLeft(at: elapsed)
+        }
+        if points > 0 {
+            collection.record(.resolution(sizes: sizes, extra: cleared, chain: scoring.multiplier))
         }
         publish()
         return points
