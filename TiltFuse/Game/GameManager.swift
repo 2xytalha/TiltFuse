@@ -36,6 +36,7 @@ final class GameManager: ObservableObject {
     @Published private(set) var damageSerial = 0
     private var health = RoundLives()
     private var scoring = RoundScoring()
+    private var cueSignals = RoundCueSignals()
     let haptics = HapticController()
     let audio = AudioManager()
     let tilt = TiltController()
@@ -49,7 +50,8 @@ final class GameManager: ObservableObject {
         preview = BlockPreview(color: mode.profile(at: 0).palette.randomElement() ?? .mint)
         seconds = 0
         haptics.stopPlayers()
-        audio.stopEffects()
+        audio.resetRound()
+        cueSignals = RoundCueSignals()
         scoring = RoundScoring(mode: mode)
         health = RoundLives()
         lives = health.remaining
@@ -62,7 +64,7 @@ final class GameManager: ObservableObject {
         seconds = Int(blitz.deadline)
         timeLeft = 0
         dangerSeconds = nil
-        isGameOver = true
+        finishRound()
         return true
     }
 
@@ -71,7 +73,7 @@ final class GameManager: ObservableObject {
         dangerSeconds = countdown
         if countdown == 0 {
             haptics.damage()
-            isGameOver = true
+            finishRound()
         }
     }
 
@@ -80,7 +82,14 @@ final class GameManager: ObservableObject {
         lives = health.remaining
         damageSerial += 1
         haptics.damage()
-        isGameOver = health.isGameOver
+        audio.cue(.damage)
+        if health.isGameOver { finishRound() }
+    }
+
+    private func finishRound() {
+        guard !isGameOver else { return }
+        audio.finishRound()
+        isGameOver = true
     }
 
     @discardableResult
@@ -88,7 +97,9 @@ final class GameManager: ObservableObject {
         guard !isGameOver, !expireBlitz(at: elapsed) else { return 0 }
         let points = scoring.resolve(sizes: sizes, cleared: cleared, at: time, difficulty: difficulty)
         if mode == .blitz, points > 0 {
+            let previous = blitz
             blitz.recordResolution(multiplier: scoring.multiplier, elapsed: elapsed)
+            if RoundCueSignals.feverCompleted(from: previous, to: blitz) { audio.cue(.fever) }
             updateTimeLeft(at: elapsed)
         }
         publish()
@@ -99,6 +110,7 @@ final class GameManager: ObservableObject {
         let largestCluster = sizes.max() ?? 3
         let level = JuiceTuning.popLevel(blockCount: largestCluster, multiplier: multiplier)
         audio.pop(reward: MatchReward(sizes: sizes, multiplier: multiplier))
+        if sizes.contains(4) { audio.cue(.crossBlast) }
         haptics.pop(level: level)
         return level
     }
@@ -113,22 +125,28 @@ final class GameManager: ObservableObject {
     private func updateTimeLeft(at elapsed: Double) {
         guard mode == .blitz else { return }
         let remaining = blitz.remaining(at: elapsed)
-        if timeLeft != remaining { timeLeft = remaining }
+        if timeLeft != remaining {
+            if let cue = cueSignals.countdown(from: timeLeft, to: remaining) { audio.cue(cue) }
+            timeLeft = remaining
+        }
     }
 
     private func publish() {
         let progress = mode.profile(at: Double(seconds))
         if difficulty != progress {
+            let cue = RoundCueSignals.progression(from: difficulty, to: progress, mode: mode)
             if difficulty.stage != progress.stage {
                 scoring.resetChain()
                 audio.setStage(progress.stage)
             }
             difficulty = progress
+            if let cue { audio.cue(cue) }
         }
         if score != scoring.score { score = scoring.score }
         if score > highScore {
             highScore = score
             UserDefaults.standard.set(highScore, forKey: mode.recordKey)
+            if let cue = cueSignals.record(beaten: true) { audio.cue(cue) }
         }
         if multiplier != scoring.multiplier { multiplier = scoring.multiplier }
         if bestCombo != scoring.bestCombo { bestCombo = scoring.bestCombo }

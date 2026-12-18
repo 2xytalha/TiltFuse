@@ -18,6 +18,8 @@ enum AudioChecks {
         precondition(click.starts(with: "RIFF".utf8) && click.dropFirst(44).contains { $0 != 0 })
         checkMusicAsset()
         checkPlayback()
+        checkArcadeCues()
+        checkCueSignals()
 
         // Check the provided RIFF file, including optional metadata chunks.
         let bytes = Array(try! Data(contentsOf: URL(fileURLWithPath: "TiltFuse/Resources/glass.wav")))
@@ -58,6 +60,85 @@ enum AudioChecks {
         print("PASS original 1.48-second stereo PCM glass.wav")
     }
 
+    private static func checkArcadeCues() {
+        var signatures = Set<Data>()
+        precondition(ArcadeCue.allCases.count == 10)
+        for cue in ArcadeCue.allCases {
+            let data = cue.waveform()
+            let bytes = Array(data)
+            func word(_ index: Int) -> Int {
+                Int(bytes[index]) | Int(bytes[index + 1]) << 8
+            }
+            func longWord(_ index: Int) -> Int { word(index) | word(index + 2) << 16 }
+            precondition(bytes.count > 44 && bytes.count % 2 == 0)
+            precondition(data.starts(with: "RIFF".utf8))
+            precondition(data[8..<12].elementsEqual("WAVE".utf8))
+            precondition(data[12..<16].elementsEqual("fmt ".utf8))
+            precondition(data[36..<40].elementsEqual("data".utf8))
+            precondition(longWord(4) == bytes.count - 8 && longWord(40) == bytes.count - 44)
+            precondition(longWord(16) == 16 && word(20) == 1 && word(22) == 1)
+            precondition(longWord(24) == ArcadeCue.sampleRate && longWord(28) == 2 * ArcadeCue.sampleRate)
+            precondition(word(32) == 2 && word(34) == 16)
+            let duration = Double((bytes.count - 44) / 2) / Double(ArcadeCue.sampleRate)
+            precondition((0.05...1.0).contains(duration))
+            precondition(cue.gain > 0 && cue.gain <= 1)
+            let peak = stride(from: 44, to: bytes.count, by: 2).reduce(0) {
+                max($0, abs(Int(Int16(bitPattern: UInt16(word($1))))))
+            }
+            precondition(peak > 100 && peak <= 28_836, "Missing or clipped generated cue")
+            precondition(word(44) == 0 && word(bytes.count - 2) == 0, "Fade endpoints")
+            precondition(signatures.insert(data).inserted, "Cues must have distinct waveforms")
+            precondition(data == cue.waveform(), "Non-deterministic cue rendering")
+        }
+        print("PASS ten distinct, deterministic, bounded 44.1 kHz PCM arcade cues")
+    }
+
+    private static func checkCueSignals() {
+        var signals = RoundCueSignals()
+        precondition(signals.record(beaten: false) == nil)
+        precondition(signals.record(beaten: true) == .newRecord)
+        precondition(signals.record(beaten: true) == nil)
+        signals = RoundCueSignals()
+        precondition(signals.record(beaten: true) == .newRecord)
+
+        precondition(signals.countdown(from: 7, to: 6) == nil)
+        precondition(signals.countdown(from: 6, to: 5) == .countdown)
+        precondition(signals.countdown(from: 5, to: 5) == nil)
+        precondition(signals.countdown(from: 5, to: 4) == .countdown)
+        // A small bonus must not cause the same final second to keep beeping.
+        precondition(signals.countdown(from: 4, to: 5) == nil)
+        precondition(signals.countdown(from: 5, to: 4) == nil)
+        precondition(signals.countdown(from: 4, to: 3) == .countdown)
+        // A larger Fever extension starts a fresh final-five countdown.
+        precondition(signals.countdown(from: 3, to: 8) == nil)
+        for value in (1...5).reversed() {
+            precondition(signals.countdown(from: value + 1, to: value) == .countdown)
+        }
+        precondition(signals.countdown(from: 1, to: 0) == nil)
+
+        func progress(_ from: Double, _ to: Double, _ mode: GameMode = .endless) -> ArcadeCue? {
+            RoundCueSignals.progression(from: mode.profile(at: from), to: mode.profile(at: to), mode: mode)
+        }
+        precondition(progress(0, 20) == .levelUp)
+        precondition(progress(20, 21) == nil)
+        precondition(progress(180, 200) == .stageUp)
+        precondition(progress(200, 220) == .levelUp)
+        precondition(progress(780, 800) == .stageUp)
+        precondition(progress(800, 820) == .levelUp)
+        precondition(progress(800, 0) == nil)
+        precondition(progress(0, 120, .blitz) == nil)
+
+        var fever = BlitzRound()
+        for index in 0..<BlitzRound.feverTarget {
+            let previous = fever
+            fever.recordResolution(multiplier: 2, elapsed: Double(index))
+            let complete = RoundCueSignals.feverCompleted(from: previous, to: fever)
+            precondition(complete == (index == BlitzRound.feverTarget - 1))
+        }
+        precondition(!RoundCueSignals.feverCompleted(from: fever, to: fever))
+        print("PASS once-per-round record, last-five debounce, Fever completion and stage/level sound isolation")
+    }
+
     private static func checkMusicAsset() {
         let url = URL(fileURLWithPath: "TiltFuse/Resources/bgm-32s.wav")
         guard let file = try? AVAudioFile(forReading: url) else {
@@ -76,14 +157,19 @@ enum AudioChecks {
                           musicEnabled: music, effectsEnabled: effects)
         }
         let menu = state(inGame: false)
-        precondition(menu.music == .play && !menu.effects)
+        precondition(menu.music == .play && !menu.effects && !menu.roundActive && !menu.resultEffects)
         precondition(state(inGame: false, music: false).music == .pause)
-        precondition(state().music == .play && state().effects)
+        precondition(state().music == .play && state().effects && state().roundActive && !state().resultEffects)
         precondition(state(music: false).music == .pause && state(music: false).effects)
         precondition(state(effects: false).music == .play && !state(effects: false).effects)
+        precondition(state(effects: false).roundActive)
         precondition(state(paused: true).music == .pause && !state(paused: true).effects)
+        precondition(!state(paused: true).roundActive && !state(paused: true).resultEffects)
         precondition(state(active: false).music == .pause && !state(active: false).effects)
         precondition(state(over: true).music == .stop && !state(over: true).effects)
+        precondition(state(over: true).resultEffects && !state(over: true).roundActive)
+        precondition(!state(active: false, over: true).resultEffects)
+        precondition(!state(over: true, effects: false).resultEffects)
         precondition(state(inGame: false, over: true).music == .play)
         print("PASS independent audio preferences, menu, active play, pause, background and game over")
     }

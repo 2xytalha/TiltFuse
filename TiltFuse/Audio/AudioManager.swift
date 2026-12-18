@@ -3,11 +3,13 @@ import AVFoundation
 @MainActor
 final class AudioManager {
     var musicVolume: Float = 0.32 { didSet { music?.volume = musicVolume } }
-    var effectsVolume: Float = 1
+    var effectsVolume: Float = 1 { didSet { cueBank.updateVolume(effectsVolume) } }
     private var music: AVAudioPlayer?
     private var voices: [AVAudioPlayer] = []
     private var comboVoices: [AVAudioPlayer] = []
     private var whooshVoices: [AVAudioPlayer] = []
+    private let cueBank = ArcadeCueBank()
+    private var startPending = false
     private var effectsActive = false
     private var cursor = 0
     private var stage: DifficultyProfile.Stage = .opening
@@ -25,7 +27,11 @@ final class AudioManager {
     }
 
     func apply(_ playback: AudioPlayback) {
-        if !playback.effects { suspendEffects() }
+        if !playback.effects { suspendEffects(keepResultTail: playback.resultEffects) }
+        // Consume the start once, even if the round begins with SFX muted.
+        let playStart = startPending && playback.roundActive
+        if playStart { startPending = false }
+
         switch playback.music {
         case .stop:
             music?.stop()
@@ -46,8 +52,32 @@ final class AudioManager {
         } catch {
             return
         }
-        if playback.music == .play { playMusic() }
-        if playback.effects { resumeEffects() }
+        if playback.music == .play {
+            playMusic()
+            if effectsVolume > 0 && !playback.effects { cueBank.prepare() }
+        }
+        if playback.effects {
+            resumeEffects()
+            if playStart { cue(.start) }
+        }
+    }
+
+    func resetRound() {
+        stopEffects()
+        startPending = true
+    }
+
+    func cue(_ cue: ArcadeCue) {
+        guard effectsActive, effectsVolume > 0 else { return }
+        cueBank.play(cue, volume: effectsVolume)
+    }
+
+    /// Called once while the ending round is still active. The result
+    /// playback policy lets this cue (and the final damage sound) finish.
+    func finishRound() {
+        guard effectsActive, effectsVolume > 0 else { return }
+        cueBank.stop(keeping: [.damage])
+        cue(.gameOver)
     }
 
     private func playMusic() {
@@ -69,6 +99,7 @@ final class AudioManager {
         }
         if comboVoices.isEmpty { comboVoices = makePool("combo", rate: stage.effectRate) }
         if whooshVoices.isEmpty { whooshVoices = makePool("whoosh") }
+        cueBank.prepare()
         effectsActive = true
         for voice in voices + comboVoices + whooshVoices { _ = voice.prepareToPlay() }
     }
@@ -104,19 +135,25 @@ final class AudioManager {
         suspendEffects()
     }
 
-    private func suspendEffects() {
-        guard effectsActive else { return }
+    private func suspendEffects(keepResultTail: Bool = false) {
+        let wasActive = effectsActive
         effectsActive = false
-        stopEffects()
+        if wasActive { stopMatchEffects() }
+        cueBank.stop(keeping: keepResultTail ? [.damage, .gameOver] : [])
     }
 
-    func stopEffects() {
+    private func stopMatchEffects() {
         for voice in voices + comboVoices + whooshVoices {
             voice.stop()
             voice.currentTime = 0
             if effectsActive { _ = voice.prepareToPlay() }
         }
         cursor = 0
+    }
+
+    func stopEffects() {
+        stopMatchEffects()
+        cueBank.stop()
     }
 
     func pop(reward: MatchReward) {

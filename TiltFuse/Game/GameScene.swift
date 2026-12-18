@@ -662,6 +662,7 @@ final class GameScene: SKScene {
                     target: block.position, samples: [sample(neutral, time)],
                     occupiedArea: occupiedArea(of: block))
         manager?.haptics.grab()
+        manager?.audio.cue(.grab)
     }
 
     private func sample(_ point: CGPoint, _ time: Double) -> DragSample {

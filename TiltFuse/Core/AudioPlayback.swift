@@ -6,12 +6,17 @@ struct AudioPlayback: Equatable, Sendable {
 
     let music: Music
     let effects: Bool
+    let roundActive: Bool
+    /// Result cues are permitted to finish, without re-enabling any gameplay audio.
+    let resultEffects: Bool
 
     init(active: Bool, inGame: Bool, paused: Bool, gameOver: Bool,
          musicEnabled: Bool, effectsEnabled: Bool) {
         let ended = inGame && gameOver
         let audible = active && !(inGame && paused) && !ended
-        effects = audible && inGame && effectsEnabled
+        roundActive = audible && inGame
+        effects = roundActive && effectsEnabled
+        resultEffects = active && ended && effectsEnabled
         if ended {
             music = .stop
         } else {
