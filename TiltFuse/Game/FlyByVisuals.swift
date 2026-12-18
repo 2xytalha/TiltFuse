@@ -12,7 +12,6 @@ enum FlyByVisuals {
         switch kind {
         case .wipeout: SKColor(red: 0.58, green: 0.25, blue: 0.88, alpha: 1)
         case .freeze: SKColor(red: 0.04, green: 0.52, blue: 0.91, alpha: 1)
-        case .antiGravity: SKColor(red: 0.02, green: 0.61, blue: 0.47, alpha: 1)
         case .extraTime: SKColor(red: 0.90, green: 0.38, blue: 0.05, alpha: 1)
         case .frenzy: SKColor(red: 0.88, green: 0.13, blue: 0.40, alpha: 1)
         }
@@ -89,7 +88,6 @@ enum FlyByVisuals {
             let symbol: String = switch kind {
             case .wipeout: "paintpalette.fill"
             case .freeze: "snowflake"
-            case .antiGravity: "arrow.up.circle.fill"
             default: "star.fill"
             }
             let configuration = UIImage.SymbolConfiguration(pointSize: 26, weight: .bold)

@@ -16,7 +16,12 @@ final class HapticController {
     private var restartAfterStop = false
     private var lastRetry = -Double.infinity
 
+    var enabled = true {
+        didSet { if !enabled { suspend() } }
+    }
+
     func resume() {
+        guard enabled else { return }
         wantsActive = true
         if state == .stopping { restartAfterStop = true }
         startIfNeeded()
@@ -57,7 +62,7 @@ final class HapticController {
     }
 
     private func startIfNeeded() {
-        guard supported, wantsActive, state == .idle else { return }
+        guard enabled, supported, wantsActive, state == .idle else { return }
         let now = ProcessInfo.processInfo.systemUptime
         guard now-lastRetry >= 0.5 else { return }
         lastRetry = now
@@ -159,7 +164,7 @@ final class HapticController {
     }
 
     private func play(_ cue: Cue) {
-        guard supported, wantsActive else { return }
+        guard enabled, supported, wantsActive else { return }
         guard state == .running, let player = players[cue] else {
             startIfNeeded()
             return

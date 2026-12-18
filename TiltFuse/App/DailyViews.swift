@@ -39,9 +39,10 @@ struct DailyResultsView: View {
                            symbol: complete ? "flag.checkered" : "exclamationmark.triangle.fill",
                            accent: complete ? TiltFuseColors.dailyInk : TiltFuseColors.pink)
                 DailyScoreCard(result: result)
+                if newRecord { RecordCelebration(title: language(.newDaily)) }
                 HStack(spacing: 8) {
                     Image(systemName: "trophy.fill").foregroundStyle(TiltFuseColors.rushOrange)
-                    Text(newRecord ? language(.newDaily) : language(.dailyBest))
+                    Text(language(.dailyBest))
                     Spacer(minLength: 4)
                     Text(language.number(highScore)).monospacedDigit()
                 }

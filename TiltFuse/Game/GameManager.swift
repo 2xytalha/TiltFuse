@@ -37,6 +37,8 @@ final class GameManager: ObservableObject {
     var durationText: String { Self.timeText(mode == .blitz ? timeLeft : seconds) }
 
     private var record = ModeRecord(.endless)
+    private var recordAtStart: Int64 = 0
+    var newRecord: Bool { score > recordAtStart && score > 0 && score >= highScore }
 
     var factor: ScoreFactor { ScoreFactor(level: difficulty.level, chain: multiplier) }
     var lastScoreBoost: Int64 { scoring.lastScoreBoost }
@@ -68,6 +70,7 @@ final class GameManager: ObservableObject {
         finalSeconds = nil
         record = ModeRecord(mode, on: daily?.challenge)
         highScore = record.best()
+        recordAtStart = highScore
         blitz = BlitzRound()
         timeLeft = BlitzRound.duration
         dangerSeconds = nil
@@ -77,12 +80,39 @@ final class GameManager: ObservableObject {
         seconds = 0
         haptics.stopPlayers()
         audio.resetRound()
+        audio.setStage(.opening)
         cueSignals = RoundCueSignals()
         scoring = RoundScoring(mode: mode)
         health = RoundLives()
         lives = health.remaining
         isGameOver = false
         publish()
+    }
+
+    func endlessProgress() -> EndlessProgress? {
+        guard mode == .endless, !isGameOver else { return nil }
+        return EndlessProgress(scoring: scoring, health: health,
+                               preview: standardPreview.color, recordAtStart: recordAtStart, cues: cueSignals)
+    }
+
+    func restoreEndless(_ save: EndlessSave) {
+        reset(mode: .endless)
+        let progress = save.progress
+        scoring = progress.scoring
+        health = progress.health
+        lives = health.remaining
+        standardPreview = BlockPreview(color: progress.preview)
+        recordAtStart = progress.recordAtStart
+        cueSignals = progress.cues
+        seconds = Int(save.clock.elapsed)
+        difficulty = .at(elapsed: save.clock.elapsed)
+        score = scoring.score
+        multiplier = scoring.multiplier
+        bestCombo = scoring.bestCombo
+        _ = record.submit(score)
+        highScore = record.best()
+        audio.resetRound(playStart: false)
+        audio.setStage(difficulty.stage)
     }
 
     func expireBlitz(at elapsed: Double) -> Bool {
@@ -128,8 +158,11 @@ final class GameManager: ObservableObject {
 
     private func finishRound() {
         guard !isGameOver else { return }
-        if dailyResult?.outcome == .complete {
-            audio.finishRound(cue: dailyRecordBeaten ? .newRecord : .stageUp)
+        if mode == .endless { EndlessSaveStore.device?.clear() }
+        if newRecord || dailyRecordBeaten {
+            audio.finishRound(cue: .newRecord)
+        } else if dailyResult?.outcome == .complete {
+            audio.finishRound(cue: .stageUp)
         } else {
             audio.finishRound()
         }

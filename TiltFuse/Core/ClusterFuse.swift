@@ -1,10 +1,10 @@
 /// Debounce detonation, not detection. A fresh connected component can grow
 /// while its fuse is lit; every scan replaces its membership with live IDs.
-struct ClusterFuse: Sendable {
+struct ClusterFuse: Sendable, Codable {
     static let quietWindow = 0.30
     static let maximumWindow = 0.75
 
-    private struct Candidate: Sendable {
+    private struct Candidate: Sendable, Codable {
         let members: Set<BlockID>
         let startedAt: Double
         let changedAt: Double

@@ -1,6 +1,6 @@
 import Foundation
 
-struct PlayVector: Equatable, Sendable {
+struct PlayVector: Equatable, Sendable, Codable {
     var x: Double
     var y: Double
     static let zero = Self(x: 0, y: 0)
@@ -98,7 +98,7 @@ enum ContactGeometry {
 
 /// Integer tenths keep the HUD, floating labels and score in exact agreement.
 /// Levelling raises the floor. Chain expiry removes only the temporary boost.
-struct ScoreFactor: Equatable, Sendable {
+struct ScoreFactor: Equatable, Sendable, Codable {
     let tenths: Int
 
     init(level: Int, chain: Int) {
@@ -114,7 +114,7 @@ struct ScoreFactor: Equatable, Sendable {
     }
 }
 
-struct RoundScoring: Sendable {
+struct RoundScoring: Sendable, Codable {
     private(set) var lastFactor = ScoreFactor(level: 1, chain: 1)
     private(set) var lastScoreBoost: Int64 = 1
     private let mode: GameMode
@@ -127,6 +127,13 @@ struct RoundScoring: Sendable {
     init(mode: GameMode = .endless) {
         self.mode = mode
         comboWindow = mode.comboWindow
+    }
+
+    var validEndlessState: Bool {
+        mode == .endless && comboWindow == GameMode.endless.comboWindow && score >= 0 &&
+            score < Int64.max / 4 && multiplier >= 1 && bestCombo >= multiplier &&
+            bestCombo < 1_000_000 && lastFactor.tenths > 0 && lastFactor.tenths < 10_000_100 &&
+            lastScoreBoost == 1 && (lastPop.map { $0.isFinite && $0 >= 0 } ?? true)
     }
 
     static func clusterBonus(for size: Int) -> Int {
@@ -175,7 +182,7 @@ struct RoundScoring: Sendable {
 }
 
 // The scene continues updating while only the physics world is stopped.
-struct PlayClock: Sendable {
+struct PlayClock: Sendable, Codable {
     static let preparationDuration = 4.5
     private(set) var preparationLeft = 0.0
     var preparing: Bool { preparationLeft > 0 }
@@ -233,5 +240,13 @@ struct PlayClock: Sendable {
 
     mutating func resume() {
         isSuspended = false
+    }
+
+    var validSavedState: Bool {
+        [elapsed, time, activeTime, presentationTime, preparationLeft, freezeLeft, remainingHitstop]
+            .allSatisfy { $0.isFinite && $0 >= 0 && $0 < 1_000_000_000 } &&
+            elapsed <= activeTime + 0.000001 && time <= activeTime + 0.000001 && activeTime <= presentationTime + 0.000001 &&
+            preparationLeft <= Self.preparationDuration && freezeLeft <= FlyByBonus.freeze.duration &&
+            remainingHitstop <= 1 && isSuspended && previous == nil
     }
 }

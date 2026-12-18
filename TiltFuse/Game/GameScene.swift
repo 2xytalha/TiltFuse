@@ -80,7 +80,6 @@ final class GameScene: SKScene {
     private var spawnBlockedUntil = 0.0
     private var bonuses = FlyBySchedule()
     private var recolorGate = RecolorMatchGate()
-    private var nextLiftPulse = Double.infinity
     private var modeIntroShown = false
     private var bonusRandom = SystemRandomNumberGenerator()
     private var bonusNode: SKNode?
@@ -127,11 +126,21 @@ final class GameScene: SKScene {
     private var motionSamples: [BlockID: MotionSample] = [:]
     private var unitsPerVelocity: CGFloat = 1
     private var calibrated = false
+    private var lastCheckpoint = -Double.infinity
 
-    static func makeDemo(manager: GameManager, language: GameLanguage, size: CGSize = boardSize) -> GameScene {
+    var symbolsEnabled = true {
+        didSet {
+            guard oldValue != symbolsEnabled else { return }
+            for block in blocks.values { block.setSymbolVisible(symbolsEnabled) }
+        }
+    }
+
+    static func makeDemo(manager: GameManager, language: GameLanguage, size: CGSize = boardSize,
+                         saved: EndlessSave? = nil, symbolsEnabled: Bool = true) -> GameScene {
         let scene = GameScene(size: size)
         scene.manager = manager
         scene.language = language
+        scene.symbolsEnabled = symbolsEnabled
         scene.scaleMode = .aspectFit
         scene.backgroundColor = .clear
         scene.physicsWorld.gravity = CGVector(dx: 0, dy: CGFloat(JuiceTuning.gravity))
@@ -199,7 +208,9 @@ final class GameScene: SKScene {
         warning.zPosition = 0
         scene.addChild(warning)
 
-        if let daily = manager.daily {
+        if let saved {
+            scene.restore(saved)
+        } else if let daily = manager.daily {
             for starter in daily.challenge.starters {
                 let point = CGPoint(x: CGFloat(starter.position.x), y: CGFloat(starter.position.y))
                 scene.addBlock(color: starter.color, at: point)
@@ -214,11 +225,14 @@ final class GameScene: SKScene {
         return scene
     }
 
-    private func addBlock(color: BlockColor, at position: CGPoint, incoming: Bool = false) {
-        nextID += 1
-        let id = BlockID(rawValue: nextID)
+    @discardableResult
+    private func addBlock(color: BlockColor, at position: CGPoint, incoming: Bool = false,
+                          restoredID: BlockID? = nil) -> BlockNode {
+        let id = restoredID ?? BlockID(rawValue: nextID + 1)
+        nextID = max(nextID, id.rawValue)
         let node = BlockNode(id: id, color: color)
         node.position = position
+        node.setSymbolVisible(symbolsEnabled)
         node.zPosition = 1
         blocks[id] = node
         matchScanner.invalidate()
@@ -234,6 +248,93 @@ final class GameScene: SKScene {
         }
         addChild(node)
         if incoming && !reduceMotion { startTrail(node) }
+        return node
+    }
+
+    /// Disk checkpoints are bounded and use only game-domain values. A finger
+    /// cannot survive a process restart, so a held tile resumes released at rest.
+    func saveEndless(force: Bool = true) {
+        guard let progress = manager?.endlessProgress(),
+              force || clock.presentationTime - lastCheckpoint >= 2 else { return }
+        var savedClock = clock
+        savedClock.suspend()
+        let tiles = blocks.values.sorted { $0.id < $1.id }.compactMap { block -> SavedBlock? in
+            guard let body = block.physicsBody else { return nil }
+            let held = hold?.id == block.id
+            return SavedBlock(id: block.id, color: block.blockColor,
+                              position: .init(x: Double(block.position.x), y: Double(block.position.y)),
+                              velocity: held ? .zero : .init(x: Double(body.velocity.dx), y: Double(body.velocity.dy)),
+                              rotation: Double(block.zRotation), spin: held ? 0 : Double(body.angularVelocity),
+                              resting: !held && body.isResting, incomingLevel: incoming[block.id]?.level,
+                              contacted: incomingContacts.contains(block.id),
+                              protected: spawnProtected.contains(block.id), precise: !held && body.usesPreciseCollisionDetection)
+        }
+        let ids = Set(tiles.map(\.id))
+        let saved = EndlessSave(progress: progress, clock: savedClock, blocks: tiles, cadence: spawnCadence,
+                               stages: stageSignals, bonuses: bonuses, recolorGate: recolorGate,
+                               clusterFuse: clusterFuse, rescue: rescue, hazard: ceilingHazard,
+                               magneticContacts: magneticContacts.filter { ids.contains($0.key.low) && ids.contains($0.key.high) },
+                               pendingGroups: pendingGroups, fusing: fusingIDs.intersection(ids),
+                               pendingDamage: pendingDamage, nextID: nextID, spawnIndex: spawnIndex % 4,
+                               spawnBlockedUntil: spawnBlockedUntil, nextRescueCheck: nextRescueCheck,
+                               unitsPerVelocity: Double(unitsPerVelocity), calibrated: calibrated,
+                               preciseID: preciseID, preciseUntil: preciseUntil)
+        // Limit failed writes as well, and retry on the next lifecycle event.
+        lastCheckpoint = clock.presentationTime
+        _ = EndlessSaveStore.device?.write(saved)
+    }
+
+    private func restore(_ saved: EndlessSave) {
+        clock = saved.clock
+        stageSignals = saved.stages
+        bonuses = saved.bonuses
+        recolorGate = saved.recolorGate
+        clusterFuse = saved.clusterFuse
+        rescue = saved.rescue
+        ceilingHazard = saved.hazard
+        spawnCadence = saved.cadence
+        spawnIndex = saved.spawnIndex
+        spawnBlockedUntil = saved.spawnBlockedUntil
+        nextRescueCheck = saved.nextRescueCheck
+        unitsPerVelocity = CGFloat(saved.unitsPerVelocity)
+        calibrated = saved.calibrated
+        nextID = saved.nextID
+        for tile in saved.blocks {
+            let node = addBlock(color: tile.color, at: CGPoint(x: tile.position.x, y: tile.position.y),
+                                incoming: tile.incomingLevel != nil, restoredID: tile.id)
+            node.zRotation = CGFloat(tile.rotation)
+            if let level = tile.incomingLevel {
+                incoming[tile.id] = .at(elapsed: Double(level - 1) * 20)
+            }
+            if tile.contacted { incomingContacts.insert(tile.id); stopTrail(node) }
+            if tile.protected { spawnProtected.insert(tile.id) }
+            else { spawnProtected.remove(tile.id) }
+            if let body = node.physicsBody {
+                body.usesPreciseCollisionDetection = tile.precise
+                body.velocity = CGVector(dx: tile.velocity.x, dy: tile.velocity.y)
+                body.angularVelocity = CGFloat(tile.spin)
+                body.isResting = tile.resting
+            }
+            node.setFusing(saved.fusing.contains(tile.id))
+        }
+        magneticContacts = saved.magneticContacts
+        pendingGroups = saved.pendingGroups
+        fusingIDs = saved.fusing
+        pendingDamage = saved.pendingDamage
+        preciseID = saved.preciseID
+        preciseUntil = saved.preciseUntil
+        lastCheckpoint = clock.presentationTime
+        if clock.preparing, let profile = manager?.difficulty {
+            let hard = profile.stage == .hard
+            showAnnouncement(title: hard ? .hard : .medium, subtitle: hard ? .dangerZone : .speedUp,
+                             factor: ScoreFactor(level: profile.level, chain: 1),
+                             accent: hard ? .systemPink : .systemOrange, centered: true,
+                             duration: max(0.5, clock.preparationLeft))
+        }
+        // Rebuild transient textures from the authoritative bonus schedule.
+        if !clock.preparing { updateBonuses() }
+        physicsWorld.speed = 0
+        isPaused = true
     }
 
     private func startTrail(_ block: BlockNode) {
@@ -333,6 +434,7 @@ final class GameScene: SKScene {
         activeTouch = nil
         inputs = [.cancel]
         motionSamples.removeAll(keepingCapacity: true)
+        saveEndless()
     }
 
     func resumeRound() {
@@ -348,6 +450,7 @@ final class GameScene: SKScene {
             physicsWorld.speed = 0
             return
         }
+        defer { saveEndless(force: false) }
         frameDelta = previousFrame.map { max(0, currentTime - $0) } ?? 0
         previousFrame = currentTime
         clock.advance(to: currentTime)
@@ -451,10 +554,6 @@ final class GameScene: SKScene {
                                          width: Double(size.width), height: Double(size.height), still: reduceMotion)
             }
         }
-        if bonuses.isActive(.antiGravity, at: clock.activeTime), clock.activeTime >= nextLiftPulse {
-            liftBoard()
-            nextLiftPulse = clock.activeTime + FlyByBonus.liftInterval
-        }
         updatePowerStatus()
     }
 
@@ -462,7 +561,6 @@ final class GameScene: SKScene {
         bonusNode?.removeFromParent()
         bonusNode = nil
         shownFlight = nil
-        nextLiftPulse = .infinity
         powerStatus?.removeFromParent()
         powerStatus = nil
         shownPower = nil
@@ -489,9 +587,6 @@ final class GameScene: SKScene {
             // Zero the guided velocities immediately, including when a
             // simultaneous hitstop prevents the usual descent update.
             for id in incoming.keys { blocks[id]?.physicsBody?.velocity = .zero }
-        case .antiGravity:
-            liftBoard()
-            nextLiftPulse = clock.activeTime + FlyByBonus.liftInterval
         case .extraTime:
             manager.collectTimeBonus(at: clock.elapsed)
         case .frenzy:
@@ -500,20 +595,6 @@ final class GameScene: SKScene {
             convertBoard(to: manager.nextColor ?? .mint)
         }
         updatePowerStatus()
-    }
-
-    private func liftBoard() {
-        let line = CeilingLayout.dangerY(height: Double(size.height))
-        for block in blocks.values where incoming[block.id] == nil && block.id != hold?.id {
-            guard let body = block.physicsBody else { continue }
-            let center = PlayVector(x: Double(block.position.x), y: Double(block.position.y))
-            let top = ContactGeometry.corners(center: center, angle: Double(block.zRotation))
-                .map(\.y).max() ?? center.y
-            let lift = FlyByBonus.liftSpeed(top: top, dangerLine: line)
-            guard lift > 0 else { continue }
-            body.isResting = false
-            body.velocity.dy = max(body.velocity.dy, CGFloat(lift) / unitsPerVelocity)
-        }
     }
 
     private func convertBoard(to color: BlockColor) {
@@ -795,8 +876,7 @@ final class GameScene: SKScene {
     private func updateTilt() {
         manager?.tilt.update()
         tiltPhysics.update(gravityX: manager?.tilt.gravityX, delta: frameDelta)
-        let scale = bonuses.isActive(.antiGravity, at: clock.activeTime) ? FlyByBonus.gravityScale : 1
-        let gravity = tiltPhysics.gravity * scale
+        let gravity = tiltPhysics.gravity
         physicsWorld.gravity = CGVector(dx: CGFloat(gravity.x), dy: CGFloat(gravity.y))
         // Sleeping bodies must respond even if no collision event wakes them.
         if abs(tiltPhysics.tilt - lastWakeTilt) >= 0.025 {
@@ -1438,8 +1518,7 @@ final class GameScene: SKScene {
         // using a deliberately small probe. Then accelerate from travel
         // while retaining the gentle landing and normal physics after contact.
         let distanceFallen = CeilingLayout.spawnY(height: Double(size.height)) - Double(block.position.y)
-        let descentScale: CGFloat = bonuses.isActive(.antiGravity, at: clock.activeTime) ? 0.65 : 1
-        let speed = calibrated ? descentScale * CGFloat(SpawnCadence.approachSpeed(
+        let speed = calibrated ? CGFloat(SpawnCadence.approachSpeed(
             distanceFallen: distanceFallen, clearance: clearance, difficulty: difficulty))/unitsPerVelocity : 2
         body.isResting = false
         let lateral = calibrated ? tiltPhysics.incomingHorizontalSpeed(

@@ -1,6 +1,6 @@
 import Foundation
 
-enum GameMode: CaseIterable, Hashable, Sendable {
+enum GameMode: CaseIterable, Hashable, Sendable, Codable {
     case endless, blitz, daily
 
     var title: GameText {

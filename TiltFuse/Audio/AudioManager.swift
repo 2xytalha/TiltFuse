@@ -63,9 +63,9 @@ final class AudioManager {
         }
     }
 
-    func resetRound() {
+    func resetRound(playStart: Bool = true) {
         stopEffects()
-        startPending = true
+        startPending = playStart
     }
 
     func cue(_ cue: ArcadeCue) {

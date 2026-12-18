@@ -1,12 +1,12 @@
 import Foundation
 
 /// Only active survival time drives the pace, palette and multiplier floor.
-struct DifficultyProfile: Equatable, Sendable {
+struct DifficultyProfile: Equatable, Sendable, Codable {
     private static let unlockSteps = [2, 5, 10, 20, 32, 42, 56, 70]
     static let maximumLevel = 81
     private static let secondsPerLevel = 20
 
-    enum Stage: Equatable, Sendable {
+    enum Stage: Equatable, Sendable, Codable {
         case opening, medium, hard
     }
 
@@ -87,7 +87,7 @@ struct DifficultyProfile: Equatable, Sendable {
 
 /// Numeric levels update the HUD and pace without pausing. Only a change of
 /// difficulty stage can request a board reset and preparation break.
-struct StageSignals {
+struct StageSignals: Codable, Sendable {
     static let reminderInterval = 25.0
     enum Event: Equatable {
         case intro

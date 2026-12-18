@@ -1,7 +1,7 @@
 /// A color bomb changes surfaces only. Components that already existed after
 /// recoloring wait for a player's release or a new connection. Normal BFS
 /// and normal fuse/scoring rules still decide every detonation.
-struct RecolorMatchGate: Sendable {
+struct RecolorMatchGate: Sendable, Codable {
     private var waiting: [Set<BlockID>] = []
     private var armed: Set<BlockID> = []
 

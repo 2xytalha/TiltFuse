@@ -81,6 +81,7 @@ private struct PracticeBoard: View {
     let lesson: Lesson
     let tiltEnabled: Bool
     @Binding var solved: Bool
+    @AppStorage("tiltfuse.symbolsEnabled") private var symbolsEnabled = true
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var position: CGPoint
@@ -192,8 +193,15 @@ private struct PracticeBoard: View {
         CGPoint(x: (cell.x + 0.5) * unit, y: (cell.y + 0.5) * unit)
     }
 
-    private func tile(_ cell: CGPoint, _ color: Color, _ unit: CGFloat) -> some View {
-        RushBlockFace(tint: color)
+    private func tile(_ cell: CGPoint, _ color: Color, _ unit: CGFloat, symbol: BlockColor? = nil) -> some View {
+        let lessonColor: BlockColor = switch lesson {
+        case .steer: .blue
+        case .three: .rose
+        case .four: .mint
+        case .five: .violet
+        case .ceiling: .honey
+        }
+        return RushBlockFace(tint: color, symbol: symbolsEnabled ? (symbol ?? lessonColor) : nil)
             .frame(width: unit * 0.94, height: unit * 0.94)
             .position(point(cell, unit))
     }
@@ -211,13 +219,13 @@ private struct PracticeBoard: View {
             tile(CGPoint(x: CGFloat(column), y: 5), tint, unit)
         }
         if lesson == .four || lesson == .five {
-            tile(CGPoint(x: 0, y: 5), TiltFuseColors.gold, unit)
-            tile(CGPoint(x: 6, y: 5), TiltFuseColors.electric, unit)
-            tile(CGPoint(x: 4, y: 4), TiltFuseColors.gold, unit)
+            tile(CGPoint(x: 0, y: 5), TiltFuseColors.gold, unit, symbol: .honey)
+            tile(CGPoint(x: 6, y: 5), TiltFuseColors.electric, unit, symbol: .blue)
+            tile(CGPoint(x: 4, y: 4), TiltFuseColors.gold, unit, symbol: .honey)
         }
         if lesson == .five {
-            tile(CGPoint(x: 0, y: 4), TiltFuseColors.pink, unit)
-            tile(CGPoint(x: 6, y: 4), TiltFuseColors.mint, unit)
+            tile(CGPoint(x: 0, y: 4), TiltFuseColors.pink, unit, symbol: .rose)
+            tile(CGPoint(x: 6, y: 4), TiltFuseColors.mint, unit, symbol: .mint)
         }
     }
 

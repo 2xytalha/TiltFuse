@@ -9,6 +9,7 @@ struct GameRoot: View {
     @StateObject private var manager = GameManager()
     @State private var scene: GameScene?
     @State private var showingGame = false
+    @State private var savedEndless: EndlessSave?
     @AppStorage("tiltfuse.tutorial.v1.seen") private var tutorialSeen = false
     private enum SettingsDialog { case language, about }
     @State private var dialog: SettingsDialog?
@@ -21,6 +22,8 @@ struct GameRoot: View {
         (UserDefaults.standard.object(forKey: "tiltfuse.musicEnabled") as? Bool) == false ? 0 : 0.32
     @AppStorage("tiltfuse.effectsVolume") private var effectsVolume: Double =
         (UserDefaults.standard.object(forKey: "tiltfuse.soundEffectsEnabled") as? Bool) == false ? 0 : 1
+    @AppStorage("tiltfuse.hapticsEnabled") private var hapticsEnabled = true
+    @AppStorage("tiltfuse.symbolsEnabled") private var symbolsEnabled = true
     @AppStorage("tiltfuse.tiltEnabled") private var tiltEnabled = true
     @AppStorage("tiltfuse.tiltSensitivity") private var tiltSensitivity = 1
     @State private var recenterQueued = false
@@ -44,14 +47,14 @@ struct GameRoot: View {
             } else if showingSettings {
                 settingsScreen
             } else {
-                MainMenu { mode in
+                MainMenu(savedEndless: savedEndless) { mode in
                     if tutorialSeen {
                         startGame(mode)
                     } else {
                         pendingMode = mode
                         showingTutorial = true
                     }
-                } openSettings: { showingSettings = true }
+                } resumeEndless: { resumeSavedEndless() } openSettings: { showingSettings = true }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -94,7 +97,14 @@ struct GameRoot: View {
         .preferredColorScheme(.light)
         .onChange(of: musicVolume) { _, volume in manager.audio.musicVolume = Float(volume) }
         .onChange(of: effectsVolume) { _, volume in manager.audio.effectsVolume = Float(volume) }
+        .onChange(of: hapticsEnabled) { _, enabled in
+            manager.haptics.enabled = enabled
+            if enabled && isPlaying { manager.haptics.resume() }
+        }
+        .onChange(of: symbolsEnabled) { _, enabled in scene?.symbolsEnabled = enabled }
         .onAppear {
+            savedEndless = EndlessSaveStore.device?.read()
+            manager.haptics.enabled = hapticsEnabled
             MenuTap.prepare()
             manager.audio.musicVolume = Float(musicVolume)
             manager.audio.effectsVolume = Float(effectsVolume)
@@ -156,7 +166,7 @@ struct GameRoot: View {
                     playfield
                         .frame(width: boardWidth, height: boardWidth / ratio)
                         .frame(maxHeight: .infinity, alignment: .top)
-                    RoundFooter(manager: manager)
+                    RoundFooter(manager: manager, symbolsEnabled: symbolsEnabled)
                         .frame(width: panelWidth, height: footerHeight)
                 }
                 .padding(.vertical, 4)
@@ -340,6 +350,7 @@ struct GameRoot: View {
                     showingTutorial = true
                 }
                 AudioLevels(music: $musicVolume, effects: $effectsVolume)
+                PlayOptions(haptics: $hapticsEnabled, symbols: $symbolsEnabled)
                 tiltOptions
                 SettingsRow(item: .about) { dialog = .about }
                 MenuAction(language(.home), symbol: "chevron.left") { showingSettings = false }
@@ -368,6 +379,7 @@ struct GameRoot: View {
                                  symbol: "clock", accent: TiltFuseColors.rushOrange, fill: TiltFuseColors.cream)
                 }
                 AudioLevels(music: $musicVolume, effects: $effectsVolume)
+                PlayOptions(haptics: $hapticsEnabled, symbols: $symbolsEnabled)
                 tiltOptions
                 if manager.mode == .blitz {
                     HStack(alignment: .top, spacing: 10) {
@@ -417,8 +429,9 @@ struct GameRoot: View {
                            accent: timed ? TiltFuseColors.rushOrange : TiltFuseColors.pink,
                            subtitle: language(manager.mode.title))
                 scorePanel
+                if manager.newRecord { RecordCelebration(title: language(.newRecord)) }
                 HStack(spacing: 8) {
-                    resultMetric(language(.time), value: GameManager.timeText(manager.seconds), symbol: "stopwatch",
+                    resultMetric(language(manager.mode.recordLabel), value: language.number(manager.highScore), symbol: "trophy.fill",
                                  accent: TiltFuseColors.rushBlue, fill: .white)
                     resultMetric(language(.bestCombo), value: "×\(manager.bestCombo)", symbol: "bolt.fill",
                                  accent: TiltFuseColors.rushOrange, fill: TiltFuseColors.cream)
@@ -442,17 +455,7 @@ struct GameRoot: View {
                 .font(.system(size: 48, weight: .black, design: .rounded))
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.45)
                 .accessibilityLabel(language(.finalScore) + " " + language.number(manager.score))
-            HStack(spacing: 8) {
-                Image(systemName: "trophy.fill").foregroundStyle(TiltFuseColors.gold)
-                Text(language(manager.mode.recordLabel))
-                    .font(.system(.caption, design: .rounded, weight: .bold))
-                Spacer(minLength: 4)
-                Text(language.number(manager.highScore))
-                    .font(.system(.headline, design: .rounded, weight: .heavy))
-                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-            }
-            .padding(13)
-            .background(.white.opacity(0.17), in: RoundedRectangle(cornerRadius: 16))
+
         }
         .foregroundStyle(.white)
         .padding(17)
@@ -488,22 +491,46 @@ struct GameRoot: View {
         manager.tilt.suspend()
         showingGame = false
         scene = nil
+        savedEndless = EndlessSaveStore.device?.read()
         manuallyPaused = false
         flashOpacity = 0
     }
 
-    private func restart(mode: GameMode? = nil) {
-        scene?.suspend()
-        manager.reset(mode: mode ?? manager.mode)
-        let replacement = GameScene.makeDemo(manager: manager, language: language)
+    private func resumeSavedEndless() {
+        guard let saved = EndlessSaveStore.device?.read() else {
+            savedEndless = nil
+            startGame(.endless)
+            return
+        }
+        manager.restoreEndless(saved)
+        let replacement = GameScene.makeDemo(manager: manager, language: language,
+                                             saved: saved, symbolsEnabled: symbolsEnabled)
         replacement.reduceMotion = reduceMotion
         scene = replacement
+        flashOpacity = 0
+        manuallyPaused = false
+        showingGame = true
+    }
+
+    private func restart(mode: GameMode? = nil) {
+        scene?.suspend()
+        let selected = mode ?? manager.mode
+        if selected == .endless {
+            EndlessSaveStore.device?.clear()
+            savedEndless = nil
+        }
+        manager.reset(mode: selected)
+        let replacement = GameScene.makeDemo(manager: manager, language: language, symbolsEnabled: symbolsEnabled)
+        replacement.reduceMotion = reduceMotion
+        scene = replacement
+        replacement.saveEndless()
         flashOpacity = 0
         manuallyPaused = false
     }
 
     private func resumeServices() {
-        manager.haptics.resume()
+        manager.haptics.enabled = hapticsEnabled
+        if hapticsEnabled { manager.haptics.resume() }
         manager.tilt.sensitivity = [0.7, 1.0, 1.35][min(2, max(0, tiltSensitivity))]
         if tiltEnabled { manager.tilt.resume() }
         recenterQueued = false
@@ -527,6 +554,7 @@ private extension View {
 private struct RoundFooter: View {
     @Environment(\.gameLanguage) private var language
     @ObservedObject var manager: GameManager
+    let symbolsEnabled: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -659,7 +687,7 @@ private struct RoundFooter: View {
                 Text(language.caps(.next))
                     .font(.system(size: 10, weight: .heavy, design: .rounded))
                     .foregroundStyle(TiltFuseColors.rushBlue)
-                RushBlockFace(tint: tint)
+                RushBlockFace(tint: tint, symbol: symbolsEnabled ? color : nil)
                     .frame(width: 39, height: 39)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -18,7 +18,7 @@ enum CeilingLayout {
 
 /// One life on contact entry, never every frame. Sustained ceiling pressure
 /// costs another life only after a grace period, so a jam cannot last forever.
-struct CeilingHazard: Sendable {
+struct CeilingHazard: Sendable, Codable {
     static let contactGrace = 0.9
     static let sustainedGrace = 3.0
     private var previous: Set<BlockID> = []
@@ -40,7 +40,7 @@ struct CeilingHazard: Sendable {
     }
 }
 
-struct RoundLives: Sendable {
+struct RoundLives: Sendable, Codable {
     static let maximum = 5
     private(set) var remaining = RoundLives.maximum
     var isGameOver: Bool { remaining == 0 }

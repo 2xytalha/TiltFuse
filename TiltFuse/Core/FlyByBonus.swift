@@ -1,11 +1,11 @@
 import Foundation
 
-enum FlyByBonus: CaseIterable, Hashable, Sendable {
-    case wipeout, freeze, antiGravity, extraTime, frenzy
+enum FlyByBonus: String, CaseIterable, Hashable, Sendable, Codable {
+    case wipeout, freeze, extraTime, frenzy
 
     static func available(in mode: GameMode, stage: DifficultyProfile.Stage) -> [Self] {
         switch mode {
-        case .endless: stage == .opening ? [] : [.wipeout, .freeze, .antiGravity]
+        case .endless: stage == .opening ? [.freeze] : [.wipeout, .freeze]
         case .blitz: [.extraTime, .frenzy]
         case .daily: []
         }
@@ -15,7 +15,6 @@ enum FlyByBonus: CaseIterable, Hashable, Sendable {
         switch self {
         case .wipeout: .colorBomb
         case .freeze: .freezePower
-        case .antiGravity: .antiGravityPower
         case .extraTime: .extraTimePower
         case .frenzy: .frenzyPower
         }
@@ -24,7 +23,6 @@ enum FlyByBonus: CaseIterable, Hashable, Sendable {
     var duration: Double {
         switch self {
         case .freeze: 7
-        case .antiGravity: 6
         case .frenzy: 10
         case .wipeout, .extraTime: 0
         }
@@ -32,17 +30,17 @@ enum FlyByBonus: CaseIterable, Hashable, Sendable {
 
     static let extraSeconds = 5.0
     static let frenzyFactor: Int64 = 3
-    static let gravityScale = 0.25
-    static let liftInterval = 1.5
-
-    /// A bounded lift that keeps the pulse itself from launching a safe
-    /// tile straight into the danger band. Player throws are unchanged.
-    static func liftSpeed(top: Double, dangerLine: Double) -> Double {
-        min(135, max(0, (dangerLine - top - 24) * 0.55))
+    static func interval(in mode: GameMode, stage: DifficultyProfile.Stage) -> ClosedRange<Double> {
+        guard mode == .endless else { return 25...40 }
+        switch stage {
+        case .opening: return 45...60
+        case .medium: return 25...40
+        case .hard: return 20...30
+        }
     }
 }
 
-struct FlyByFlight: Equatable, Sendable {
+struct FlyByFlight: Equatable, Sendable, Codable {
     static let duration = 3.4
     let kind: FlyByBonus
     let launchedAt: Double
@@ -69,27 +67,33 @@ struct FlyByFlight: Equatable, Sendable {
 
 /// Uses unpaused round time. No timers, delayed closures, wall clock or RNG
 /// calls in Daily Seed. A flight can be collected at most once.
-struct FlyBySchedule: Sendable {
+struct FlyBySchedule: Sendable, Codable {
     private(set) var flight: FlyByFlight?
     private(set) var active: FlyByBonus?
     private(set) var activeUntil = 0.0
     private(set) var nextLaunch: Double?
     private var lastKind: FlyByBonus?
+    private var lastStage: DifficultyProfile.Stage?
 
     mutating func update<R: RandomNumberGenerator>(at time: Double, mode: GameMode,
                                                   stage: DifficultyProfile.Stage,
                                                   using random: inout R) {
         let pool = FlyByBonus.available(in: mode, stage: stage)
         guard !pool.isEmpty else { self = Self(); return }
+        let interval = FlyByBonus.interval(in: mode, stage: stage)
+        if let lastStage, lastStage != stage, let due = nextLaunch {
+            nextLaunch = min(due, time + interval.upperBound)
+        }
+        lastStage = stage
         if time >= activeUntil { active = nil }
         if let flight, time >= flight.launchedAt + FlyByFlight.duration { self.flight = nil }
-        if nextLaunch == nil { nextLaunch = time + Double.random(in: 25...40, using: &random) }
+        if nextLaunch == nil { nextLaunch = time + Double.random(in: interval, using: &random) }
         guard let due = nextLaunch, time >= due, flight == nil, active == nil else { return }
         let choices = pool.filter { $0 != lastKind }
         guard let kind = (choices.isEmpty ? pool : choices).randomElement(using: &random) else { return }
         lastKind = kind
         flight = FlyByFlight(kind: kind, launchedAt: time, leftToRight: Bool.random(using: &random))
-        nextLaunch = time + Double.random(in: 25...40, using: &random)
+        nextLaunch = time + Double.random(in: interval, using: &random)
     }
 
     /// Input is captured only while the displayed flight is hittable. A
@@ -110,7 +114,7 @@ struct FlyBySchedule: Sendable {
     }
 
     func blocksSpawning(at time: Double) -> Bool {
-        isActive(.freeze, at: time) || isActive(.antiGravity, at: time)
+        isActive(.freeze, at: time)
     }
 
     func secondsLeft(at time: Double) -> Int {

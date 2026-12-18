@@ -127,6 +127,7 @@ private struct RushBackdrop: View {
 /// Lightweight toy-like block face for menu decorations and next-block preview.
 struct RushBlockFace: View {
     let tint: Color
+    var symbol: BlockColor? = nil
     var body: some View {
         GeometryReader { geometry in
             let side = max(1, min(geometry.size.width, geometry.size.height))
@@ -146,6 +147,11 @@ struct RushBlockFace: View {
                 Capsule().fill(.white.opacity(0.85))
                     .frame(width: side * 0.43, height: max(1, side * 0.065))
                     .offset(y: -side * 0.27)
+                if let symbol {
+                    Image(systemName: symbol.symbolName)
+                        .font(.system(size: side * 0.40, weight: .heavy))
+                        .foregroundStyle(symbol.darkSymbol ? TiltFuseColors.ink : .white)
+                }
             }
             .overlay(shape.strokeBorder(.white.opacity(0.75), lineWidth: 1))
             .frame(width: side, height: side)

@@ -18,7 +18,7 @@ enum BonusChecks {
     }
 
     private static func checkSchedule() {
-        precondition(FlyByBonus.freeze.duration == 7 && FlyByBonus.antiGravity.duration == 6)
+        precondition(FlyByBonus.freeze.duration == 7)
         precondition(FlyByBonus.frenzy.duration == 10 && FlyByBonus.extraSeconds == 5)
         precondition(FlyByFlight.duration == 3.4)
         var random = Seeded()
@@ -28,8 +28,16 @@ enum BonusChecks {
             precondition(schedule.nextLaunch == nil && schedule.flight == nil && schedule.active == nil)
         }
         precondition(random.value == 42)
-        schedule.update(at: 199, mode: .endless, stage: .opening, using: &random)
-        precondition(schedule.nextLaunch == nil)
+        var opening = FlyBySchedule()
+        opening.update(at: 0, mode: .endless, stage: .opening, using: &random)
+        let openingDue = opening.nextLaunch!
+        precondition((45...60).contains(openingDue))
+        opening.update(at: openingDue, mode: .endless, stage: .opening, using: &random)
+        precondition(opening.flight?.kind == .freeze)
+        precondition(opening.claim(launchedAt: openingDue, at: openingDue + 1) == .freeze)
+        precondition(opening.blocksSpawning(at: openingDue + 1))
+        precondition(FlyByBonus.available(in: .endless, stage: .opening) == [.freeze])
+        precondition(FlyByBonus.interval(in: .endless, stage: .hard) == (20...30))
         schedule.update(at: 200, mode: .endless, stage: .medium, using: &random)
         let first = schedule.nextLaunch!
         precondition((25...40).contains(first - 200))
@@ -70,11 +78,11 @@ enum BonusChecks {
             allEndless.update(at: due, mode: .endless, stage: .medium, using: &random)
             let power = allEndless.claim(launchedAt: due, at: due + 1)!
             powers.insert(power)
-            let stop = power == .freeze || power == .antiGravity
+            let stop = power == .freeze
             precondition(allEndless.blocksSpawning(at: due + 1) == stop)
             precondition(!allEndless.blocksSpawning(at: due + 1 + power.duration))
         }
-        precondition(powers == [.wipeout, .freeze, .antiGravity])
+        precondition(powers == [.wipeout, .freeze])
 
         var blitz = FlyBySchedule()
         blitz.update(at: 0, mode: .blitz, stage: .opening, using: &random)
@@ -136,8 +144,6 @@ enum BonusChecks {
         precondition(endless.resolve(sizes: [1], at: 0) == 0)
         precondition(!MatchReward(sizes: [1], multiplier: 1).boardClear)
         precondition(MatchReward(sizes: [5], multiplier: 1).boardClear)
-        precondition(FlyByBonus.liftSpeed(top: 500, dangerLine: 500) == 0)
-        precondition(FlyByBonus.liftSpeed(top: 0, dangerLine: 500) == 135)
     }
 
     private static func checkRecolor() {

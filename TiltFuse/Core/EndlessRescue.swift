@@ -1,6 +1,6 @@
 import Foundation
 
-struct EndlessRescue {
+struct EndlessRescue: Codable, Sendable {
     private var armed = true
     private(set) var remainingSpawns = 0
     private var favoredColors: Set<BlockColor> = []

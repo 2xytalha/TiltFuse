@@ -8,6 +8,13 @@ iPhone için serbest fizik tabanlı Match-3+ oyunu. Drop Rush, Endless Flow, 2-M
 
 [Modüler teknik brif](docs/TiltFuse-Modular-Tech-Spec.md) · [Dosya ağacı](docs/TiltFuse-Modular-Tech-Spec.md#repo) · [Dağıtım ayarları](docs/TiltFuse-Modular-Tech-Spec.md#ci) · [Kopyalanabilir komutlar](docs/TiltFuse-Modular-Tech-Spec.md#komut)
 
+## v0.17.0 · Endless devam etme ve oyun cilası
+
+- Endless Flow, her iki oyun saniyesinde ve duraklatma/arka plan/ana menü geçişlerinde atomik bir cihaz kaydı oluşturur. Skor, canlar, kombo, zaman, sıradaki renk, blok konumları/hızları, aşama ve bonus takvimleri korunur. Uygulama zorla kapatılırsa en son başarılı kayıt kullanılır. Tutulan blok tekrar açılışta serbest bırakılır. Yeni oyun veya oyun sonu önceki kaydı değiştirir/siler; Blitz ve Daily Seed kaydı etkilemez.
+- İlk aşamada 45–60 saniyede Freeze, orta aşamada 25–40 ve zor aşamada 20–30 saniyede Freeze veya Renk Bombası. Anti-Gravity artık yok. Blitz ve Daily Seed mekanikleri korunur.
+- On bir renge özgü semboller, sonraki blok önizlemesi ve öğreticiye yansır. Ana menü ve Pause ayarlarından semboller ve tüm uygulama titreşimleri kapatılabilir.
+- Game Over ekranında final skor ve en iyi kombo korunur; eski süre kartı yerine modun rekoru gösterilir. Rekor kırıldığında kısa, hareketi azalt tercihine uyumlu kutlama oynar.
+
 ## v0.16.1 · Bonus Fly-by ve aşama cilası
 
 Oyun süresiyle ilerleyen fırsatlar 25–40 saniye aralıklarla belirir. Canlı, opak bonus ikonları 3,4 saniyelik bir yay çizerek arkalarında incelen bir renk şeridi bırakır. Duraklatma bütün bonus sürelerini ve ikon konumunu korur. Hareketi azalt ayarında ikon kenara sabitlenir ve kuyruk gizlenir.

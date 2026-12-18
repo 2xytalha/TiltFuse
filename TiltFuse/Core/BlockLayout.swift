@@ -31,7 +31,7 @@ enum BlockLayout {
 /// Each elapsed slot can introduce exactly one block. Missed slots are not
 /// stored, and matches never restart the spawn timer. High levels permit
 /// overlapping descents, but each elapsed slot introduces only one block.
-struct SpawnCadence: Sendable {
+struct SpawnCadence: Sendable, Codable {
     static let interval = 1.28
     static func safetyCapacity(width: Double, height: Double) -> Int {
         // A larger portrait board needs a larger safety ceiling; normal

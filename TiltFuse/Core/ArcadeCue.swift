@@ -155,7 +155,7 @@ enum ArcadeCue: CaseIterable, Hashable, Sendable {
 }
 
 /// Per-round notifications depend on game events, not render callbacks.
-struct RoundCueSignals: Sendable {
+struct RoundCueSignals: Sendable, Codable {
     private var celebratedRecord = false
     private var countdownSeconds: Set<Int> = []
 

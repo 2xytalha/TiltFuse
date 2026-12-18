@@ -16,7 +16,9 @@ enum ArcadeFeedback {
         let legacy = (defaults.object(forKey: "tiltfuse.soundEffectsEnabled") as? Bool) ?? true
         let volume = defaults.object(forKey: "tiltfuse.effectsVolume") as? Double
         MenuTap.play(volume: volume ?? (legacy ? 1 : 0))
-        impact.impactOccurred()
+        if (defaults.object(forKey: "tiltfuse.hapticsEnabled") as? Bool) ?? true {
+            impact.impactOccurred()
+        }
     }
 }
 
@@ -78,8 +80,11 @@ struct SettingsRow: View {
 
 struct MainMenu: View {
     @Environment(\.gameLanguage) private var language
+    let savedEndless: EndlessSave?
     let start: (GameMode) -> Void
+    let resumeEndless: () -> Void
     let openSettings: () -> Void
+    @State private var endlessExpanded = false
 
     var body: some View {
         RushPage(animated: true) {
@@ -101,7 +106,19 @@ struct MainMenu: View {
                                 ModeCard(mode: mode, day: DailyChallenge(date: context.date), start: start)
                             }
                         } else {
-                            ModeCard(mode: mode, day: nil, start: start)
+                            ModeCard(mode: mode, day: nil, hasSave: mode == .endless && savedEndless != nil,
+                                     expanded: endlessExpanded && mode == .endless) { selected in
+                                if selected == .endless, savedEndless != nil {
+                                    withAnimation(.easeInOut(duration: 0.18)) { endlessExpanded.toggle() }
+                                } else { start(selected) }
+                            }
+                            if mode == .endless, endlessExpanded, savedEndless != nil {
+                                HStack(spacing: 8) {
+                                    MenuAction(language(.newGame), symbol: "plus", primary: false) { start(.endless) }
+                                    MenuAction(language(.resume), symbol: "play.fill", action: resumeEndless)
+                                }
+                                .padding(.horizontal, 4)
+                            }
                         }
                     }
                 }
@@ -127,6 +144,8 @@ private struct ModeCard: View {
     @Environment(\.gameLanguage) private var language
     let mode: GameMode
     let day: DailyChallenge?
+    var hasSave = false
+    var expanded = false
     let start: (GameMode) -> Void
 
     private var accent: Color {
@@ -179,7 +198,7 @@ private struct ModeCard: View {
                     Text(language(mode.title))
                         .font(.system(.title3, design: .rounded, weight: .black))
                         .lineLimit(1).minimumScaleFactor(0.68)
-                    Text(detail)
+                    Text(hasSave ? language(.resume) : detail)
                         .font(.system(.caption, design: .rounded, weight: .semibold))
                         .lineLimit(2).minimumScaleFactor(0.88)
                         .fixedSize(horizontal: false, vertical: true)
@@ -195,7 +214,7 @@ private struct ModeCard: View {
                     .padding(.top, 1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "play.fill")
+                Image(systemName: hasSave ? (expanded ? "chevron.up" : "chevron.down") : "play.fill")
                     .font(.system(size: 15, weight: .black))
                     .foregroundStyle(accent)
                     .frame(width: 30, height: 30)
@@ -211,7 +230,50 @@ private struct ModeCard: View {
         }
         .buttonStyle(ArcadePressStyle(cornerRadius: 25))
         .accessibilityElement(children: .combine)
-        .accessibilityHint(language(.startHint))
+        .accessibilityHint(language(hasSave ? (expanded ? .hideOptions : .showOptions) : .startHint))
+    }
+}
+
+struct PlayOptions: View {
+    @Environment(\.gameLanguage) private var language
+    @Binding var haptics: Bool
+    @Binding var symbols: Bool
+
+    var body: some View {
+        VStack(spacing: 9) {
+            option(.hapticsSetting, icon: "iphone.radiowaves.left.and.right", value: $haptics)
+            Rectangle().fill(TiltFuseColors.sky).frame(height: 1).accessibilityHidden(true)
+            option(.blockSymbols, icon: "square.grid.2x2.fill", value: $symbols)
+        }
+        .padding(15)
+        .arcadeCard()
+    }
+
+    private func option(_ title: GameText, icon: String, value: Binding<Bool>) -> some View {
+        Button {
+            value.wrappedValue.toggle()
+            ArcadeFeedback.click()
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .foregroundStyle(TiltFuseColors.rushBlue)
+                    .frame(width: 32, height: 32)
+                    .background(TiltFuseColors.sky, in: RoundedRectangle(cornerRadius: 10))
+                Text(language(title))
+                    .foregroundStyle(TiltFuseColors.ink)
+                Spacer(minLength: 6)
+                Text(language(value.wrappedValue ? .enabled : .disabled))
+                    .font(.system(.caption, design: .rounded, weight: .heavy))
+                    .foregroundStyle(value.wrappedValue ? Color.white : TiltFuseColors.rushBlue)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(value.wrappedValue ? TiltFuseColors.rushBlue : TiltFuseColors.sky, in: Capsule())
+            }
+            .font(.system(.subheadline, design: .rounded, weight: .heavy))
+            .frame(minHeight: 44)
+        }
+        .buttonStyle(ArcadePressStyle(cornerRadius: 12))
+        .accessibilityLabel(language(title))
+        .accessibilityValue(language(value.wrappedValue ? .enabled : .disabled))
     }
 }
 

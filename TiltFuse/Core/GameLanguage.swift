@@ -75,6 +75,7 @@ enum GameText: CaseIterable, Sendable {
     case low, normal, high, enabled, disabled, hideOptions
     case showOptions, recenter, pending, home, pause, paused
     case resume, restart, replay, overflow, boardFull, timeUp
+    case newGame, newRecord, hapticsSetting, blockSymbols
     case gameOver, score, finalScore, time, left, timeLeft
     case bestCombo, timeEarned, seconds, dailyShort, blitzShort, level
     case levelShort, colors, blitzRules, dailyRules, blocks, drops
@@ -89,7 +90,6 @@ enum GameText: CaseIterable, Sendable {
     case colorBomb
     case colorBombHint
     case freezePower
-    case antiGravityPower
     case extraTimePower
     case frenzyPower
     case endlessBonusRules
@@ -137,14 +137,6 @@ enum GameText: CaseIterable, Sendable {
                         fr: "Gel !",
                         ja: "フリーズ！",
                         pt: "Congelamento!")
-        case .antiGravityPower:
-            Translation(en: "Anti-gravity!",
-                        tr: "Düşük yerçekimi!",
-                        es: "¡Antigravedad!",
-                        de: "Antigravitation!",
-                        fr: "Antigravité !",
-                        ja: "反重力！",
-                        pt: "Antigravidade!")
         case .extraTimePower:
             Translation(en: "+5 seconds!",
                         tr: "+5 saniye!",
@@ -162,13 +154,13 @@ enum GameText: CaseIterable, Sendable {
                         ja: "スコア3倍！",
                         pt: "Frenesi ×3!")
         case .endlessBonusRules:
-            Translation(en: "Tap flying bonuses from the medium stage onward. Color Bomb recolors the board: move a block or form a new match to pop it. Freeze stops drops for 7 s. Anti-gravity lifts blocks and stops new drops for 6 s.",
-                        tr: "Orta aşamadan itibaren uçan bonuslara dokun. Renk Bombası blokları tek renge çevirir: bir bloğu hareket ettir veya yeni eşleşme oluştur. Zaman Dondurucu 7 sn inişleri durdurur. Düşük yerçekimi 6 sn blokları hafifletir ve yeni blokları durdurur.",
-                        es: "Toca los bonus voladores desde la fase media. La bomba de color unifica el color: mueve un bloque o crea una nueva combinación. La congelación detiene las caídas 7 s. La antigravedad aligera los bloques y detiene nuevas caídas 6 s.",
-                        de: "Tippe ab der mittleren Stufe auf fliegende Boni. Die Farbbombe färbt alle Blöcke gleich: Bewege einen Block oder bilde eine neue Gruppe. Freeze stoppt fallende Blöcke 7 s. Antigravitation hebt Blöcke an und stoppt den Nachschub 6 s.",
-                        fr: "Touche les bonus volants dès le niveau intermédiaire. La bombe de couleur uniformise les blocs : déplace un bloc ou crée un nouveau groupe. Le gel arrête les chutes 7 s. L’antigravité soulève les blocs et arrête les nouvelles chutes 6 s.",
-                        ja: "中級から飛んでくるボーナスをタップ。カラーボムは全ブロックを同色に変えます。ブロックを動かすか、新しい組み合わせで消そう。フリーズは7秒間落下を停止。反重力は6秒間ブロックを浮かせ、新しい落下を止めます。",
-                        pt: "Toque nos bônus voadores a partir da fase média. A bomba de cor deixa os blocos da mesma cor: mova um bloco ou forme uma nova combinação. O congelamento para as quedas por 7 s. A antigravidade levanta os blocos e impede novas quedas por 6 s.")
+            Translation(en: "Catch Freeze from the opening stage to stop new drops for 7 s. From the medium stage, Color Bomb turns all blocks one color. Move a block to make a match.",
+                        tr: "Başlangıçtan itibaren Zaman Dondurucu ile inişleri 7 sn durdur. Orta aşamadan sonra Renk Bombası blokları tek renge çevirir. Eşleşme için bir bloğu hareket ettir.",
+                        es: "Atrapa la congelación desde el inicio para parar las caídas 7 s. Desde la fase media, la bomba de color unifica los bloques. Mueve un bloque para combinar.",
+                        de: "Freeze stoppt den Nachschub ab dem Start 7 s. Ab der mittleren Stufe färbt die Farbbombe alle Blöcke gleich. Bewege einen Block zum Kombinieren.",
+                        fr: "Attrape le gel dès le début pour arrêter les chutes 7 s. Dès le niveau intermédiaire, la bombe de couleur uniformise les blocs. Déplace un bloc pour les combiner.",
+                        ja: "開始からフリーズで7秒間落下を停止。中級からカラーボムで全ブロックが同色に。ブロックを動かしてそろえよう。",
+                        pt: "Pegue o congelamento desde o início para parar as quedas por 7 s. Na fase média, a bomba de cor deixa os blocos da mesma cor. Mova um bloco para combinar.")
         case .blitzBonusRules:
             Translation(en: "Tap flying bonuses to add 5 seconds or triple your points for 10 seconds.",
                         tr: "Uçan bonuslara dokunarak 5 saniye ekle veya 10 saniye boyunca puanlarını üçe katla.",
@@ -563,6 +555,18 @@ enum GameText: CaseIterable, Sendable {
                         fr: "Reprendre",
                         ja: "再開",
                         pt: "Continuar")
+        case .newGame:
+            Translation(en: "New game", tr: "Yeni Oyun", es: "Nueva partida",
+                        de: "Neues Spiel", fr: "Nouvelle partie", ja: "新しいゲーム", pt: "Novo jogo")
+        case .newRecord:
+            Translation(en: "New record!", tr: "Yeni Rekor!", es: "¡Nuevo récord!",
+                        de: "Neuer Rekord!", fr: "Nouveau record !", ja: "新記録！", pt: "Novo recorde!")
+        case .hapticsSetting:
+            Translation(en: "Vibration", tr: "Titreşim", es: "Vibración",
+                        de: "Vibration", fr: "Vibrations", ja: "振動", pt: "Vibração")
+        case .blockSymbols:
+            Translation(en: "Block symbols", tr: "Blok sembolleri", es: "Símbolos de bloques",
+                        de: "Blocksymbole", fr: "Symboles des blocs", ja: "ブロック記号", pt: "Símbolos dos blocos")
         case .restart:
             Translation(en: "Restart",
                         tr: "Yeniden başlat",

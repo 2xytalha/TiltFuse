@@ -72,6 +72,28 @@ enum ArcadeTextures {
         return texture
     }
 
+    private static var symbols: [BlockColor: SKTexture] = [:]
+
+    static func symbol(_ color: BlockColor) -> SKTexture {
+        if let cached = symbols[color] { return cached }
+        let configuration = UIImage.SymbolConfiguration(pointSize: 26, weight: .heavy)
+        let tint = color.darkSymbol ? UIColor(red: 0.10, green: 0.16, blue: 0.31, alpha: 1) : .white
+        guard let image = UIImage(systemName: color.symbolName, withConfiguration: configuration)?
+            .withTintColor(tint, renderingMode: .alwaysOriginal) else { return clearPixel }
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 32, height: 32))
+        let square = renderer.image { _ in
+            let factor = min(28 / image.size.width, 28 / image.size.height)
+            let size = CGSize(width: image.size.width * factor, height: image.size.height * factor)
+            image.draw(in: CGRect(x: (32 - size.width) / 2, y: (32 - size.height) / 2,
+                                  width: size.width, height: size.height))
+        }
+        // Transparent canvas; no opaque patch over the tile's bevel.
+        let texture = SKTexture(image: square)
+        texture.filteringMode = .linear
+        symbols[color] = texture
+        return texture
+    }
+
     static let fuseRing: SKTexture = render(size: tileSize, scale: 3) { context in
         context.setShadow(offset: .zero, blur: 7, color: SKColor.white.cgColor)
         stroke(context, rounded(tileRect.insetBy(dx: 1, dy: 1), radius: 11),
