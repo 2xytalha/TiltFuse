@@ -36,6 +36,7 @@ enum CoreChecks {
         GameplayChecks.run()
         ModeChecks.run()
         LanguageChecks.run()
+        TutorialChecks.run()
         JuiceChecks.run()
         RestingMatchChecks.run()
         ProgressionChecks.run()

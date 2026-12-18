@@ -85,9 +85,153 @@ enum GameText: CaseIterable, Sendable {
     case dangerZone, newFactor, clear, mint, coral, violet
     case honey, blue, rose, green, orange, lime
     case indigo, ice
+    case tutorial
+    case skip
+    case done
+    case continueStep
+    case play
+    case close
+    case steer
+    case dragOnly
+    case matchThree
+    case matchFour
+    case matchFive
+    case touchLine
+    case nice
+    case chainTip
+    case crossTip
+    case lineTip
 
     fileprivate var translation: Translation {
         switch self {
+        case .tutorial:
+            Translation(en: "How to play",
+                        tr: "Nasıl oynanır?",
+                        es: "Cómo jugar",
+                        de: "Spielanleitung",
+                        fr: "Comment jouer",
+                        ja: "遊び方",
+                        pt: "Como jogar")
+        case .skip:
+            Translation(en: "Skip",
+                        tr: "Atla",
+                        es: "Saltar",
+                        de: "Überspringen",
+                        fr: "Passer",
+                        ja: "スキップ",
+                        pt: "Pular")
+        case .done:
+            Translation(en: "Done",
+                        tr: "Tamam",
+                        es: "Listo",
+                        de: "Fertig",
+                        fr: "Terminé",
+                        ja: "完了",
+                        pt: "Concluir")
+        case .continueStep:
+            Translation(en: "Continue",
+                        tr: "Devam et",
+                        es: "Continuar",
+                        de: "Weiter",
+                        fr: "Continuer",
+                        ja: "次へ",
+                        pt: "Continuar")
+        case .play:
+            Translation(en: "Play",
+                        tr: "Oyna",
+                        es: "Jugar",
+                        de: "Spielen",
+                        fr: "Jouer",
+                        ja: "プレイ",
+                        pt: "Jogar")
+        case .close:
+            Translation(en: "Close",
+                        tr: "Kapat",
+                        es: "Cerrar",
+                        de: "Schließen",
+                        fr: "Fermer",
+                        ja: "閉じる",
+                        pt: "Fechar")
+        case .steer:
+            Translation(en: "Tilt right or drag the falling block to the target.",
+                        tr: "Telefonu sağa eğ veya düşen bloğu hedefe sürükle.",
+                        es: "Inclina a la derecha o arrastra el bloque al objetivo.",
+                        de: "Neige nach rechts oder ziehe den Block ins Ziel.",
+                        fr: "Incline à droite ou fais glisser le bloc vers la cible.",
+                        ja: "右に傾けるか、落ちるブロックを的にドラッグしよう。",
+                        pt: "Incline para a direita ou arraste o bloco até o alvo.")
+        case .dragOnly:
+            Translation(en: "Drag the falling block to the target.",
+                        tr: "Düşen bloğu hedefe sürükle.",
+                        es: "Arrastra el bloque al objetivo.",
+                        de: "Ziehe den fallenden Block ins Ziel.",
+                        fr: "Fais glisser le bloc vers la cible.",
+                        ja: "落ちるブロックを的にドラッグしよう。",
+                        pt: "Arraste o bloco até o alvo.")
+        case .matchThree:
+            Translation(en: "Drop the block between the two of the same color.",
+                        tr: "Bloğu aynı renkteki iki bloğun arasına bırak.",
+                        es: "Suelta el bloque entre los dos del mismo color.",
+                        de: "Setze den Block zwischen die beiden gleichfarbigen Blöcke.",
+                        fr: "Place le bloc entre les deux de même couleur.",
+                        ja: "同じ色の2個の間にブロックを置こう。",
+                        pt: "Solte o bloco entre os dois da mesma cor.")
+        case .matchFour:
+            Translation(en: "Fill the gap to match four and blast a cross.",
+                        tr: "Boşluğu doldur. Dörtlüyle satırı ve sütunu temizle.",
+                        es: "Completa cuatro para borrar la fila y la columna.",
+                        de: "Fülle die Lücke. Vier räumen Reihe und Spalte ab.",
+                        fr: "Aligne quatre blocs pour effacer la ligne et la colonne.",
+                        ja: "隙間を埋めて4個つなげ、縦横を消そう。",
+                        pt: "Complete quatro para limpar a linha e a coluna.")
+        case .matchFive:
+            Translation(en: "Join five to clear the whole board!",
+                        tr: "Beşliyi tamamla, tüm tahtayı temizle!",
+                        es: "¡Une cinco para limpiar el tablero!",
+                        de: "Verbinde fünf und räume das ganze Feld ab!",
+                        fr: "Aligne cinq blocs pour vider le plateau !",
+                        ja: "5個つなげて全消ししよう！",
+                        pt: "Junte cinco para limpar o tabuleiro!")
+        case .touchLine:
+            Translation(en: "Drag the block up to the red line. Try it here safely.",
+                        tr: "Bloğu kırmızı çizgiye sürükle. Burada denemek serbest!",
+                        es: "Arrastra el bloque a la línea roja. ¡Aquí puedes probar!",
+                        de: "Ziehe den Block zur roten Linie. Hier kannst du üben!",
+                        fr: "Fais glisser le bloc jusqu’à la ligne rouge pour essayer.",
+                        ja: "練習だよ。ブロックを赤い線まで上げよう。",
+                        pt: "Arraste o bloco até a linha vermelha. Aqui é só treino!")
+        case .nice:
+            Translation(en: "Right on target!",
+                        tr: "Tam isabet!",
+                        es: "¡En el blanco!",
+                        de: "Volltreffer!",
+                        fr: "En plein dans le mille !",
+                        ja: "大成功！",
+                        pt: "Na mosca!")
+        case .chainTip:
+            Translation(en: "Three pop! Match again quickly for a combo.",
+                        tr: "Üçlü patladı! Hızla tekrar eşleştir, kombo yap.",
+                        es: "¡Trío! Combina de nuevo rápido para lograr un combo.",
+                        de: "Drei platzen! Verbinde schnell erneut für eine Kombo.",
+                        fr: "Bravo ! Enchaîne vite pour faire un combo.",
+                        ja: "3個消えた！すぐ次を消すとコンボ！",
+                        pt: "Três estouraram! Combine de novo rápido para fazer um combo.")
+        case .crossTip:
+            Translation(en: "Cross Blast! One row and one column cleared.",
+                        tr: "Artı patlaması! Bir satır ve bir sütun temizlendi.",
+                        es: "¡Explosión en cruz! Fila y columna eliminadas.",
+                        de: "Kreuzexplosion! Reihe und Spalte sind frei.",
+                        fr: "Explosion en croix ! Ligne et colonne effacées.",
+                        ja: "十字爆発！縦と横が消えた！",
+                        pt: "Explosão em cruz! Linha e coluna eliminadas.")
+        case .lineTip:
+            Translation(en: "In Endless, you lose a life. In Blitz and Daily, rescue blocks in 3 s.",
+                        tr: "Sınırsız modda bir can gider. Blitz ve günlük oyunda bloğu 3 sn içinde kurtar.",
+                        es: "En infinito pierdes una vida. En Blitz y el reto diario tienes 3 s para salvar el bloque.",
+                        de: "Im Endlosmodus verlierst du ein Leben. In Blitz und Tagesfolge hast du 3 s zur Rettung.",
+                        fr: "En mode infini, tu perds une vie. En Blitz et défi du jour, tu as 3 s pour sauver le bloc.",
+                        ja: "エンドレスではライフが1減るよ。ブリッツとデイリーでは3秒以内に戻そう。",
+                        pt: "No infinito você perde uma vida. No Blitz e no diário, resgate o bloco em 3 s.")
         case .settings:
             Translation(en: "Settings",
                         tr: "Ayarlar",

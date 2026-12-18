@@ -9,6 +9,10 @@ struct GameRoot: View {
     @StateObject private var manager = GameManager()
     @State private var scene: GameScene?
     @State private var showingGame = false
+    @AppStorage("tiltfuse.tutorial.v1.seen") private var tutorialSeen = false
+    @State private var choosingLanguage = false
+    @State private var showingTutorial = false
+    @State private var pendingMode: GameMode?
     @State private var showingSettings = false
     @State private var manuallyPaused = false
     @State private var flashOpacity = 0.0
@@ -39,7 +43,14 @@ struct GameRoot: View {
             } else if showingSettings {
                 settingsScreen
             } else {
-                MainMenu(start: startGame) { showingSettings = true }
+                MainMenu { mode in
+                    if tutorialSeen {
+                        startGame(mode)
+                    } else {
+                        pendingMode = mode
+                        showingTutorial = true
+                    }
+                } openSettings: { showingSettings = true }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -58,6 +69,22 @@ struct GameRoot: View {
         .simultaneousGesture(TapGesture().onEnded {
             if !showingGame { ArcadeFeedback.click() }
         }, including: showingGame ? .subviews : .all)
+        .disabled(choosingLanguage || showingTutorial)
+        .accessibilityHidden(choosingLanguage || showingTutorial)
+        .overlay {
+            if choosingLanguage {
+                LanguageDialog(language: $language) { choosingLanguage = false }
+            } else if showingTutorial {
+                TutorialView(tiltEnabled: tiltEnabled, startingRound: pendingMode != nil) {
+                    tutorialSeen = true
+                    showingTutorial = false
+                    if let mode = pendingMode {
+                        pendingMode = nil
+                        startGame(mode)
+                    }
+                }
+            }
+        }
         .environment(\.gameLanguage, language)
         .environment(\.locale, language.locale)
         .onChange(of: language) { _, value in scene?.language = value }
@@ -305,7 +332,10 @@ struct GameRoot: View {
         RushPage {
             VStack(spacing: 16) {
                 RushHeader(title: language(.settings), symbol: "gearshape.fill", accent: TiltFuseColors.rushBlue)
-                LanguagePicker(language: $language)
+                LanguagePicker(language: language) { choosingLanguage = true }
+                MenuAction(language(.tutorial), symbol: "graduationcap.fill", primary: false) {
+                    showingTutorial = true
+                }
                 AudioLevels(music: $musicVolume, effects: $effectsVolume)
                 tiltOptions
                 MenuAction(language(.home), symbol: "chevron.left") { showingSettings = false }
@@ -333,7 +363,7 @@ struct GameRoot: View {
                 }
                 MenuAction(language(.resume), symbol: "play.fill") { manuallyPaused = false }
                 if let daily = manager.daily { DailyPauseDetails(round: daily) }
-                LanguagePicker(language: $language)
+                LanguagePicker(language: language) { choosingLanguage = true }
                 AudioLevels(music: $musicVolume, effects: $effectsVolume)
                 tiltOptions
                 if manager.mode == .blitz {

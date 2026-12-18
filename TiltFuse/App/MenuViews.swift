@@ -32,26 +32,16 @@ extension EnvironmentValues {
 }
 
 struct LanguagePicker: View {
-    @Binding var language: GameLanguage
+    let language: GameLanguage
+    let open: () -> Void
 
     var body: some View {
-        Menu {
-            ForEach(GameLanguage.allCases, id: \.self) { option in
-                Button {
-                    ArcadeFeedback.click()
-                    language = option
-                } label: {
-                    if language == option {
-                        Label(option.nativeName, systemImage: "checkmark")
-                    } else {
-                        Text(option.nativeName)
-                    }
-                }
-                .accessibilityAddTraits(language == option ? .isSelected : [])
-            }
+        Button {
+            ArcadeFeedback.click()
+            open()
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: "globe")
+                Text("🌍").font(.title2)
                     .foregroundStyle(TiltFuseColors.dailyInk)
                     .frame(width: 36, height: 36)
                     .background(TiltFuseColors.iris, in: RoundedRectangle(cornerRadius: 12))
@@ -60,7 +50,7 @@ struct LanguagePicker: View {
                 Spacer(minLength: 2)
                 HStack(spacing: 6) {
                     Text(language.nativeName)
-                    Image(systemName: "chevron.up.chevron.down").font(.caption.bold())
+                    Image(systemName: "chevron.right").font(.caption.bold())
                 }
                 .font(.system(.subheadline, design: .rounded, weight: .bold))
                 .lineLimit(1).minimumScaleFactor(0.75)
@@ -72,7 +62,7 @@ struct LanguagePicker: View {
             .padding(15)
             .arcadeCard()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ArcadePressStyle(cornerRadius: 24))
         .accessibilityLabel(language(.language))
         .accessibilityValue(language.nativeName)
     }
