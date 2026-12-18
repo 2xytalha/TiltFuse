@@ -1,8 +1,8 @@
 // The reverse-DNS value is only a development placeholder.
 PRODUCT_NAME = $(TARGET_NAME)
 PRODUCT_BUNDLE_IDENTIFIER = com.example.tiltfuse
-MARKETING_VERSION = 0.17.0
-CURRENT_PROJECT_VERSION = 36
+MARKETING_VERSION = 0.18.0
+CURRENT_PROJECT_VERSION = 37
 IPHONEOS_DEPLOYMENT_TARGET = 17.0
 SUPPORTED_PLATFORMS = iphoneos
 TARGETED_DEVICE_FAMILY = 1
@@ -20,3 +20,4 @@ INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait
 LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks
 ENABLE_USER_SCRIPT_SANDBOXING = YES
 CODE_SIGN_STYLE = Automatic
+CODE_SIGN_ENTITLEMENTS = Config/GameCenter.entitlements

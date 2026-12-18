@@ -14,11 +14,13 @@ struct Profile: Decodable {
         let identifier: String
         let debuggable: Bool?
         let beta: Bool?
+        let gameCenter: Bool?
 
         enum CodingKeys: String, CodingKey {
             case identifier = "application-identifier"
             case debuggable = "get-task-allow"
             case beta = "beta-reports-active"
+            case gameCenter = "com.apple.developer.game-center"
         }
     }
 }
@@ -44,6 +46,9 @@ do {
     guard profile.ProvisionedDevices == nil, profile.ProvisionsAllDevices != true,
           profile.Entitlements.debuggable != true, profile.Entitlements.beta == true else {
         fail("Expected an App Store Connect distribution profile")
+    }
+    guard profile.Entitlements.gameCenter == true else {
+        fail("Enable Game Center on the registered App ID and regenerate APPSTORE_PROFILE_BASE64")
     }
     guard profile.DeveloperCertificates.contains(cert) else { fail("P12 certificate absent from profile") }
     let options: [String: Any] = [

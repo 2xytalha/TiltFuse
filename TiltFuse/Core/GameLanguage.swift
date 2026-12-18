@@ -111,8 +111,132 @@ enum GameText: CaseIterable, Sendable {
     case crossTip
     case lineTip
 
+    case leaderboards, worldwide, friends, yourRank, localBest
+    case connectGameCenter, gcChecking, gcOffline, gcUnavailable, gcNoEntries
+    case gcRefresh, gcLoading, gcNotRanked, gcPending, gcDailyUTC
+
     fileprivate var translation: Translation {
         switch self {
+        case .leaderboards:
+            Translation(en: "Leaderboards",
+                        tr: "Sıralamalar",
+                        es: "Clasificaciones",
+                        de: "Bestenlisten",
+                        fr: "Classements",
+                        ja: "ランキング",
+                        pt: "Rankings")
+        case .worldwide:
+            Translation(en: "Global",
+                        tr: "Global",
+                        es: "Global",
+                        de: "Global",
+                        fr: "Mondial",
+                        ja: "世界",
+                        pt: "Global")
+        case .friends:
+            Translation(en: "Friends",
+                        tr: "Arkadaşlar",
+                        es: "Amigos",
+                        de: "Freunde",
+                        fr: "Amis",
+                        ja: "フレンド",
+                        pt: "Amigos")
+        case .yourRank:
+            Translation(en: "Your rank",
+                        tr: "Sıralaman",
+                        es: "Tu posición",
+                        de: "Dein Rang",
+                        fr: "Ton rang",
+                        ja: "あなたの順位",
+                        pt: "Sua posição")
+        case .localBest:
+            Translation(en: "Local best",
+                        tr: "Cihaz rekoru",
+                        es: "Récord local",
+                        de: "Lokaler Rekord",
+                        fr: "Record local",
+                        ja: "端末の記録",
+                        pt: "Recorde local")
+        case .connectGameCenter:
+            Translation(en: "Connect Game Center",
+                        tr: "Game Center’a bağlan",
+                        es: "Conectar Game Center",
+                        de: "Game Center verbinden",
+                        fr: "Connecter Game Center",
+                        ja: "Game Center に接続",
+                        pt: "Conectar Game Center")
+        case .gcChecking:
+            Translation(en: "Connecting to Game Center…",
+                        tr: "Game Center’a bağlanılıyor…",
+                        es: "Conectando con Game Center…",
+                        de: "Game Center wird verbunden…",
+                        fr: "Connexion à Game Center…",
+                        ja: "Game Center に接続中…",
+                        pt: "Conectando ao Game Center…")
+        case .gcOffline:
+            Translation(en: "Sign in to view rankings. You can play offline.",
+                        tr: "Sıralamaları görmek için giriş yap. Çevrimdışı oynayabilirsin.",
+                        es: "Inicia sesión para ver la clasificación. Puedes jugar sin conexión.",
+                        de: "Melde dich für Ranglisten an. Du kannst offline spielen.",
+                        fr: "Connecte-toi pour voir les classements. Tu peux jouer hors ligne.",
+                        ja: "ランキングを見るにはサインインしてください。オフラインでも遊べます。",
+                        pt: "Entre para ver os rankings. Você pode jogar offline.")
+        case .gcUnavailable:
+            Translation(en: "Rankings unavailable. Try again later.",
+                        tr: "Sıralamalara ulaşılamıyor. Daha sonra tekrar dene.",
+                        es: "Clasificación no disponible. Inténtalo más tarde.",
+                        de: "Bestenliste nicht verfügbar. Versuche es später erneut.",
+                        fr: "Classement indisponible. Réessaie plus tard.",
+                        ja: "ランキングを取得できません。後でお試しください。",
+                        pt: "Ranking indisponível. Tente novamente mais tarde.")
+        case .gcNoEntries:
+            Translation(en: "No scores yet.",
+                        tr: "Henüz skor yok.",
+                        es: "Aún no hay puntuaciones.",
+                        de: "Noch keine Punkte.",
+                        fr: "Aucun score pour le moment.",
+                        ja: "まだスコアがありません。",
+                        pt: "Ainda não há pontuações.")
+        case .gcRefresh:
+            Translation(en: "Refresh",
+                        tr: "Yenile",
+                        es: "Actualizar",
+                        de: "Aktualisieren",
+                        fr: "Actualiser",
+                        ja: "更新",
+                        pt: "Atualizar")
+        case .gcLoading:
+            Translation(en: "Loading rankings…",
+                        tr: "Sıralamalar yükleniyor…",
+                        es: "Cargando clasificaciones…",
+                        de: "Bestenlisten werden geladen…",
+                        fr: "Chargement des classements…",
+                        ja: "ランキングを読み込み中…",
+                        pt: "Carregando rankings…")
+        case .gcNotRanked:
+            Translation(en: "No ranked score yet",
+                        tr: "Henüz sıralamaya girmedin",
+                        es: "Aún no tienes posición",
+                        de: "Noch kein Rang",
+                        fr: "Pas encore de classement",
+                        ja: "まだランクインしていません",
+                        pt: "Ainda sem classificação")
+        case .gcPending:
+            Translation(en: "Scores waiting to sync.",
+                        tr: "Gönderilmeyi bekleyen skorlar var.",
+                        es: "Puntuaciones pendientes de sincronizar.",
+                        de: "Punkte warten auf Synchronisierung.",
+                        fr: "Scores en attente de synchronisation.",
+                        ja: "同期を待っているスコアがあります。",
+                        pt: "Pontuações aguardando sincronização.")
+        case .gcDailyUTC:
+            Translation(en: "Resets at 00:00 UTC",
+                        tr: "00:00 UTC’de yenilenir",
+                        es: "Se renueva a las 00:00 UTC",
+                        de: "Neustart um 00:00 UTC",
+                        fr: "Renouvelé à 00:00 UTC",
+                        ja: "00:00 UTC に更新",
+                        pt: "Reinicia às 00:00 UTC")
         case .colorBomb:
             Translation(en: "Color Bomb!",
                         tr: "Renk Bombası!",

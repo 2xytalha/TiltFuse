@@ -81,6 +81,10 @@ ipa="${ipas[0]}"
 ditto -x -k "$ipa" "$work/inspect"
 app="$work/inspect/Payload/TiltFuse.app"
 codesign --verify --strict --verbose=2 "$app"
+codesign -d --entitlements :- "$app" > "$work/signed-entitlements.plist"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.game-center' "$work/signed-entitlements.plist")" == true ]] || {
+  echo "::error::Signed application is missing the Game Center entitlement"; exit 1;
+}
 test -s "$app/PrivacyInfo.xcprivacy"
 test -s "$app/embedded.mobileprovision"
 plist="$app/Info.plist"

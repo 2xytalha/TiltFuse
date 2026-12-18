@@ -46,5 +46,6 @@ enum CoreChecks {
         TiltChecks.run()
         PhaseOneChecks.run()
         CeilingChecks.run()
+        LeaderboardChecks.run()
     }
 }

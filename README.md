@@ -8,6 +8,14 @@ iPhone için serbest fizik tabanlı Match-3+ oyunu. Drop Rush, Endless Flow, 2-M
 
 [Modüler teknik brif](docs/TiltFuse-Modular-Tech-Spec.md) · [Dosya ağacı](docs/TiltFuse-Modular-Tech-Spec.md#repo) · [Dağıtım ayarları](docs/TiltFuse-Modular-Tech-Spec.md#ci) · [Kopyalanabilir komutlar](docs/TiltFuse-Modular-Tech-Spec.md#komut)
 
+## v0.18.0 · Game Center ve global sıralamalar
+
+- Ana menüden Endless Flow, 2-Minute Blitz ve Daily Seed için ayrı global/arkadaş sıralamaları, kişisel sıra ve cihaz rekoru.
+- Tamamlanan turların pozitif skorları Game Center oturumu açıkken otomatik gönderilir; bağlantı hatalarında hesap bazlı bekleyen skor kuyruğu kullanılır.
+- Daily Seed günlük sıralaması UTC 00:00'da yenilenen recurring leaderboard kullanır; önceki güne ait skorlar yeni güne taşınmaz.
+- Yedi dil, mevcut çevrimdışı oyun ve yerel rekorlar korunur. Game Center capability, imzalama entitlements ve CI kontrolleri eklendi.
+- Canlı sıralamalar için Apple tarafında [Game Center kurulumu](docs/GameCenter-Setup.md) gereklidir. İmzasız IPA tek başına Game Center erişimini doğrulamaz.
+
 ## v0.17.0 · Endless devam etme ve oyun cilası
 
 - Endless Flow, her iki oyun saniyesinde ve duraklatma/arka plan/ana menü geçişlerinde atomik bir cihaz kaydı oluşturur. Skor, canlar, kombo, zaman, sıradaki renk, blok konumları/hızları, aşama ve bonus takvimleri korunur. Uygulama zorla kapatılırsa en son başarılı kayıt kullanılır. Tutulan blok tekrar açılışta serbest bırakılır. Yeni oyun veya oyun sonu önceki kaydı değiştirir/siler; Blitz ve Daily Seed kaydı etkilemez.

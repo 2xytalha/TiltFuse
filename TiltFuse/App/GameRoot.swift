@@ -16,6 +16,7 @@ struct GameRoot: View {
     @State private var showingTutorial = false
     @State private var pendingMode: GameMode?
     @State private var showingSettings = false
+    @State private var showingLeaderboards = false
     @State private var manuallyPaused = false
     @State private var flashOpacity = 0.0
     @AppStorage("tiltfuse.musicVolume") private var musicVolume: Double =
@@ -58,11 +59,14 @@ struct GameRoot: View {
     private var currentPage: some View {
         if showingGame {
             gameplay
+        } else if showingLeaderboards {
+            LeaderboardView(service: manager.gameCenter) { showingLeaderboards = false }
         } else if showingSettings {
             settingsScreen
         } else {
             MainMenu(savedEndless: savedEndless, start: selectMode,
-                     resumeEndless: resumeSavedEndless, openSettings: { showingSettings = true })
+                     resumeEndless: resumeSavedEndless, openSettings: { showingSettings = true },
+                     openLeaderboards: { showingLeaderboards = true })
         }
     }
 
@@ -136,6 +140,7 @@ struct GameRoot: View {
         preferencesContent
             .onAppear {
                 savedEndless = EndlessSaveStore.device?.read()
+                manager.gameCenter.start()
                 manager.haptics.enabled = hapticsEnabled
                 MenuTap.prepare()
                 manager.audio.musicVolume = Float(musicVolume)
@@ -164,6 +169,7 @@ struct GameRoot: View {
                 manager.audio.apply(newValue)
             }
             .onChange(of: phase) { _, next in
+                if next == .active { manager.gameCenter.refresh() }
                 if next != .active {
                     scene?.suspend()
                     suspendServices()

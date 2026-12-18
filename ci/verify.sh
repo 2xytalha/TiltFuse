@@ -1,7 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 source ci/toolchain.sh
-plutil -lint Config/Info.plist TiltFuse/PrivacyInfo.xcprivacy
+plutil -lint Config/Info.plist Config/GameCenter.entitlements TiltFuse/PrivacyInfo.xcprivacy
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.game-center' Config/GameCenter.entitlements)" == true ]]
 echo "10f25af8bd35b4cf2f88087e2746356a0f65a7bab5c679d9333606f8537d5a9c  TiltFuse/Resources/glass.wav" | shasum -a 256 -c -
 test -s TiltFuse.xcodeproj/xcshareddata/xcschemes/TiltFuse.xcscheme
 xcodebuild -list -project TiltFuse.xcodeproj

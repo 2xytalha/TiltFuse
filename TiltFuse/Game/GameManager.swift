@@ -61,6 +61,7 @@ final class GameManager: ObservableObject {
     let haptics = HapticController()
     let audio = AudioManager()
     let tilt = TiltController()
+    let gameCenter = GameCenterService()
 
     func reset(mode: GameMode) {
         self.mode = mode
@@ -167,6 +168,7 @@ final class GameManager: ObservableObject {
             audio.finishRound()
         }
         isGameOver = true
+        gameCenter.submitFinished(mode: mode, score: score, dayUTC: dailyResult?.challenge.dayUTC)
     }
 
     @discardableResult

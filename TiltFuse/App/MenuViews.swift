@@ -84,6 +84,7 @@ struct MainMenu: View {
     let start: (GameMode) -> Void
     let resumeEndless: () -> Void
     let openSettings: () -> Void
+    let openLeaderboards: () -> Void
     @State private var endlessExpanded = false
 
     var body: some View {
@@ -122,6 +123,8 @@ struct MainMenu: View {
                         }
                     }
                 }
+
+                MenuAction(language(.leaderboards), symbol: "trophy.fill", primary: false, action: openLeaderboards)
 
                 Button {
                     ArcadeFeedback.click()
