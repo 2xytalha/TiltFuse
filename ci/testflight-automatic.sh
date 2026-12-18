@@ -28,9 +28,37 @@ work="$(mktemp -d "$RUNNER_TEMP/droprush-auto.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 trap 'exit 130' INT TERM
 key="$work/AuthKey_$ASC_KEY_ID.p8"
-printf '%s' "$ASC_PRIVATE_KEY_BASE64" | base64 -D > "$key"
+# Accept the original .p8 PEM, base64 of the entire file, or base64 PKCS#8 DER.
+# Keep all credential data and OpenSSL parser diagnostics out of Actions logs.
+python3 - "$key" <<'PY'
+import base64
+import binascii
+import os
+import subprocess
+import sys
+
+raw = os.environ["ASC_PRIVATE_KEY_BASE64"].strip().lstrip("\ufeff")
+raw = raw.replace("\\r\\n", "\n").replace("\\n", "\n")
+candidates = [raw.encode("utf-8")]
+try:
+    candidates.append(base64.b64decode("".join(raw.split()), validate=True))
+except (ValueError, binascii.Error):
+    pass
+
+for candidate in candidates:
+    for fmt in ("PEM", "DER"):
+        result = subprocess.run(
+            ["openssl", "pkey", "-inform", fmt, "-passin", "pass:", "-out", sys.argv[1]],
+            input=candidate, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        if result.returncode == 0:
+            sys.exit(0)
+
+sys.exit("::error::ASC_PRIVATE_KEY_BASE64 is not a valid private key. Paste the complete Apple AuthKey .p8 file, including BEGIN/END PRIVATE KEY, or its Base64 encoding.")
+PY
 unset ASC_PRIVATE_KEY_BASE64
-openssl pkey -in "$key" -noout >/dev/null
+openssl pkey -in "$key" -noout >/dev/null 2>&1
 auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
 archive="$work/TiltFuse.xcarchive"
 # Xcode manages signing assets and uses cloud distribution signing when needed.
