@@ -41,111 +41,135 @@ struct GameRoot: View {
     }
 
     var body: some View {
-        Group {
-            if showingGame {
-                gameplay
-            } else if showingSettings {
-                settingsScreen
-            } else {
-                MainMenu(savedEndless: savedEndless) { mode in
-                    if tutorialSeen {
-                        startGame(mode)
-                    } else {
-                        pendingMode = mode
-                        showingTutorial = true
-                    }
-                } resumeEndless: { resumeSavedEndless() } openSettings: { showingSettings = true }
+        lifecycleContent
+            .environment(\.gameLanguage, language)
+            .environment(\.locale, language.locale)
+            .preferredColorScheme(.light)
+            .task(id: manager.damageSerial) {
+                guard showingGame, manager.damageSerial > 0 else { return }
+                flashOpacity = reduceMotion ? 0.20 : 0.43
+                try? await Task.sleep(for: .milliseconds(80))
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeOut(duration: 0.28)) { flashOpacity = 0 }
             }
+    }
+
+    @ViewBuilder
+    private var currentPage: some View {
+        if showingGame {
+            gameplay
+        } else if showingSettings {
+            settingsScreen
+        } else {
+            MainMenu(savedEndless: savedEndless, start: selectMode,
+                     resumeEndless: resumeSavedEndless, openSettings: { showingSettings = true })
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .foregroundStyle(ink)
-        .background {
-            if showingGame {
-                TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !isPlaying || reduceMotion)) { _ in
-                    TiltFuseColors.spectrum(elapsed: reduceMotion ? 0 : (scene?.elapsed ?? 0))
+    }
+
+    private func selectMode(_ mode: GameMode) {
+        if tutorialSeen {
+            startGame(mode)
+        } else {
+            pendingMode = mode
+            showingTutorial = true
+        }
+    }
+
+    @ViewBuilder
+    private var pageBackdrop: some View {
+        if showingGame {
+            TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !isPlaying || reduceMotion)) { _ in
+                TiltFuseColors.spectrum(elapsed: reduceMotion ? 0 : (scene?.elapsed ?? 0))
+            }
+            .ignoresSafeArea()
+        } else {
+            TiltFuseColors.canvas.ignoresSafeArea()
+        }
+    }
+
+    @ViewBuilder
+    private var activeDialog: some View {
+        if dialog == .language {
+            LanguageDialog(language: $language) { dialog = nil }
+        } else if dialog == .about {
+            AboutDialog { dialog = nil }
+        } else if showingTutorial {
+            TutorialView(tiltEnabled: tiltEnabled, startingRound: pendingMode != nil) {
+                tutorialSeen = true
+                showingTutorial = false
+                if let mode = pendingMode {
+                    pendingMode = nil
+                    startGame(mode)
                 }
-                .ignoresSafeArea()
-            } else {
-                TiltFuseColors.canvas.ignoresSafeArea()
             }
         }
-        .contentShape(Rectangle())
-        .simultaneousGesture(TapGesture().onEnded {
-            if !showingGame { ArcadeFeedback.click() }
-        }, including: showingGame ? .subviews : .all)
-        .disabled(dialog != nil || showingTutorial)
-        .accessibilityHidden(dialog != nil || showingTutorial)
-        .overlay {
-            if dialog == .language {
-                LanguageDialog(language: $language) { dialog = nil }
-            } else if dialog == .about {
-                AboutDialog { dialog = nil }
-            } else if showingTutorial {
-                TutorialView(tiltEnabled: tiltEnabled, startingRound: pendingMode != nil) {
-                    tutorialSeen = true
-                    showingTutorial = false
-                    if let mode = pendingMode {
-                        pendingMode = nil
-                        startGame(mode)
-                    }
+    }
+
+    private var decoratedPage: some View {
+        currentPage
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .foregroundStyle(ink)
+            .background { pageBackdrop }
+            .contentShape(Rectangle())
+            .simultaneousGesture(TapGesture().onEnded {
+                if !showingGame { ArcadeFeedback.click() }
+            }, including: showingGame ? .subviews : .all)
+            .disabled(dialog != nil || showingTutorial)
+            .accessibilityHidden(dialog != nil || showingTutorial)
+            .overlay { activeDialog }
+    }
+
+    private var preferencesContent: some View {
+        decoratedPage
+            .onChange(of: language) { _, value in scene?.language = value }
+            .onChange(of: musicVolume) { _, volume in manager.audio.musicVolume = Float(volume) }
+            .onChange(of: effectsVolume) { _, volume in manager.audio.effectsVolume = Float(volume) }
+            .onChange(of: hapticsEnabled) { _, enabled in
+                manager.haptics.enabled = enabled
+                if enabled && isPlaying { manager.haptics.resume() }
+            }
+            .onChange(of: symbolsEnabled) { _, enabled in scene?.symbolsEnabled = enabled }
+            .onChange(of: reduceMotion) { _, value in scene?.reduceMotion = value }
+    }
+
+    private var lifecycleContent: some View {
+        preferencesContent
+            .onAppear {
+                savedEndless = EndlessSaveStore.device?.read()
+                manager.haptics.enabled = hapticsEnabled
+                MenuTap.prepare()
+                manager.audio.musicVolume = Float(musicVolume)
+                manager.audio.effectsVolume = Float(effectsVolume)
+                if isPlaying {
+                    scene?.resumeRound()
+                    resumeServices()
                 }
+                manager.audio.apply(playback)
             }
-        }
-        .environment(\.gameLanguage, language)
-        .environment(\.locale, language.locale)
-        .onChange(of: language) { _, value in scene?.language = value }
-        .preferredColorScheme(.light)
-        .onChange(of: musicVolume) { _, volume in manager.audio.musicVolume = Float(volume) }
-        .onChange(of: effectsVolume) { _, volume in manager.audio.effectsVolume = Float(volume) }
-        .onChange(of: hapticsEnabled) { _, enabled in
-            manager.haptics.enabled = enabled
-            if enabled && isPlaying { manager.haptics.resume() }
-        }
-        .onChange(of: symbolsEnabled) { _, enabled in scene?.symbolsEnabled = enabled }
-        .onAppear {
-            savedEndless = EndlessSaveStore.device?.read()
-            manager.haptics.enabled = hapticsEnabled
-            MenuTap.prepare()
-            manager.audio.musicVolume = Float(musicVolume)
-            manager.audio.effectsVolume = Float(effectsVolume)
-            if isPlaying {
-                scene?.resumeRound()
-                resumeServices()
-            }
-            manager.audio.apply(playback)
-        }
-        .onDisappear {
-            scene?.suspend()
-            suspendServices()
-        }
-        .onChange(of: reduceMotion) { _, value in scene?.reduceMotion = value }
-        .onChange(of: isPlaying, initial: true) { _, value in
-            if value {
-                scene?.resumeRound()
-                resumeServices()
-            } else {
-                scene?.suspend()
-                manager.tilt.suspend()
-                if !manager.isGameOver { manager.haptics.suspend() }
-            }
-        }
-        .onChange(of: playback) { _, newValue in
-            manager.audio.apply(newValue)
-        }
-        .onChange(of: phase) { _, next in
-            if next != .active {
+            .onDisappear {
                 scene?.suspend()
                 suspendServices()
-                if showingGame && !manager.isGameOver { manuallyPaused = true }
             }
-        }
-        .task(id: manager.damageSerial) {
-            guard showingGame, manager.damageSerial > 0 else { return }
-            flashOpacity = reduceMotion ? 0.20 : 0.43
-            try? await Task.sleep(for: .milliseconds(80))
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.28)) { flashOpacity = 0 }
-        }
+            .onChange(of: isPlaying, initial: true) { _, value in
+                if value {
+                    scene?.resumeRound()
+                    resumeServices()
+                } else {
+                    scene?.suspend()
+                    manager.tilt.suspend()
+                    if !manager.isGameOver { manager.haptics.suspend() }
+                }
+            }
+            .onChange(of: playback) { _, newValue in
+                manager.audio.apply(newValue)
+            }
+            .onChange(of: phase) { _, next in
+                if next != .active {
+                    scene?.suspend()
+                    suspendServices()
+                    if showingGame && !manager.isGameOver { manuallyPaused = true }
+                }
+            }
     }
 
     private var gameplay: some View {
