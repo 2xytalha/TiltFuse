@@ -21,12 +21,14 @@ enum ArcadeFeedback {
 }
 
 enum TiltFuseColors {
-    static let ink = Color(red: 0.17, green: 0.19, blue: 0.42)
+    static let ink = Color(red: 0.10, green: 0.16, blue: 0.36)
     static let panel = Color.white
     static let mint = Color(red: 0, green: 0.48, blue: 0.44)
     static let lime = Color(red: 0.57, green: 1, blue: 0.71)
     static let sky = Color(red: 0.87, green: 0.96, blue: 1)
-    static let rim = Color(red: 0.36, green: 0.54, blue: 0.98)
+    static let rim = Color(red: 0.27, green: 0.50, blue: 0.96)
+    static let rushBlue = Color(red: 0.05, green: 0.37, blue: 0.78)
+    static let rushOrange = Color(red: 0.76, green: 0.30, blue: 0.05)
     static func spectrum(elapsed: Double) -> LinearGradient {
         let phase = 0.52 + elapsed / 96
         func tone(_ offset: Double, _ saturation: Double) -> Color {
@@ -37,8 +39,8 @@ enum TiltFuseColors {
                               startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
-    static let canvas = LinearGradient(colors: [.init(red: 0.70, green: 0.95, blue: 1),
-                                                sky, .init(red: 1, green: 0.88, blue: 0.95)],
+    static let canvas = LinearGradient(colors: [.init(red: 0.74, green: 0.92, blue: 1),
+                                                sky, .init(red: 1, green: 0.92, blue: 0.82)],
                                        startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
@@ -53,7 +55,7 @@ extension View {
 private struct FloatingTiles: View {
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var drifting = false
-    private let colors: [Color] = [.pink, .orange, .cyan, .purple, .green, .yellow]
+    private let colors: [Color] = [.cyan, .orange, .pink, .blue, .mint, .yellow]
 
     var body: some View {
         GeometryReader { geo in
@@ -64,8 +66,14 @@ private struct FloatingTiles: View {
                 let duration = 2.4 + Double(i % 5) * 0.45
                 let moving = drifting && !reduced
                 RoundedRectangle(cornerRadius: 11)
-                    .fill(colors[i % colors.count].opacity(0.65))
-                    .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(.white, lineWidth: 3))
+                    .fill(colors[i % colors.count].gradient)
+                    .overlay(alignment: .top) {
+                        Capsule().fill(.white.opacity(0.7))
+                            .frame(width: side * 0.48, height: 3)
+                            .padding(.top, 6)
+                    }
+                    .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(.white.opacity(0.8), lineWidth: 2))
+                    .opacity(0.58)
                     .frame(width: side, height: side)
                     .rotationEffect(.degrees(Double(i * 29) + (moving ? 25 : 0)))
                     .position(x: x, y: y)
@@ -87,25 +95,33 @@ struct MainMenu: View {
     var body: some View {
         GeometryReader { geo in
             ScrollView {
-                VStack(spacing: 20) {
-                    HStack(spacing: 0) {
-                        Text("Tilt").foregroundStyle(TiltFuseColors.rim)
-                        Text("Fuse").foregroundStyle(.pink)
-                    }
-                    .font(.system(size: 61, weight: .black, design: .rounded))
-                    .lineLimit(1).minimumScaleFactor(0.6)
-                    .accessibilityElement(children: .combine)
-                    Text("OYUN MODU SEÇ")
-                        .font(.system(.subheadline, design: .rounded, weight: .heavy))
-                        .tracking(1.4)
+                VStack(spacing: 18) {
+                    Image("DropRushWordmark")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: 310)
+                        .frame(height: geo.size.height < 660 ? 150 : 200)
+                        .accessibilityLabel("Drop Rush")
+                        .accessibilityAddTraits(.isHeader)
+
                     VStack(spacing: 12) {
+                        Text("OYUN MODU SEÇ")
+                            .font(.system(size: 13, weight: .heavy, design: .rounded))
+                            .tracking(1.25)
+                            .foregroundStyle(TiltFuseColors.ink)
+
                         ForEach(GameMode.allCases, id: \.self) { mode in
                             modeButton(mode)
                         }
+
+                        MenuAction("Ayarlar", symbol: "gearshape.fill", primary: false, action: openSettings)
                     }
-                    MenuAction("Ayarlar", symbol: "gearshape.fill", primary: false, action: openSettings)
+                    .padding(18)
+                    .arcadeCard(26)
                 }
-                .padding(24).frame(maxWidth: 340).arcadeCard().padding(24)
+                .frame(maxWidth: 354)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 20)
                 .frame(maxWidth: .infinity, minHeight: geo.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -115,30 +131,46 @@ struct MainMenu: View {
 
     private func modeButton(_ mode: GameMode) -> some View {
         let timed = mode == .blitz
-        let accent = timed ? Color(red: 0.76, green: 0.12, blue: 0.35) : TiltFuseColors.mint
-        let fill = timed ? Color(red: 1, green: 0.92, blue: 0.90) : Color(red: 0.84, green: 1, blue: 0.94)
+        let accent = timed ? TiltFuseColors.rushOrange : TiltFuseColors.rushBlue
+        let bright = timed ? Color(red: 1, green: 0.70, blue: 0.14) : Color(red: 0.03, green: 0.75, blue: 1)
+        let fill = timed ? Color(red: 1, green: 0.94, blue: 0.84) : TiltFuseColors.sky
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         return Button {
             ArcadeFeedback.click()
             start(mode)
         } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Image(systemName: timed ? "bolt.fill" : "infinity").foregroundStyle(accent)
-                    Text(mode.title).font(.system(size: 19, weight: .heavy, design: .rounded))
-                    Spacer(minLength: 2)
-                    Image(systemName: "play.fill").font(.caption).foregroundStyle(accent)
+            HStack(spacing: 11) {
+                Image(systemName: timed ? "bolt.fill" : "infinity")
+                    .font(.system(size: 22, weight: .heavy))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(
+                        LinearGradient(colors: [bright, accent], startPoint: .topLeading, endPoint: .bottomTrailing),
+                        in: RoundedRectangle(cornerRadius: 13)
+                    )
+                    .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(.white.opacity(0.7), lineWidth: 1.5))
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(mode.title)
+                        .font(.system(size: 19, weight: .heavy, design: .rounded))
+                        .foregroundStyle(TiltFuseColors.ink)
+                    Text(timed ? "2 dakika • Kombolarla süre kazan" : "5 can • Sınırsız süre")
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(TiltFuseColors.ink)
+                    Label("Rekor  \(GameManager.record(for: mode).formatted())", systemImage: "trophy.fill")
+                        .font(.system(.caption, design: .rounded, weight: .bold))
+                        .monospacedDigit().foregroundStyle(accent)
                 }
-                Text(timed ? "2 dakika • Kombolarla süre kazan" : "5 can • Sınırsız süre")
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                Label("Rekor  \(GameManager.record(for: mode).formatted())", systemImage: "trophy.fill")
-                    .font(.system(.caption, design: .rounded, weight: .bold))
-                    .monospacedDigit().foregroundStyle(accent)
+                Spacer(minLength: 0)
+                Image(systemName: "play.fill")
+                    .font(.caption.bold())
+                    .foregroundStyle(accent)
             }
-            .lineLimit(1).minimumScaleFactor(0.72)
-            .padding(14)
+            .lineLimit(1)
+            .minimumScaleFactor(0.72)
+            .padding(12)
             .background(fill, in: shape)
-            .overlay(shape.strokeBorder(accent.opacity(0.55), lineWidth: 2))
+            .overlay(shape.strokeBorder(accent.opacity(0.5), lineWidth: 2))
         }
         .buttonStyle(ArcadePressStyle(cornerRadius: 18))
         .accessibilityHint("Oyunu başlatır")

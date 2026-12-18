@@ -14,6 +14,9 @@ done
 app="$work/dd/Build/Products/Release-iphoneos/TiltFuse.app"
 test -x "$app/TiltFuse"
 test -s "$app/PrivacyInfo.xcprivacy"
+test -s "$app/Assets.car"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$app/Info.plist")" == "Drop Rush" ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$app/Info.plist")" == "AppIcon" ]]
 test -s "$app/glass.wav"
 cmp TiltFuse/Resources/glass.wav "$app/glass.wav"
 for cue in combo whoosh; do

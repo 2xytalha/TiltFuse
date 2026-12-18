@@ -1,6 +1,10 @@
-# TiltFuse
+# Drop Rush
 
-iPhone için serbest fizik tabanlı Match-3+ projesi. **TiltFuse geçici kod adıdır.** Bu paket planlanan oyunun ilk sahnesini ve dağıtım altyapısını içerir.
+![Drop Rush logo](TiltFuse/Resources/Assets.xcassets/DropRushWordmark.imageset/DropRushWordmark.png)
+
+iPhone için serbest fizik tabanlı Match-3+ oyunu. Drop Rush, Endless Flow ve 2-Minute Blitz modlarını içerir. TiltFuse repo ve Xcode hedefinin eski teknik kod adıdır.
+
+[Görsel kimlik](docs/DropRush-Brand.md)
 
 [Modüler teknik brif](docs/TiltFuse-Modular-Tech-Spec.md) · [Dosya ağacı](docs/TiltFuse-Modular-Tech-Spec.md#repo) · [Dağıtım ayarları](docs/TiltFuse-Modular-Tech-Spec.md#ci) · [Kopyalanabilir komutlar](docs/TiltFuse-Modular-Tech-Spec.md#komut)
 
