@@ -39,7 +39,11 @@ final class GameManager: ObservableObject {
     private var record = ModeRecord(.endless)
 
     var factor: ScoreFactor { ScoreFactor(level: difficulty.level, chain: multiplier) }
-    var lastFactor: ScoreFactor { scoring.lastFactor }
+    var lastScoreBoost: Int64 { scoring.lastScoreBoost }
+
+    func lastMatchPoints(for size: Int, megaWipeout: Bool) -> Int64 {
+        scoring.lastMatchPoints(for: size, megaWipeout: megaWipeout)
+    }
 
     @Published private(set) var score: Int64 = 0
     @Published private(set) var multiplier = 1
@@ -133,9 +137,19 @@ final class GameManager: ObservableObject {
     }
 
     @discardableResult
-    func resolve(sizes: [Int], cleared: Int, at time: Double, elapsed: Double) -> Int64 {
+    func collectTimeBonus(at elapsed: Double) -> Bool {
+        guard mode == .blitz, !isGameOver, blitz.collectTimeBonus(at: elapsed) else { return false }
+        updateTimeLeft(at: elapsed)
+        return true
+    }
+
+    @discardableResult
+    func resolve(sizes: [Int], cleared: Int, at time: Double, elapsed: Double,
+                 frenzy: Bool = false, megaWipeout: Bool = false) -> Int64 {
         guard !isGameOver, !expireBlitz(at: elapsed) else { return 0 }
-        let points = scoring.resolve(sizes: sizes, cleared: cleared, at: time, difficulty: difficulty)
+        let points = scoring.resolve(sizes: sizes, cleared: cleared, at: time, difficulty: difficulty,
+                                     frenzy: mode == .blitz && frenzy,
+                                     megaWipeout: mode == .endless && megaWipeout)
         if mode == .blitz, points > 0 {
             let previous = blitz
             blitz.recordResolution(multiplier: scoring.multiplier, elapsed: elapsed)
@@ -146,11 +160,11 @@ final class GameManager: ObservableObject {
         return points
     }
 
-    func playMatchFeedback(sizes: [Int]) -> Int {
+    func playMatchFeedback(sizes: [Int], megaWipeout: Bool = false) -> Int {
         let largestCluster = sizes.max() ?? 3
-        let level = JuiceTuning.popLevel(blockCount: largestCluster, multiplier: multiplier)
-        audio.pop(reward: MatchReward(sizes: sizes, multiplier: multiplier))
-        if sizes.contains(4) { audio.cue(.crossBlast) }
+        let level = megaWipeout ? 2 : JuiceTuning.popLevel(blockCount: largestCluster, multiplier: multiplier)
+        audio.pop(reward: MatchReward(sizes: sizes, multiplier: multiplier, megaWipeout: megaWipeout))
+        if !megaWipeout && sizes.contains(4) { audio.cue(.crossBlast) }
         haptics.pop(level: level)
         return level
     }

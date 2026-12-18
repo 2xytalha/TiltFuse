@@ -86,6 +86,13 @@ enum GameText: CaseIterable, Sendable {
     case honey, blue, rose, green, orange, lime
     case indigo, ice
     case about, developer, versionBuild
+    case megaWipeout
+    case freezePower
+    case antiGravityPower
+    case extraTimePower
+    case frenzyPower
+    case endlessBonusRules
+    case blitzBonusRules
     case tutorial
     case skip
     case done
@@ -105,6 +112,62 @@ enum GameText: CaseIterable, Sendable {
 
     fileprivate var translation: Translation {
         switch self {
+        case .megaWipeout:
+            Translation(en: "Mega Wipeout!",
+                        tr: "Mega Temizlik!",
+                        es: "¡Limpieza total!",
+                        de: "Mega-Räumung!",
+                        fr: "Méga nettoyage !",
+                        ja: "メガ全消し！",
+                        pt: "Limpeza total!")
+        case .freezePower:
+            Translation(en: "Freeze!",
+                        tr: "Zaman Dondu!",
+                        es: "¡Congelación!",
+                        de: "Freeze!",
+                        fr: "Gel !",
+                        ja: "フリーズ！",
+                        pt: "Congelamento!")
+        case .antiGravityPower:
+            Translation(en: "Anti-gravity!",
+                        tr: "Düşük yerçekimi!",
+                        es: "¡Antigravedad!",
+                        de: "Antigravitation!",
+                        fr: "Antigravité !",
+                        ja: "反重力！",
+                        pt: "Antigravidade!")
+        case .extraTimePower:
+            Translation(en: "+5 seconds!",
+                        tr: "+5 saniye!",
+                        es: "¡+5 segundos!",
+                        de: "+5 Sekunden!",
+                        fr: "+5 secondes !",
+                        ja: "＋5秒！",
+                        pt: "+5 segundos!")
+        case .frenzyPower:
+            Translation(en: "3× Frenzy!",
+                        tr: "3× Çılgınlık!",
+                        es: "¡Frenesí ×3!",
+                        de: "3× Punkterausch!",
+                        fr: "Frénésie ×3 !",
+                        ja: "スコア3倍！",
+                        pt: "Frenesi ×3!")
+        case .endlessBonusRules:
+            Translation(en: "Tap flying bonuses from the medium stage onward. Mega Wipeout clears the board, Freeze stops drops for 3.5 s, and Anti-gravity lifts blocks for 2.5 s.",
+                        tr: "Orta aşamadan itibaren uçan bonuslara dokun. Mega Temizlik tahtayı siler, Zaman dondurucu 3,5 sn inişleri durdurur, Düşük yerçekimi 2,5 sn blokları hafifletir.",
+                        es: "Toca los bonus voladores desde la fase media. La limpieza vacía el tablero, la congelación detiene la caída 3,5 s y la antigravedad aligera los bloques 2,5 s.",
+                        de: "Tippe ab der mittleren Stufe auf fliegende Boni. Mega-Räumung leert das Feld, Freeze stoppt den Nachschub 3,5 s und Antigravitation hebt Blöcke für 2,5 s an.",
+                        fr: "Touche les bonus volants dès le niveau intermédiaire. Le méga nettoyage vide le plateau, le gel stoppe les chutes 3,5 s et l’antigravité allège les blocs 2,5 s.",
+                        ja: "中級から飛んでくるボーナスをタップ。メガ全消しで盤面を一掃、フリーズで3.5秒落下を停止、反重力で2.5秒ブロックを軽くします。",
+                        pt: "Toque nos bônus voadores a partir da fase média. A limpeza esvazia o tabuleiro, o congelamento para as quedas por 3,5 s e a antigravidade deixa os blocos leves por 2,5 s.")
+        case .blitzBonusRules:
+            Translation(en: "Tap flying bonuses to add 5 seconds or triple your points for 5 seconds.",
+                        tr: "Uçan bonuslara dokunarak 5 saniye ekle veya 5 saniye boyunca puanlarını üçe katla.",
+                        es: "Toca los bonus voladores para sumar 5 segundos o triplicar tus puntos durante 5 segundos.",
+                        de: "Tippe auf fliegende Boni für 5 Extrasekunden oder 5 Sekunden lang dreifache Punkte.",
+                        fr: "Touche les bonus volants pour ajouter 5 secondes ou tripler tes points pendant 5 secondes.",
+                        ja: "飛んでくるボーナスをタップして5秒追加、または5秒間スコア3倍！",
+                        pt: "Toque nos bônus voadores para ganhar 5 segundos ou triplicar seus pontos por 5 segundos.")
         case .about:
             Translation(en: "About", tr: "Hakkında", es: "Acerca de", de: "Über",
                         fr: "À propos", ja: "このゲームについて", pt: "Sobre")

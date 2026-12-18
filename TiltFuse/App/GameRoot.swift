@@ -382,6 +382,18 @@ struct GameRoot: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .arcadeCard(18, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
                 }
+                if manager.mode != .daily {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "sparkles")
+                            .foregroundStyle(TiltFuseColors.dailyInk)
+                        Text(language(manager.mode == .blitz ? .blitzBonusRules : .endlessBonusRules))
+                            .font(.system(.caption, design: .rounded, weight: .semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(13)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .arcadeCard(18, fill: TiltFuseColors.iris, accent: TiltFuseColors.rushBlue)
+                }
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) { pauseNavigation }
                     VStack(spacing: 8) { pauseNavigation }

@@ -116,6 +116,8 @@ struct ScoreFactor: Equatable, Sendable {
 
 struct RoundScoring: Sendable {
     private(set) var lastFactor = ScoreFactor(level: 1, chain: 1)
+    private(set) var lastScoreBoost: Int64 = 1
+    private let mode: GameMode
     private let comboWindow: Double
     private(set) var score: Int64 = 0
     private(set) var multiplier = 1
@@ -123,6 +125,7 @@ struct RoundScoring: Sendable {
     private var lastPop: Double?
 
     init(mode: GameMode = .endless) {
+        self.mode = mode
         comboWindow = mode.comboWindow
     }
 
@@ -140,18 +143,28 @@ struct RoundScoring: Sendable {
         return Int64(size) * 100 * Int64(clusterBonus(for: size))
     }
 
+    func lastMatchPoints(for size: Int, megaWipeout: Bool = false) -> Int64 {
+        let base = megaWipeout ? Int64(size) * 300 * Int64(lastFactor.tenths) / 10
+                               : lastFactor.points(for: size)
+        return base * lastScoreBoost
+    }
+
     @discardableResult
     mutating func resolve(sizes: [Int], cleared: Int = 0, at time: Double,
-                          difficulty: DifficultyProfile = .initial) -> Int64 {
-        guard sizes.contains(where: { $0 >= 3 }) else { return 0 }
+                          difficulty: DifficultyProfile = .initial, frenzy: Bool = false,
+                          megaWipeout: Bool = false) -> Int64 {
+        let megaWipeout = mode == .endless && megaWipeout
+        guard sizes.contains(where: { $0 >= (megaWipeout ? 1 : 3) }) else { return 0 }
         if let previous = lastPop, time >= previous, time - previous < comboWindow {
             multiplier += 1
         } else { multiplier = 1 }
         lastPop = time
         bestCombo = max(bestCombo, multiplier)
         lastFactor = ScoreFactor(level: difficulty.level, chain: multiplier)
-        let matched = sizes.reduce(Int64(0)) { $0 + lastFactor.points(for: $1) }
-        let points = matched + MatchReward(sizes: sizes, multiplier: multiplier).bonus(count: cleared)
+        lastScoreBoost = mode == .blitz && frenzy ? FlyByBonus.frenzyFactor : 1
+        let matched = sizes.reduce(Int64(0)) { $0 + lastMatchPoints(for: $1, megaWipeout: megaWipeout) }
+        let reward = MatchReward(sizes: sizes, multiplier: multiplier, megaWipeout: megaWipeout)
+        let points = matched + reward.bonus(count: cleared) * lastScoreBoost
         score += points
         return points
     }
@@ -174,6 +187,17 @@ struct PlayClock: Sendable {
     mutating func beginPreparation() {
         preparationLeft = Self.preparationDuration
         remainingHitstop = 0
+        freezeLeft = 0
+    }
+
+    // activeTime runs through Freeze and hitstop; elapsed excludes Freeze.
+    // time still drives drag, physics matching and combo expiry during Freeze.
+    private(set) var activeTime: Double = 0
+    private(set) var freezeLeft: Double = 0
+    var progressFrozen: Bool { freezeLeft > 0 }
+
+    mutating func freezeProgress(seconds: Double) {
+        freezeLeft = max(freezeLeft, seconds)
     }
 
     private(set) var elapsed: Double = 0
@@ -190,7 +214,10 @@ struct PlayClock: Sendable {
         let waiting = min(frame, preparationLeft)
         preparationLeft -= waiting
         let delta = frame - waiting
-        elapsed += delta
+        activeTime += delta
+        let frozenProgress = min(freezeLeft, delta)
+        freezeLeft = max(0, freezeLeft - frozenProgress)
+        elapsed += delta - frozenProgress
         let frozen = min(remainingHitstop, delta)
         remainingHitstop = max(0, remainingHitstop - frozen)
         time += delta - frozen

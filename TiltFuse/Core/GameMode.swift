@@ -79,6 +79,13 @@ struct BlitzRound: Sendable {
         Int(max(0, deadline - elapsed).rounded(.up))
     }
 
+    @discardableResult
+    mutating func collectTimeBonus(at elapsed: Double) -> Bool {
+        guard elapsed < deadline else { return false }
+        bonusSeconds += FlyByBonus.extraSeconds
+        return true
+    }
+
     // A resolution can contain several clusters, but advances the chain only once.
     mutating func recordResolution(multiplier: Int, elapsed: Double) {
         guard elapsed < deadline, multiplier >= 2 else { return }

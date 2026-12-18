@@ -4,7 +4,7 @@ import SpriteKit
 final class BlockNode: SKNode {
     static let side = CGFloat(BlockLayout.side)
     let id: BlockID
-    let blockColor: BlockColor
+    private(set) var blockColor: BlockColor
     let face: SKSpriteNode
     private let fuseOutline: SKSpriteNode
 
@@ -38,6 +38,11 @@ final class BlockNode: SKNode {
         case .indigo: SKColor(red: 0.21, green: 0.13, blue: 0.73, alpha: 1)
         case .ice: SKColor(red: 0.26, green: 0.79, blue: 1.00, alpha: 1)
         }
+    }
+
+    func recolor(to color: BlockColor) {
+        blockColor = color
+        face.texture = ArcadeTextures.tile(color)
     }
 
     func setFusing(_ active: Bool) {

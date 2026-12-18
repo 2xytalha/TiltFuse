@@ -8,6 +8,16 @@ iPhone için serbest fizik tabanlı Match-3+ oyunu. Drop Rush, Endless Flow, 2-M
 
 [Modüler teknik brif](docs/TiltFuse-Modular-Tech-Spec.md) · [Dosya ağacı](docs/TiltFuse-Modular-Tech-Spec.md#repo) · [Dağıtım ayarları](docs/TiltFuse-Modular-Tech-Spec.md#ci) · [Kopyalanabilir komutlar](docs/TiltFuse-Modular-Tech-Spec.md#komut)
 
+## v0.16.0 · Bonus Fly-by
+
+Oyun süresiyle ilerleyen fırsatlar 25–40 saniye aralıklarla belirir. İkon 4,6 saniyelik bir yay çizer ve dokunulmazsa kaybolur. Duraklatma bütün bonus sürelerini ve ikon konumunu korur. Hareketi azalt ayarında ikon kenara sabitlenir.
+
+- **Endless Flow:** Orta aşama (seviye 11, 03:20) ve sonrasında üç güç açılır. Mega Temizlik tüm mevcut blokları tek renge çevirip tek bir özel BFS grubuyla temizler; 5.000 bonus ve blok başına çarpanlı puan verir. Freeze 3,5 saniye yeni blokları, yönlendirilmiş düşüşleri ve zorluk sayacını bekletir; oyuncunun hamleleri ve eşleşmeler devam eder. Anti-Gravity 2,5 saniye yerçekimini %25'e indirir ve güvenli yükseklikteki blokları yukarı kaldırır.
+- **2-Minute Blitz:** +5 saniye doğrudan süreye eklenir. Frenzy 5 saniye boyunca eşleşme ve özel patlama puanlarını üçe katlar. Fever sayacı kendi kurallarına göre ilerlemeye devam eder.
+- **Daily Seed:** Bonus yoktur. Günlük renk sırası, rekor anahtarı ve V1 kuralları korunur.
+
+Cihaz testi için Blitz'te ilk 40 saniye içinde fırsat ikonunu yakala veya kaçır. Aktif güç sırasında duraklatıp devam et. Endless'te 03:20 geçişinden sonra ilk fırsatı bekle. Bir güç aktifken menüye dön ve yeni turda sıfırlandığını doğrula.
+
 ## v0.13.0 · Daily Seed
 
 Günün 100 bloğuyla en yüksek skoru hedefle. Günlük oyun çevrimdışı çalışır, sınırsız tekrar oynanabilir ve 00.00 UTC’de yenilenir. Gün değişirken açık olan tur başladığı güne aittir. Yeniden başlatılan tur güncel tarihi kullanır.

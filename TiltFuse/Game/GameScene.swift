@@ -5,6 +5,7 @@ final class GameScene: SKScene {
     static let boardSize = CGSize(width: 360, height: 640)
 
     private enum Input {
+        case bonus(Double)
         case begin(CGPoint, CGPoint, Double)
         case move(CGPoint, Double)
         case end(CGPoint, Double)
@@ -77,6 +78,13 @@ final class GameScene: SKScene {
     private var fusingIDs: Set<BlockID> = []
     var elapsed: Double { clock.elapsed }
     private var spawnBlockedUntil = 0.0
+    private var bonuses = FlyBySchedule()
+    private var bonusRandom = SystemRandomNumberGenerator()
+    private var bonusNode: SKNode?
+    private var shownFlight: Double?
+    private var powerStatus: SKNode?
+    private var shownPower: FlyByBonus?
+    private var shownPowerSeconds = 0
     var reduceMotion = false {
         didSet {
             guard reduceMotion != oldValue else { return }
@@ -273,7 +281,21 @@ final class GameScene: SKScene {
     // A single touch owns the current drag. UIKit touch callbacks only enqueue
     // input. All live body changes take place in the scene's update callback.
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard !clock.isSuspended, !clock.preparing, manager?.isGameOver != true, activeTouch == nil, let touch = touches.first else { return }
+        guard !clock.isSuspended, !clock.preparing, manager?.isGameOver != true else { return }
+        // A second finger can collect a bonus without stealing the current
+        // drag. Record the exact visible flight before the next frame.
+        if let flight = bonuses.flight, let node = bonusNode,
+           touches.contains(where: {
+               let point = $0.location(in: self)
+               return hypot(point.x - node.position.x, point.y - node.position.y) <= FlyByVisuals.hitRadius
+           }) {
+            if !inputs.contains(where: {
+                if case .bonus = $0 { return true }
+                return false
+            }) { inputs.append(.bonus(flight.launchedAt)) }
+            return
+        }
+        guard activeTouch == nil, let touch = touches.first else { return }
         activeTouch = ObjectIdentifier(touch)
         let point = touch.location(in: self)
         inputs.append(.begin(point, neutralPoint(point), touch.timestamp))
@@ -366,6 +388,7 @@ final class GameScene: SKScene {
             }
         }
 
+        updateBonuses()
         if clock.remainingHitstop > 0 {
             motionSamples.removeAll(keepingCapacity: true)
             return
@@ -386,7 +409,7 @@ final class GameScene: SKScene {
             body.usesPreciseCollisionDetection = false
             preciseID = nil
         }
-        spawnIfDue()
+        if !clock.progressFrozen { spawnIfDue() }
         updateIncoming()
         
         if !calibrated {
@@ -398,7 +421,137 @@ final class GameScene: SKScene {
         }
     }
 
+    private func updateBonuses() {
+        guard let manager, manager.mode != .daily else { return }
+        bonuses.update(at: clock.activeTime, mode: manager.mode, stage: manager.difficulty.stage,
+                       using: &bonusRandom)
+        if shownFlight != bonuses.flight?.launchedAt {
+            bonusNode?.removeFromParent()
+            bonusNode = nil
+            shownFlight = bonuses.flight?.launchedAt
+            if let flight = bonuses.flight {
+                let node = FlyByVisuals.token(for: flight.kind)
+                addChild(node)
+                bonusNode = node
+            }
+        }
+        if let flight = bonuses.flight {
+            let point = flight.position(at: clock.activeTime, width: Double(size.width),
+                                        height: Double(size.height), still: reduceMotion)
+            bonusNode?.position = CGPoint(x: CGFloat(point.x), y: CGFloat(point.y))
+        }
+        updatePowerStatus()
+    }
+
+    private func clearBonusVisuals() {
+        bonusNode?.removeFromParent()
+        bonusNode = nil
+        shownFlight = nil
+        powerStatus?.removeFromParent()
+        powerStatus = nil
+        shownPower = nil
+        shownPowerSeconds = 0
+        boardCamera.childNode(withName: "bonusBanner")?.removeFromParent()
+    }
+
+    private func collectBonus(launchedAt: Double) {
+        guard let manager, !manager.isGameOver,
+              let kind = bonuses.claim(launchedAt: launchedAt, at: clock.activeTime) else { return }
+        if let node = bonusNode {
+            burstRenderer.burst(in: self, at: node.position, color: FlyByVisuals.color(kind),
+                                velocity: .zero, level: 1, reduceMotion: reduceMotion)
+            node.removeFromParent()
+        }
+        bonusNode = nil
+        shownFlight = nil
+        if kind != .wipeout || blocks.isEmpty { manager.haptics.pop(level: 1) }
+        manager.audio.cue(.fever)
+        showBonusBanner(kind)
+        switch kind {
+        case .freeze:
+            clock.freezeProgress(seconds: kind.duration)
+            // Zero the guided velocities immediately, including when a
+            // simultaneous hitstop prevents the usual descent update.
+            for id in incoming.keys { blocks[id]?.physicsBody?.velocity = .zero }
+        case .antiGravity:
+            let line = CeilingLayout.dangerY(height: Double(size.height))
+            for block in blocks.values where incoming[block.id] == nil && block.id != hold?.id {
+                guard let body = block.physicsBody else { continue }
+                let center = PlayVector(x: Double(block.position.x), y: Double(block.position.y))
+                let top = ContactGeometry.corners(center: center, angle: Double(block.zRotation))
+                    .map(\.y).max() ?? center.y
+                let lift = FlyByBonus.liftSpeed(top: top, dangerLine: line)
+                guard lift > 0 else { continue }
+                body.isResting = false
+                body.velocity.dy = max(body.velocity.dy, CGFloat(lift) / unitsPerVelocity)
+            }
+        case .extraTime:
+            manager.collectTimeBonus(at: clock.elapsed)
+        case .frenzy:
+            break // The resolution computes the score boost from the active clock.
+        case .wipeout:
+            let color = manager.nextColor ?? .mint
+            for block in blocks.values {
+                stopTrail(block)
+                block.recolor(to: color)
+            }
+            pendingGroups = FlyByBonus.wipeoutGroups(ids: Array(blocks.keys), color: color)
+            resolvePendingGroups(megaWipeout: true)
+        }
+        updatePowerStatus()
+    }
+
+    private func showBonusBanner(_ kind: FlyByBonus) {
+        boardCamera.childNode(withName: "bonusBanner")?.removeFromParent()
+        let banner = SKShapeNode(rectOf: CGSize(width: 274, height: 54), cornerRadius: 22)
+        banner.name = "bonusBanner"
+        banner.fillColor = .white
+        banner.strokeColor = FlyByVisuals.color(kind)
+        banner.lineWidth = 3
+        banner.position.y = size.height * 0.21
+        banner.zPosition = 112
+        let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        label.fontSize = 25
+        label.fontColor = FlyByVisuals.color(kind)
+        label.verticalAlignmentMode = .center
+        localize(label, width: 244) { $0.caps(kind.title) }
+        banner.addChild(label)
+        boardCamera.addChild(banner)
+        if !reduceMotion {
+            banner.setScale(0.82)
+            banner.run(.sequence([.scale(to: 1.05, duration: 0.13), .scale(to: 1, duration: 0.10)]))
+        }
+        banner.run(.sequence([.wait(forDuration: 0.85), .fadeOut(withDuration: 0.18), .removeFromParent()]))
+    }
+
+    private func updatePowerStatus() {
+        let seconds = bonuses.secondsLeft(at: clock.activeTime)
+        let power = seconds > 0 ? bonuses.active : nil
+        guard power != shownPower || seconds != shownPowerSeconds else { return }
+        powerStatus?.removeFromParent()
+        powerStatus = nil
+        shownPower = power
+        shownPowerSeconds = seconds
+        guard let power else { return }
+        let plate = SKShapeNode(rectOf: CGSize(width: 230, height: 32), cornerRadius: 14)
+        plate.fillColor = FlyByVisuals.color(power)
+        plate.strokeColor = .white
+        plate.lineWidth = 2
+        plate.position.y = size.height / 2 - 30
+        plate.zPosition = 106
+        let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        label.fontColor = .white
+        label.fontSize = 14
+        label.verticalAlignmentMode = .center
+        localize(label, width: 208) { $0.caps(power.title) + "  ·  " + $0(.seconds, String(seconds)) }
+        plate.addChild(label)
+        boardCamera.addChild(plate)
+        powerStatus = plate
+    }
+
     private func freezeFinishedRound() {
+        clearBonusVisuals()
+        bonuses = FlyBySchedule()
         physicsWorld.speed = 0
         isPaused = true
         activeTouch = nil
@@ -426,6 +579,8 @@ final class GameScene: SKScene {
     }
 
     private func prepareNextStage() {
+        bonuses.clearForTransition()
+        clearBonusVisuals()
         clock.beginPreparation()
         physicsWorld.speed = 0
         inputs.removeAll()
@@ -541,7 +696,8 @@ final class GameScene: SKScene {
     private func updateTilt() {
         manager?.tilt.update()
         tiltPhysics.update(gravityX: manager?.tilt.gravityX, delta: frameDelta)
-        let gravity = tiltPhysics.gravity
+        let scale = bonuses.isActive(.antiGravity, at: clock.activeTime) ? FlyByBonus.gravityScale : 1
+        let gravity = tiltPhysics.gravity * scale
         physicsWorld.gravity = CGVector(dx: CGFloat(gravity.x), dy: CGFloat(gravity.y))
         // Sleeping bodies must respond even if no collision event wakes them.
         if abs(tiltPhysics.tilt - lastWakeTilt) >= 0.025 {
@@ -671,6 +827,7 @@ final class GameScene: SKScene {
         inputs.removeAll(keepingCapacity: true)
         for input in queued {
             switch input {
+            case let .bonus(launchedAt): collectBonus(launchedAt: launchedAt)
             case let .begin(point, neutral, time): beginHold(at: point, neutral: neutral, time: time)
             case let .move(point, time): moveHold(to: point, time: time)
             case let .end(point, time):
@@ -892,27 +1049,27 @@ final class GameScene: SKScene {
     private var fragments: [FragmentEvent] = []
 
     private func emitFragments() {
-        for index in fragments.indices.reversed() where fragments[index].time <= clock.elapsed {
+        for index in fragments.indices.reversed() where fragments[index].time <= clock.activeTime {
             let event = fragments.remove(at: index)
             burstRenderer.burst(in: self, at: event.position, color: event.color,
                                 velocity: event.velocity, level: event.level, reduceMotion: reduceMotion)
         }
     }
 
-    private func resolvePendingGroups() {
+    private func resolvePendingGroups(megaWipeout: Bool = false) {
         let groups = pendingGroups
         pendingGroups.removeAll(keepingCapacity: true)
-        let valid = groups.map { $0.compactMap { blocks[$0] } }.filter { $0.count >= 3 }
+        let valid = groups.map { $0.compactMap { blocks[$0] } }.filter { $0.count >= (megaWipeout ? 1 : 3) }
         guard let manager, !valid.isEmpty else { return }
         let sizes = valid.map(\.count)
         let centers = valid.map { group in
             CGPoint(x: group.map { $0.position.x }.reduce(0, +) / CGFloat(group.count),
                     y: group.map { $0.position.y }.reduce(0, +) / CGFloat(group.count))
         }
-        let crosses = valid.indices.filter { sizes[$0] == 4 }.map {
+        let crosses = valid.indices.filter { !megaWipeout && sizes[$0] == 4 }.map {
             PlayVector(x: Double(centers[$0].x), y: Double(centers[$0].y))
         }
-        let reward = MatchReward(sizes: sizes, multiplier: manager.multiplier)
+        let reward = MatchReward(sizes: sizes, multiplier: manager.multiplier, megaWipeout: megaWipeout)
         let matched = Set(valid.flatMap { $0.map(\.id) })
         let poses = blocks.mapValues {
             BlastPose(center: PlayVector(x: Double($0.position.x), y: Double($0.position.y)),
@@ -921,10 +1078,13 @@ final class GameScene: SKScene {
         let extra = reward.extraBlocks(poses: poses, matched: matched, crosses: crosses)
         let retired = matched.union(extra)
         let previousBonus = manager.blitz.bonusSeconds
-        manager.resolve(sizes: sizes, cleared: extra.count, at: clock.time, elapsed: clock.elapsed)
+        let frenzy = bonuses.isActive(.frenzy, at: clock.activeTime)
+        manager.resolve(sizes: sizes, cleared: extra.count, at: clock.time, elapsed: clock.elapsed,
+                        frenzy: frenzy, megaWipeout: megaWipeout)
+        let boostedBonus = reward.bonus(count: extra.count) * manager.lastScoreBoost
         let earnedTime = manager.blitz.bonusSeconds - previousBonus
         if earnedTime > 0, manager.blitz.fever == 0 { showFever(earnedTime: earnedTime) }
-        let level = manager.playMatchFeedback(sizes: sizes)
+        let level = manager.playMatchFeedback(sizes: sizes, megaWipeout: megaWipeout)
         cameraShake.begin(level: level, reduceMotion: reduceMotion)
         if let hold, retired.contains(hold.id) {
             self.hold = nil
@@ -944,7 +1104,7 @@ final class GameScene: SKScene {
             pendingDamage = false
             ceilingHazard = CeilingHazard()
             magneticContacts.removeAll()
-            showClear(at: source, bonus: reward.bonus(count: extra.count))
+            showClear(at: source, bonus: boostedBonus)
         }
         fusingIDs.subtract(retired)
         for id in retired.sorted() {
@@ -954,13 +1114,13 @@ final class GameScene: SKScene {
             retire(block, delay: delay, level: level)
         }
         matchScanner.invalidate()
-        var bonus = reward.boardClear ? 0 : reward.bonus(count: extra.count)
+        var bonus = reward.boardClear ? 0 : boostedBonus
         for index in valid.indices {
             let color = BlockNode.tint(valid[index][0].blockColor)
-            if sizes[index] == 4 { showCross(at: centers[index], color: color) }
+            if !megaWipeout && sizes[index] == 4 { showCross(at: centers[index], color: color) }
             let share = sizes[index] == largest ? bonus : 0
             bonus -= share
-            let earned = manager.lastFactor.points(for: sizes[index]) + share
+            let earned = manager.lastMatchPoints(for: sizes[index], megaWipeout: megaWipeout) + share
             showPoints(earned, color: color, at: centers[index], combo: manager.multiplier > 1 || sizes[index] == 4)
         }
         clock.hitstop()
@@ -983,7 +1143,7 @@ final class GameScene: SKScene {
 
     private func retire(_ block: BlockNode, delay: Double, level: Int) {
         let velocity = block.physicsBody?.velocity ?? .zero
-        fragments.append(FragmentEvent(time: clock.elapsed + delay, position: block.position,
+        fragments.append(FragmentEvent(time: clock.activeTime + delay, position: block.position,
             color: BlockNode.tint(block.blockColor),
             velocity: CGVector(dx: velocity.dx * unitsPerVelocity, dy: velocity.dy * unitsPerVelocity),
             level: level))
@@ -1153,11 +1313,17 @@ final class GameScene: SKScene {
             finishIncoming(block)
             return
         }
+        if clock.progressFrozen {
+            body.velocity = .zero
+            body.angularVelocity = 0
+            return
+        }
         // The first unobstructed frame calibrates SpriteKit's physics units
         // using a deliberately small probe. Then accelerate from travel
         // while retaining the gentle landing and normal physics after contact.
         let distanceFallen = CeilingLayout.spawnY(height: Double(size.height)) - Double(block.position.y)
-        let speed = calibrated ? CGFloat(SpawnCadence.approachSpeed(
+        let descentScale: CGFloat = bonuses.isActive(.antiGravity, at: clock.activeTime) ? 0.65 : 1
+        let speed = calibrated ? descentScale * CGFloat(SpawnCadence.approachSpeed(
             distanceFallen: distanceFallen, clearance: clearance, difficulty: difficulty))/unitsPerVelocity : 2
         body.isResting = false
         let lateral = calibrated ? tiltPhysics.incomingHorizontalSpeed(
