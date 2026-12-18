@@ -41,8 +41,8 @@ final class GameManager: ObservableObject {
     var factor: ScoreFactor { ScoreFactor(level: difficulty.level, chain: multiplier) }
     var lastScoreBoost: Int64 { scoring.lastScoreBoost }
 
-    func lastMatchPoints(for size: Int, megaWipeout: Bool) -> Int64 {
-        scoring.lastMatchPoints(for: size, megaWipeout: megaWipeout)
+    func lastMatchPoints(for size: Int) -> Int64 {
+        scoring.lastMatchPoints(for: size)
     }
 
     @Published private(set) var score: Int64 = 0
@@ -145,11 +145,10 @@ final class GameManager: ObservableObject {
 
     @discardableResult
     func resolve(sizes: [Int], cleared: Int, at time: Double, elapsed: Double,
-                 frenzy: Bool = false, megaWipeout: Bool = false) -> Int64 {
+                 frenzy: Bool = false) -> Int64 {
         guard !isGameOver, !expireBlitz(at: elapsed) else { return 0 }
         let points = scoring.resolve(sizes: sizes, cleared: cleared, at: time, difficulty: difficulty,
-                                     frenzy: mode == .blitz && frenzy,
-                                     megaWipeout: mode == .endless && megaWipeout)
+                                     frenzy: mode == .blitz && frenzy)
         if mode == .blitz, points > 0 {
             let previous = blitz
             blitz.recordResolution(multiplier: scoring.multiplier, elapsed: elapsed)
@@ -160,11 +159,11 @@ final class GameManager: ObservableObject {
         return points
     }
 
-    func playMatchFeedback(sizes: [Int], megaWipeout: Bool = false) -> Int {
+    func playMatchFeedback(sizes: [Int]) -> Int {
         let largestCluster = sizes.max() ?? 3
-        let level = megaWipeout ? 2 : JuiceTuning.popLevel(blockCount: largestCluster, multiplier: multiplier)
-        audio.pop(reward: MatchReward(sizes: sizes, multiplier: multiplier, megaWipeout: megaWipeout))
-        if !megaWipeout && sizes.contains(4) { audio.cue(.crossBlast) }
+        let level = JuiceTuning.popLevel(blockCount: largestCluster, multiplier: multiplier)
+        audio.pop(reward: MatchReward(sizes: sizes, multiplier: multiplier))
+        if sizes.contains(4) { audio.cue(.crossBlast) }
         haptics.pop(level: level)
         return level
     }

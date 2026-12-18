@@ -158,6 +158,11 @@ final class AudioManager {
         cueBank.stop()
     }
 
+    func playStageSweep() {
+        guard effectsActive else { return }
+        playAccent(whooshVoices, volume: 0.80)
+    }
+
     func pop(reward: MatchReward) {
         guard effectsActive else { return }
         if reward.combo { playAccent(comboVoices, volume: reward.boardClear ? 0.42 : 0.72) }

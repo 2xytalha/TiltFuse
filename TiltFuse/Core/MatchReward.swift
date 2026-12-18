@@ -2,10 +2,10 @@ struct MatchReward {
     let boardClear: Bool
     let combo: Bool
 
-    init(sizes: [Int], multiplier: Int, megaWipeout: Bool = false) {
+    init(sizes: [Int], multiplier: Int) {
         let largest = sizes.max() ?? 0
-        boardClear = megaWipeout || largest >= 5
-        combo = (!megaWipeout && sizes.contains(4)) || (largest >= 3 && multiplier >= 2)
+        boardClear = largest >= 5
+        combo = sizes.contains(4) || (largest >= 3 && multiplier >= 2)
     }
 
     func bonus(count: Int) -> Int64 {

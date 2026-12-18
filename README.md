@@ -8,13 +8,15 @@ iPhone için serbest fizik tabanlı Match-3+ oyunu. Drop Rush, Endless Flow, 2-M
 
 [Modüler teknik brif](docs/TiltFuse-Modular-Tech-Spec.md) · [Dosya ağacı](docs/TiltFuse-Modular-Tech-Spec.md#repo) · [Dağıtım ayarları](docs/TiltFuse-Modular-Tech-Spec.md#ci) · [Kopyalanabilir komutlar](docs/TiltFuse-Modular-Tech-Spec.md#komut)
 
-## v0.16.0 · Bonus Fly-by
+## v0.16.1 · Bonus Fly-by ve aşama cilası
 
-Oyun süresiyle ilerleyen fırsatlar 25–40 saniye aralıklarla belirir. İkon 4,6 saniyelik bir yay çizer ve dokunulmazsa kaybolur. Duraklatma bütün bonus sürelerini ve ikon konumunu korur. Hareketi azalt ayarında ikon kenara sabitlenir.
+Oyun süresiyle ilerleyen fırsatlar 25–40 saniye aralıklarla belirir. Canlı, opak bonus ikonları 3,4 saniyelik bir yay çizerek arkalarında incelen bir renk şeridi bırakır. Duraklatma bütün bonus sürelerini ve ikon konumunu korur. Hareketi azalt ayarında ikon kenara sabitlenir ve kuyruk gizlenir.
 
-- **Endless Flow:** Orta aşama (seviye 11, 03:20) ve sonrasında üç güç açılır. Mega Temizlik tüm mevcut blokları tek renge çevirip tek bir özel BFS grubuyla temizler; 5.000 bonus ve blok başına çarpanlı puan verir. Freeze 3,5 saniye yeni blokları, yönlendirilmiş düşüşleri ve zorluk sayacını bekletir; oyuncunun hamleleri ve eşleşmeler devam eder. Anti-Gravity 2,5 saniye yerçekimini %25'e indirir ve güvenli yükseklikteki blokları yukarı kaldırır.
-- **2-Minute Blitz:** +5 saniye doğrudan süreye eklenir. Frenzy 5 saniye boyunca eşleşme ve özel patlama puanlarını üçe katlar. Fever sayacı kendi kurallarına göre ilerlemeye devam eder.
+- **Endless Flow:** Orta aşamadan (seviye 11, 03:20) itibaren Renk Bombası tüm mevcut blokları tek renge çevirir; doğrudan skor vermez veya tahta silmez. Mevcut kümeler oyuncunun blok hamlesini veya yeni bir fiziksel birleşmeyi bekler, ardından normal eşleşme kuralları işler. Freeze 7 saniye yeni blokları, yönlendirilmiş düşüşleri ve zorluk sayacını bekletir. Anti-Gravity 6 saniye yerçekimini %25'e indirir, mevcut blokları dalgalandırır ve yeni blok üretimini durdurur.
+- **2-Minute Blitz:** +5 saniye değişmedi. Frenzy 10 saniye boyunca eşleşme ve özel patlama puanlarını üçe katlar. Fever kuralları korunur.
 - **Daily Seed:** Bonus yoktur. Günlük renk sırası, rekor anahtarı ve V1 kuralları korunur.
+- **Aşama geçişleri:** Yalnızca Kolay → Orta ve Orta → Zor geçişlerinde puan/can değiştirmeden tahta parçacıklar ve şok dalgasıyla temizlenir. 4,5 saniyelik hazırlık süresince yeni aşama ve çarpan gösterilir. Normal seviyeler sessizce ilerler.
+- **Pause:** Skor ve süre bilgisi eski dil satırının yerini aldı. Dil seçimi yalnız ana menü ayarlarında bulunur.
 
 Cihaz testi için Blitz'te ilk 40 saniye içinde fırsat ikonunu yakala veya kaçır. Aktif güç sırasında duraklatıp devam et. Endless'te 03:20 geçişinden sonra ilk fırsatı bekle. Bir güç aktifken menüye dön ve yeni turda sıfırlandığını doğrula.
 

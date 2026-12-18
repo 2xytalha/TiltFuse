@@ -143,18 +143,14 @@ struct RoundScoring: Sendable {
         return Int64(size) * 100 * Int64(clusterBonus(for: size))
     }
 
-    func lastMatchPoints(for size: Int, megaWipeout: Bool = false) -> Int64 {
-        let base = megaWipeout ? Int64(size) * 300 * Int64(lastFactor.tenths) / 10
-                               : lastFactor.points(for: size)
-        return base * lastScoreBoost
+    func lastMatchPoints(for size: Int) -> Int64 {
+        lastFactor.points(for: size) * lastScoreBoost
     }
 
     @discardableResult
     mutating func resolve(sizes: [Int], cleared: Int = 0, at time: Double,
-                          difficulty: DifficultyProfile = .initial, frenzy: Bool = false,
-                          megaWipeout: Bool = false) -> Int64 {
-        let megaWipeout = mode == .endless && megaWipeout
-        guard sizes.contains(where: { $0 >= (megaWipeout ? 1 : 3) }) else { return 0 }
+                          difficulty: DifficultyProfile = .initial, frenzy: Bool = false) -> Int64 {
+        guard sizes.contains(where: { $0 >= 3 }) else { return 0 }
         if let previous = lastPop, time >= previous, time - previous < comboWindow {
             multiplier += 1
         } else { multiplier = 1 }
@@ -162,8 +158,8 @@ struct RoundScoring: Sendable {
         bestCombo = max(bestCombo, multiplier)
         lastFactor = ScoreFactor(level: difficulty.level, chain: multiplier)
         lastScoreBoost = mode == .blitz && frenzy ? FlyByBonus.frenzyFactor : 1
-        let matched = sizes.reduce(Int64(0)) { $0 + lastMatchPoints(for: $1, megaWipeout: megaWipeout) }
-        let reward = MatchReward(sizes: sizes, multiplier: multiplier, megaWipeout: megaWipeout)
+        let matched = sizes.reduce(Int64(0)) { $0 + lastMatchPoints(for: $1) }
+        let reward = MatchReward(sizes: sizes, multiplier: multiplier)
         let points = matched + reward.bonus(count: cleared) * lastScoreBoost
         score += points
         return points
@@ -180,7 +176,7 @@ struct RoundScoring: Sendable {
 
 // The scene continues updating while only the physics world is stopped.
 struct PlayClock: Sendable {
-    static let preparationDuration = 3.0
+    static let preparationDuration = 4.5
     private(set) var preparationLeft = 0.0
     var preparing: Bool { preparationLeft > 0 }
 
@@ -193,6 +189,8 @@ struct PlayClock: Sendable {
     // activeTime runs through Freeze and hitstop; elapsed excludes Freeze.
     // time still drives drag, physics matching and combo expiry during Freeze.
     private(set) var activeTime: Double = 0
+    // Visual particles and stage sweeps keep animating during preparation.
+    private(set) var presentationTime: Double = 0
     private(set) var freezeLeft: Double = 0
     var progressFrozen: Bool { freezeLeft > 0 }
 
@@ -211,6 +209,7 @@ struct PlayClock: Sendable {
         guard let last = previous else { previous = timestamp; return }
         previous = timestamp
         let frame = max(0, timestamp - last)
+        presentationTime += frame
         let waiting = min(frame, preparationLeft)
         preparationLeft -= waiting
         let delta = frame - waiting

@@ -13,7 +13,7 @@ enum FlyByBonus: CaseIterable, Hashable, Sendable {
 
     var title: GameText {
         switch self {
-        case .wipeout: .megaWipeout
+        case .wipeout: .colorBomb
         case .freeze: .freezePower
         case .antiGravity: .antiGravityPower
         case .extraTime: .extraTimePower
@@ -23,9 +23,9 @@ enum FlyByBonus: CaseIterable, Hashable, Sendable {
 
     var duration: Double {
         switch self {
-        case .freeze: 3.5
-        case .antiGravity: 2.5
-        case .frenzy: 5
+        case .freeze: 7
+        case .antiGravity: 6
+        case .frenzy: 10
         case .wipeout, .extraTime: 0
         }
     }
@@ -33,16 +33,7 @@ enum FlyByBonus: CaseIterable, Hashable, Sendable {
     static let extraSeconds = 5.0
     static let frenzyFactor: Int64 = 3
     static let gravityScale = 0.25
-
-    /// A power-only network links all converted blocks, including isolated
-    /// tiles. Ordinary contact-based BFS is never given these edges.
-    static func wipeoutGroups(ids: [BlockID], color: BlockColor) -> [[BlockID]] {
-        let ordered = Set(ids).sorted()
-        guard let root = ordered.first else { return [] }
-        let colors = Dictionary(uniqueKeysWithValues: ordered.map { ($0, color) })
-        let edges = Set(ordered.dropFirst().map { ContactEdge(root, $0) })
-        return MatchFinder.components(in: BoardSnapshot(colors: colors, contacts: edges), minimum: 1)
-    }
+    static let liftInterval = 1.5
 
     /// A bounded lift that keeps the pulse itself from launching a safe
     /// tile straight into the danger band. Player throws are unchanged.
@@ -52,13 +43,19 @@ enum FlyByBonus: CaseIterable, Hashable, Sendable {
 }
 
 struct FlyByFlight: Equatable, Sendable {
-    static let duration = 4.6
+    static let duration = 3.4
     let kind: FlyByBonus
     let launchedAt: Double
     let leftToRight: Bool
 
     func progress(at time: Double) -> Double {
         min(1, max(0, (time - launchedAt) / Self.duration))
+    }
+
+    func tangent(at time: Double, width: Double, height: Double) -> PlayVector {
+        let t = progress(at: time)
+        return PlayVector(x: (leftToRight ? 1 : -1) * (width + 76),
+                          y: height * 0.12 * .pi * cos(.pi * t))
     }
 
     func position(at time: Double, width: Double, height: Double, still: Bool) -> PlayVector {
@@ -98,7 +95,8 @@ struct FlyBySchedule: Sendable {
     /// Input is captured only while the displayed flight is hittable. A
     /// stale touch from any earlier flight cannot activate a later one.
     mutating func claim(launchedAt: Double, at time: Double) -> FlyByBonus? {
-        guard let flight, flight.launchedAt == launchedAt else { return nil }
+        guard let flight, flight.launchedAt == launchedAt,
+              time >= launchedAt, time < launchedAt + FlyByFlight.duration else { return nil }
         self.flight = nil
         if flight.kind.duration > 0 {
             active = flight.kind
@@ -109,6 +107,10 @@ struct FlyBySchedule: Sendable {
 
     func isActive(_ bonus: FlyByBonus, at time: Double) -> Bool {
         active == bonus && time < activeUntil
+    }
+
+    func blocksSpawning(at time: Double) -> Bool {
+        isActive(.freeze, at: time) || isActive(.antiGravity, at: time)
     }
 
     func secondsLeft(at time: Double) -> Int {

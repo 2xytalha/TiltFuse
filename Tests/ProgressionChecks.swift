@@ -53,14 +53,14 @@ enum ProgressionChecks {
         clock.advance(to: 20)
         clock.beginPreparation()
         clock.advance(to: 21)
-        precondition(clock.preparing && clock.preparationLeft == 2 && clock.elapsed == 20)
+        precondition(clock.preparing && clock.preparationLeft == 3.5 && clock.elapsed == 20)
         clock.suspend()
         clock.advance(to: 100)
         clock.resume()
         clock.advance(to: 200)
-        precondition(clock.preparationLeft == 2)
-        clock.advance(to: 202.25)
-        precondition(!clock.preparing && clock.elapsed == 20.25 && clock.time == 20.25)
+        precondition(clock.preparationLeft == 3.5)
+        clock.advance(to: 203.75)
+        precondition(!clock.preparing && clock.elapsed == 20.25 && clock.time == 20.25 && clock.presentationTime == 24.75)
         print("PASS survival and physics clocks exclude breaks and manual pauses")
     }
 

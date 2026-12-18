@@ -79,6 +79,9 @@ final class GameScene: SKScene {
     var elapsed: Double { clock.elapsed }
     private var spawnBlockedUntil = 0.0
     private var bonuses = FlyBySchedule()
+    private var recolorGate = RecolorMatchGate()
+    private var nextLiftPulse = Double.infinity
+    private var modeIntroShown = false
     private var bonusRandom = SystemRandomNumberGenerator()
     private var bonusNode: SKNode?
     private var shownFlight: Double?
@@ -375,6 +378,10 @@ final class GameScene: SKScene {
         // Finish the preceding physics frame before advancing the level.
         manager?.tick(at: clock.time, elapsed: clock.elapsed)
         if manager?.mode == .endless { updateStage() }
+        else if !modeIntroShown, let manager {
+            modeIntroShown = true
+            showModeIntro(manager.mode)
+        }
         guard !clock.preparing else { return }
         // A fuse confirmed by the previous simulation still counts. No new
         // input is processed once the final Daily play window has closed.
@@ -409,7 +416,7 @@ final class GameScene: SKScene {
             body.usesPreciseCollisionDetection = false
             preciseID = nil
         }
-        if !clock.progressFrozen { spawnIfDue() }
+        spawnIfDue()
         updateIncoming()
         
         if !calibrated {
@@ -439,6 +446,14 @@ final class GameScene: SKScene {
             let point = flight.position(at: clock.activeTime, width: Double(size.width),
                                         height: Double(size.height), still: reduceMotion)
             bonusNode?.position = CGPoint(x: CGFloat(point.x), y: CGFloat(point.y))
+            if let node = bonusNode {
+                FlyByVisuals.updateTrail(on: node, flight: flight, time: clock.activeTime,
+                                         width: Double(size.width), height: Double(size.height), still: reduceMotion)
+            }
+        }
+        if bonuses.isActive(.antiGravity, at: clock.activeTime), clock.activeTime >= nextLiftPulse {
+            liftBoard()
+            nextLiftPulse = clock.activeTime + FlyByBonus.liftInterval
         }
         updatePowerStatus()
     }
@@ -447,6 +462,7 @@ final class GameScene: SKScene {
         bonusNode?.removeFromParent()
         bonusNode = nil
         shownFlight = nil
+        nextLiftPulse = .infinity
         powerStatus?.removeFromParent()
         powerStatus = nil
         shownPower = nil
@@ -464,7 +480,7 @@ final class GameScene: SKScene {
         }
         bonusNode = nil
         shownFlight = nil
-        if kind != .wipeout || blocks.isEmpty { manager.haptics.pop(level: 1) }
+        manager.haptics.pop(level: 1)
         manager.audio.cue(.fever)
         showBonusBanner(kind)
         switch kind {
@@ -474,36 +490,63 @@ final class GameScene: SKScene {
             // simultaneous hitstop prevents the usual descent update.
             for id in incoming.keys { blocks[id]?.physicsBody?.velocity = .zero }
         case .antiGravity:
-            let line = CeilingLayout.dangerY(height: Double(size.height))
-            for block in blocks.values where incoming[block.id] == nil && block.id != hold?.id {
-                guard let body = block.physicsBody else { continue }
-                let center = PlayVector(x: Double(block.position.x), y: Double(block.position.y))
-                let top = ContactGeometry.corners(center: center, angle: Double(block.zRotation))
-                    .map(\.y).max() ?? center.y
-                let lift = FlyByBonus.liftSpeed(top: top, dangerLine: line)
-                guard lift > 0 else { continue }
-                body.isResting = false
-                body.velocity.dy = max(body.velocity.dy, CGFloat(lift) / unitsPerVelocity)
-            }
+            liftBoard()
+            nextLiftPulse = clock.activeTime + FlyByBonus.liftInterval
         case .extraTime:
             manager.collectTimeBonus(at: clock.elapsed)
         case .frenzy:
             break // The resolution computes the score boost from the active clock.
         case .wipeout:
-            let color = manager.nextColor ?? .mint
-            for block in blocks.values {
-                stopTrail(block)
-                block.recolor(to: color)
-            }
-            pendingGroups = FlyByBonus.wipeoutGroups(ids: Array(blocks.keys), color: color)
-            resolvePendingGroups(megaWipeout: true)
+            convertBoard(to: manager.nextColor ?? .mint)
         }
         updatePowerStatus()
     }
 
+    private func liftBoard() {
+        let line = CeilingLayout.dangerY(height: Double(size.height))
+        for block in blocks.values where incoming[block.id] == nil && block.id != hold?.id {
+            guard let body = block.physicsBody else { continue }
+            let center = PlayVector(x: Double(block.position.x), y: Double(block.position.y))
+            let top = ContactGeometry.corners(center: center, angle: Double(block.zRotation))
+                .map(\.y).max() ?? center.y
+            let lift = FlyByBonus.liftSpeed(top: top, dangerLine: line)
+            guard lift > 0 else { continue }
+            body.isResting = false
+            body.velocity.dy = max(body.velocity.dy, CGFloat(lift) / unitsPerVelocity)
+        }
+    }
+
+    private func convertBoard(to color: BlockColor) {
+        pendingGroups.removeAll()
+        clusterFuse = ClusterFuse()
+        fusingIDs.removeAll()
+        magneticContacts.removeAll()
+        aimPlan = nil
+        for block in blocks.values {
+            stopTrail(block)
+            block.recolor(to: color)
+            block.setFusing(false)
+            if incoming[block.id] != nil, !incomingContacts.contains(block.id), !reduceMotion {
+                startTrail(block)
+            }
+        }
+        // Snapshot the recolored contact graph (including a tile in hand).
+        // A pre-existing connected component does not detonate on pickup.
+        var snapshotScanner = RestingMatchScanner()
+        let snapshot = matchSnapshot(includingHeld: true, events: [])
+        let existing = snapshotScanner.scan(poses: snapshot.poses, physicalEdges: snapshot.edges,
+                                            at: clock.time) ?? []
+        recolorGate.begin(components: existing)
+        matchScanner = RestingMatchScanner()
+
+        // A small color pulse is cosmetic: positions, velocities, lives and
+        // score remain untouched until the usual physical match resolution.
+        showBoardPulse(BlockNode.tint(color))
+    }
+
     private func showBonusBanner(_ kind: FlyByBonus) {
         boardCamera.childNode(withName: "bonusBanner")?.removeFromParent()
-        let banner = SKShapeNode(rectOf: CGSize(width: 274, height: 54), cornerRadius: 22)
+        let banner = SKShapeNode(rectOf: CGSize(width: 310, height: kind == .wipeout ? 92 : 64), cornerRadius: 24)
         banner.name = "bonusBanner"
         banner.fillColor = .white
         banner.strokeColor = FlyByVisuals.color(kind)
@@ -511,17 +554,27 @@ final class GameScene: SKScene {
         banner.position.y = size.height * 0.21
         banner.zPosition = 112
         let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        label.fontSize = 25
+        label.fontSize = 31
         label.fontColor = FlyByVisuals.color(kind)
         label.verticalAlignmentMode = .center
-        localize(label, width: 244) { $0.caps(kind.title) }
+        localize(label, width: 286) { $0.caps(kind.title) }
         banner.addChild(label)
+        if kind == .wipeout {
+            label.position.y = 14
+            let hint = SKLabelNode(fontNamed: "AvenirNext-Bold")
+            hint.fontSize = 18
+            hint.fontColor = FlyByVisuals.color(kind)
+            hint.verticalAlignmentMode = .center
+            hint.position.y = -20
+            localize(hint, width: 286) { $0(.colorBombHint) }
+            banner.addChild(hint)
+        }
         boardCamera.addChild(banner)
         if !reduceMotion {
             banner.setScale(0.82)
             banner.run(.sequence([.scale(to: 1.05, duration: 0.13), .scale(to: 1, duration: 0.10)]))
         }
-        banner.run(.sequence([.wait(forDuration: 0.85), .fadeOut(withDuration: 0.18), .removeFromParent()]))
+        banner.run(.sequence([.wait(forDuration: kind == .wipeout ? 3.1 : 2.1), .fadeOut(withDuration: 0.24), .removeFromParent()]))
     }
 
     private func updatePowerStatus() {
@@ -559,6 +612,7 @@ final class GameScene: SKScene {
         inputs.removeAll()
         pendingGroups.removeAll()
         clusterFuse = ClusterFuse()
+        recolorGate = RecolorMatchGate()
     }
 
     private func overflowCountdown() -> Int? {
@@ -582,6 +636,7 @@ final class GameScene: SKScene {
         bonuses.clearForTransition()
         clearBonusVisuals()
         clock.beginPreparation()
+        recolorGate = RecolorMatchGate()
         physicsWorld.speed = 0
         inputs.removeAll()
         activeTouch = nil
@@ -604,9 +659,17 @@ final class GameScene: SKScene {
         spawnCadence = SpawnCadence()
         // The transition is not a match. Preserve the preview, score and lives.
         fragments.removeAll()
-        for block in blocks.values { retire(block, delay: 0, level: 0) }
+        let origin = cameraCenter
+        for block in blocks.values {
+            let distance = hypot(block.position.x - origin.x, block.position.y - origin.y)
+            let delay = reduceMotion ? 0 : 0.48 * Double(distance / hypot(size.width, size.height))
+            retire(block, delay: delay, level: 2)
+        }
         blocks.removeAll()
         emitFragments()
+        cameraShake.begin(level: 2, reduceMotion: reduceMotion)
+        manager?.haptics.pop(level: 2)
+        manager?.audio.playStageSweep()
     }
 
     private func updateStage() {
@@ -631,6 +694,88 @@ final class GameScene: SKScene {
             subtitle = .dangerZone
         }
 
+        showBoardPulse(accent)
+        if case .transition = event { showShockwave(at: cameraCenter, color: accent) }
+        let factor = ScoreFactor(level: profile.level, chain: 1)
+        let brief = event == .reminder
+        let transition: Bool
+        if case .transition = event { transition = true } else { transition = false }
+        showAnnouncement(title: title, subtitle: subtitle, factor: brief ? nil : factor,
+                         accent: accent, centered: transition,
+                         duration: transition ? PlayClock.preparationDuration : (brief ? 3 : 4))
+    }
+
+    private func showModeIntro(_ mode: GameMode) {
+        switch mode {
+        case .blitz:
+            showAnnouncement(title: .blitz, subtitle: .blitzInfo, factor: nil,
+                             accent: .systemOrange, centered: false, duration: 4)
+        case .daily:
+            showAnnouncement(title: .daily, subtitle: .dailyInfo, factor: nil,
+                             accent: .systemPurple, centered: false, duration: 4)
+        case .endless: break
+        }
+    }
+
+    private func showAnnouncement(title: GameText, subtitle: GameText, factor: ScoreFactor?,
+                                  accent: SKColor, centered: Bool, duration: Double) {
+        boardCamera.childNode(withName: "stageBanner")?.removeFromParent()
+        let height: CGFloat = factor == nil ? 112 : 145
+        let banner = SKShapeNode(rectOf: CGSize(width: 324, height: height), cornerRadius: 26)
+        banner.name = "stageBanner"
+        banner.fillColor = .white
+        banner.strokeColor = accent
+        banner.lineWidth = 3
+        banner.zPosition = 105
+        banner.position.y = centered ? 0 : size.height * 0.25
+        let titlePlate = SKShapeNode(rectOf: CGSize(width: 310, height: 54), cornerRadius: 19)
+        titlePlate.fillColor = accent
+        titlePlate.strokeColor = .clear
+        titlePlate.position.y = height / 2 - 34
+        titlePlate.zPosition = 1
+        banner.addChild(titlePlate)
+
+        let heading = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        heading.fontSize = 36
+        heading.fontColor = .white
+        heading.verticalAlignmentMode = .center
+        heading.position.y = titlePlate.position.y
+        heading.zPosition = 2
+        localize(heading, width: 294) { $0.caps(title) }
+        banner.addChild(heading)
+
+        let detail = SKLabelNode(fontNamed: "AvenirNext-Bold")
+        detail.fontSize = 26
+        detail.fontColor = accent
+        detail.verticalAlignmentMode = .center
+        detail.position.y = factor == nil ? -27 : -15
+        detail.zPosition = 2
+        localize(detail, width: 300) { $0.caps(subtitle) }
+        banner.addChild(detail)
+        if let factor {
+            let multiplier = SKLabelNode(fontNamed: "AvenirNext-Bold")
+            multiplier.fontSize = 19
+            multiplier.fontColor = SKColor(red: 0.10, green: 0.16, blue: 0.36, alpha: 1)
+            multiplier.verticalAlignmentMode = .center
+            multiplier.position.y = -47
+            multiplier.zPosition = 2
+            localize(multiplier, width: 298) { $0(.newFactor) + "  " + factor.caption(in: $0) }
+            banner.addChild(multiplier)
+        }
+
+        banner.alpha = 0
+        let scale: CGFloat = centered ? 1 : 0.94
+        banner.setScale(reduceMotion ? scale : scale * 0.84)
+        boardCamera.addChild(banner)
+        if !reduceMotion {
+            banner.run(.sequence([.scale(to: scale * 1.05, duration: 0.20),
+                                  .scale(to: scale, duration: 0.13)]))
+        }
+        banner.run(.sequence([.fadeIn(withDuration: 0.18), .wait(forDuration: duration - 0.50),
+                              .fadeOut(withDuration: 0.32), .removeFromParent()]))
+    }
+
+    private func showBoardPulse(_ accent: SKColor) {
         if !reduceMotion {
             boardCamera.childNode(withName: "levelPulse")?.removeFromParent()
             let pulse = SKShapeNode(rectOf: CGSize(width: size.width - 6, height: size.height - 6), cornerRadius: 18)
@@ -645,52 +790,6 @@ final class GameScene: SKScene {
             pulse.run(.sequence([.fadeAlpha(to: 0.85, duration: 0.09), .fadeOut(withDuration: 0.34),
                                  .removeFromParent()]))
         }
-        let factor = ScoreFactor(level: profile.level, chain: 1)
-        boardCamera.childNode(withName: "stageBanner")?.removeFromParent()
-        let brief = event == .reminder
-        let banner = SKShapeNode(rectOf: CGSize(width: 286, height: 86), cornerRadius: 26)
-        banner.name = "stageBanner"
-        banner.fillColor = .white
-        banner.strokeColor = accent
-        banner.lineWidth = 2.5
-        let titlePlate = SKShapeNode(rectOf: CGSize(width: 272, height: 43), cornerRadius: 18)
-        titlePlate.fillColor = accent
-        titlePlate.strokeColor = .clear
-        titlePlate.position.y = 14
-        titlePlate.zPosition = 1
-        banner.addChild(titlePlate)
-        banner.zPosition = 50
-        banner.position.y = brief ? size.height * 0.23 : size.height * 0.08
-        let heading = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        heading.fontSize = 27
-        localize(heading, width: 252) { $0.caps(title) }
-        heading.fontColor = .white
-        heading.verticalAlignmentMode = .center
-        heading.position.y = 14
-        heading.zPosition = 2
-        banner.addChild(heading)
-        let detail = SKLabelNode(fontNamed: "AvenirNext-Bold")
-        detail.fontSize = 15
-        localize(detail, width: 266) { selected in
-            let message = selected.caps(subtitle)
-            if brief { return message }
-            return message + "  ·  " + selected(.newFactor) + " " + factor.caption(in: selected)
-        }
-        detail.fontColor = SKColor(red: 0.10, green: 0.16, blue: 0.36, alpha: 1)
-        detail.verticalAlignmentMode = .center
-        detail.position.y = -20
-        detail.zPosition = 1
-        banner.addChild(detail)
-        let scale: CGFloat = brief ? 0.70 : 1
-        banner.alpha = 0
-        banner.setScale(reduceMotion ? scale : scale * 0.78)
-        boardCamera.addChild(banner)
-        if !reduceMotion {
-            banner.run(.sequence([.scale(to: scale * 1.05, duration: 0.16), .scale(to: scale, duration: 0.11)]))
-        }
-        let duration = brief ? 1.6 : PlayClock.preparationDuration
-        banner.run(.sequence([.fadeIn(withDuration: 0.16), .wait(forDuration: duration - 0.52),
-                              .fadeOut(withDuration: 0.36), .removeFromParent()]))
     }
 
     private func updateTilt() {
@@ -893,6 +992,7 @@ final class GameScene: SKScene {
         body.isResting = false
         block.highlight(false)
         guard let time else { body.velocity = .zero; body.angularVelocity = 0; return }
+        recolorGate.release(item.id)
         let target = ThrowModel.velocity(samples: item.samples, at: time)
         if target.y > 100 { spawnProtected.remove(item.id) }
         if let last = preciseID { blocks[last]?.physicsBody?.usesPreciseCollisionDetection = false }
@@ -940,7 +1040,34 @@ final class GameScene: SKScene {
         if manager?.mode == .endless { inspectCeiling(events: events) }
         guard pendingGroups.isEmpty else { return }
 
-        let eligible = blocks.filter { $0.key != hold?.id }
+        let snapshot = matchSnapshot(events: events)
+        let poses = snapshot.poses
+        let edges = snapshot.edges
+
+        for edge in edges {
+            guard let first = blocks[edge.low], let second = blocks[edge.high],
+                  first.blockColor == second.blockColor else { continue }
+            magneticContacts[edge] = clock.time + ColorMagnet.captureDuration
+        }
+
+        // The scanner uses the exact live poses, true contacts, and 60 Hz
+        // independent geometry scans. It also scans immediately on a contact
+        // change, even if that change arrives between scheduled scans.
+        if let groups = matchScanner.scan(poses: poses, physicalEdges: edges, at: clock.time) {
+            let eligible = recolorGate.eligible(groups)
+            let decision = clusterFuse.inspect(components: eligible, at: clock.time)
+            pendingGroups = decision.ready
+            fusingIDs = decision.fusing.union(decision.ready.joined())
+            if manager?.mode == .endless { checkRescue() }
+            for (id, block) in blocks {
+                block.setFusing(decision.fusing.contains(id))
+            }
+        }
+    }
+
+    private func matchSnapshot(includingHeld: Bool = false, events: [ContactRecorder.Pair])
+        -> (poses: [MatchPose], edges: Set<ContactEdge>) {
+        let eligible = blocks.filter { includingHeld || $0.key != hold?.id }
         var bodyIDs: [ObjectIdentifier: BlockID] = [:]
         var poses: [MatchPose] = []
         poses.reserveCapacity(eligible.count)
@@ -962,24 +1089,7 @@ final class GameScene: SKScene {
             }
         }
 
-        for edge in edges {
-            guard let first = blocks[edge.low], let second = blocks[edge.high],
-                  first.blockColor == second.blockColor else { continue }
-            magneticContacts[edge] = clock.time + ColorMagnet.captureDuration
-        }
-
-        // The scanner uses the exact live poses, true contacts, and 60 Hz
-        // independent geometry scans. It also scans immediately on a contact
-        // change, even if that change arrives between scheduled scans.
-        if let groups = matchScanner.scan(poses: poses, physicalEdges: edges, at: clock.time) {
-            let decision = clusterFuse.inspect(components: groups, at: clock.time)
-            pendingGroups = decision.ready
-            fusingIDs = decision.fusing.union(decision.ready.joined())
-            if manager?.mode == .endless { checkRescue() }
-            for (id, block) in blocks {
-                block.setFusing(decision.fusing.contains(id))
-            }
-        }
+        return (poses, edges)
     }
 
     private func inspectCeiling(events: [ContactRecorder.Pair]) {
@@ -1049,27 +1159,27 @@ final class GameScene: SKScene {
     private var fragments: [FragmentEvent] = []
 
     private func emitFragments() {
-        for index in fragments.indices.reversed() where fragments[index].time <= clock.activeTime {
+        for index in fragments.indices.reversed() where fragments[index].time <= clock.presentationTime {
             let event = fragments.remove(at: index)
             burstRenderer.burst(in: self, at: event.position, color: event.color,
                                 velocity: event.velocity, level: event.level, reduceMotion: reduceMotion)
         }
     }
 
-    private func resolvePendingGroups(megaWipeout: Bool = false) {
+    private func resolvePendingGroups() {
         let groups = pendingGroups
         pendingGroups.removeAll(keepingCapacity: true)
-        let valid = groups.map { $0.compactMap { blocks[$0] } }.filter { $0.count >= (megaWipeout ? 1 : 3) }
+        let valid = groups.map { $0.compactMap { blocks[$0] } }.filter { $0.count >= 3 }
         guard let manager, !valid.isEmpty else { return }
         let sizes = valid.map(\.count)
         let centers = valid.map { group in
             CGPoint(x: group.map { $0.position.x }.reduce(0, +) / CGFloat(group.count),
                     y: group.map { $0.position.y }.reduce(0, +) / CGFloat(group.count))
         }
-        let crosses = valid.indices.filter { !megaWipeout && sizes[$0] == 4 }.map {
+        let crosses = valid.indices.filter { sizes[$0] == 4 }.map {
             PlayVector(x: Double(centers[$0].x), y: Double(centers[$0].y))
         }
-        let reward = MatchReward(sizes: sizes, multiplier: manager.multiplier, megaWipeout: megaWipeout)
+        let reward = MatchReward(sizes: sizes, multiplier: manager.multiplier)
         let matched = Set(valid.flatMap { $0.map(\.id) })
         let poses = blocks.mapValues {
             BlastPose(center: PlayVector(x: Double($0.position.x), y: Double($0.position.y)),
@@ -1080,11 +1190,11 @@ final class GameScene: SKScene {
         let previousBonus = manager.blitz.bonusSeconds
         let frenzy = bonuses.isActive(.frenzy, at: clock.activeTime)
         manager.resolve(sizes: sizes, cleared: extra.count, at: clock.time, elapsed: clock.elapsed,
-                        frenzy: frenzy, megaWipeout: megaWipeout)
+                        frenzy: frenzy)
         let boostedBonus = reward.bonus(count: extra.count) * manager.lastScoreBoost
         let earnedTime = manager.blitz.bonusSeconds - previousBonus
         if earnedTime > 0, manager.blitz.fever == 0 { showFever(earnedTime: earnedTime) }
-        let level = manager.playMatchFeedback(sizes: sizes, megaWipeout: megaWipeout)
+        let level = manager.playMatchFeedback(sizes: sizes)
         cameraShake.begin(level: level, reduceMotion: reduceMotion)
         if let hold, retired.contains(hold.id) {
             self.hold = nil
@@ -1100,6 +1210,7 @@ final class GameScene: SKScene {
             // Leave the preview and the run intact. Nothing spawns under the banner.
             spawnBlockedUntil = clock.time + 0.95
             rescue = EndlessRescue()
+            recolorGate = RecolorMatchGate()
             clusterFuse = ClusterFuse()
             pendingDamage = false
             ceilingHazard = CeilingHazard()
@@ -1117,10 +1228,10 @@ final class GameScene: SKScene {
         var bonus = reward.boardClear ? 0 : boostedBonus
         for index in valid.indices {
             let color = BlockNode.tint(valid[index][0].blockColor)
-            if !megaWipeout && sizes[index] == 4 { showCross(at: centers[index], color: color) }
+            if sizes[index] == 4 { showCross(at: centers[index], color: color) }
             let share = sizes[index] == largest ? bonus : 0
             bonus -= share
-            let earned = manager.lastMatchPoints(for: sizes[index], megaWipeout: megaWipeout) + share
+            let earned = manager.lastMatchPoints(for: sizes[index]) + share
             showPoints(earned, color: color, at: centers[index], combo: manager.multiplier > 1 || sizes[index] == 4)
         }
         clock.hitstop()
@@ -1131,23 +1242,24 @@ final class GameScene: SKScene {
         boardCamera.childNode(withName: "fever")?.removeFromParent()
         let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         label.name = "fever"
-        label.fontSize = 25
+        label.fontSize = 31
         localize(label, width: 300) { $0.caps(.fever) + "!  " + $0.bonus(earnedTime) }
         label.fontColor = SKColor(red: 0.78, green: 0.10, blue: 0.36, alpha: 1)
         label.position = CGPoint(x: 0, y: size.height * 0.24)
         label.zPosition = 100
         boardCamera.addChild(label)
         let rise = SKAction.moveBy(x: 0, y: reduceMotion ? 0 : 16, duration: 0.32)
-        label.run(.sequence([rise, .wait(forDuration: 0.45), .fadeOut(withDuration: 0.22), .removeFromParent()]))
+        label.run(.sequence([rise, .wait(forDuration: 1.55), .fadeOut(withDuration: 0.25), .removeFromParent()]))
     }
 
     private func retire(_ block: BlockNode, delay: Double, level: Int) {
         let velocity = block.physicsBody?.velocity ?? .zero
-        fragments.append(FragmentEvent(time: clock.activeTime + delay, position: block.position,
+        fragments.append(FragmentEvent(time: clock.presentationTime + delay, position: block.position,
             color: BlockNode.tint(block.blockColor),
             velocity: CGVector(dx: velocity.dx * unitsPerVelocity, dy: velocity.dy * unitsPerVelocity),
             level: level))
         stopTrail(block)
+        recolorGate.remove(block.id)
         incoming.removeValue(forKey: block.id)
         incomingContacts.remove(block.id)
         spawnProtected.remove(block.id)
@@ -1180,23 +1292,27 @@ final class GameScene: SKScene {
         }
     }
 
-    private func showClear(at origin: CGPoint, bonus: Int64) {
+    private func showShockwave(at origin: CGPoint, color: SKColor) {
         if !reduceMotion {
             let radius = hypot(max(origin.x, size.width - origin.x), max(origin.y, size.height - origin.y))
             for i in 0..<2 {
                 let ring = SKShapeNode(circleOfRadius: radius)
                 ring.position = origin
                 ring.zPosition = 24
-                ring.strokeColor = i == 0 ? .white : .systemPink
+                ring.strokeColor = i == 0 ? .white : color
                 ring.glowWidth = 10
                 ring.lineWidth = 6
                 ring.setScale(0.01)
                 addChild(ring)
                 ring.run(.sequence([.wait(forDuration: Double(i) * 0.06),
-                                    .group([.scale(to: 1, duration: 0.38), .fadeOut(withDuration: 0.38)]),
+                                    .group([.scale(to: 1, duration: 0.56), .fadeOut(withDuration: 0.38)]),
                                     .removeFromParent()]))
             }
         }
+    }
+
+    private func showClear(at origin: CGPoint, bonus: Int64) {
+        showShockwave(at: origin, color: .systemPink)
         let banner = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         banner.fontSize = 38
         localize(banner, width: 262) { $0.caps(.clear) }
@@ -1354,7 +1470,8 @@ final class GameScene: SKScene {
     }
 
     private func spawnIfDue() {
-        guard clock.time >= spawnBlockedUntil, let manager else { return }
+        guard !clock.progressFrozen, !bonuses.blocksSpawning(at: clock.activeTime),
+              clock.time >= spawnBlockedUntil, let manager else { return }
         let difficulty = manager.difficulty
         if let daily = manager.daily {
             guard daily.isDue(at: clock.time), incoming.count < difficulty.maximumIncoming else { return }

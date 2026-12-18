@@ -86,7 +86,8 @@ enum GameText: CaseIterable, Sendable {
     case honey, blue, rose, green, orange, lime
     case indigo, ice
     case about, developer, versionBuild
-    case megaWipeout
+    case colorBomb
+    case colorBombHint
     case freezePower
     case antiGravityPower
     case extraTimePower
@@ -112,14 +113,22 @@ enum GameText: CaseIterable, Sendable {
 
     fileprivate var translation: Translation {
         switch self {
-        case .megaWipeout:
-            Translation(en: "Mega Wipeout!",
-                        tr: "Mega Temizlik!",
-                        es: "¡Limpieza total!",
-                        de: "Mega-Räumung!",
-                        fr: "Méga nettoyage !",
-                        ja: "メガ全消し！",
-                        pt: "Limpeza total!")
+        case .colorBomb:
+            Translation(en: "Color Bomb!",
+                        tr: "Renk Bombası!",
+                        es: "¡Bomba de color!",
+                        de: "Farbbombe!",
+                        fr: "Bombe de couleur !",
+                        ja: "カラーボム！",
+                        pt: "Bomba de cor!")
+        case .colorBombHint:
+            Translation(en: "Move a block to start a match.",
+                        tr: "Eşleşme için bir bloğu hareket ettir.",
+                        es: "Mueve un bloque para combinar.",
+                        de: "Bewege einen Block zum Kombinieren.",
+                        fr: "Déplace un bloc pour les combiner.",
+                        ja: "ブロックを動かしてそろえよう。",
+                        pt: "Mova um bloco para combinar.")
         case .freezePower:
             Translation(en: "Freeze!",
                         tr: "Zaman Dondu!",
@@ -153,21 +162,21 @@ enum GameText: CaseIterable, Sendable {
                         ja: "スコア3倍！",
                         pt: "Frenesi ×3!")
         case .endlessBonusRules:
-            Translation(en: "Tap flying bonuses from the medium stage onward. Mega Wipeout clears the board, Freeze stops drops for 3.5 s, and Anti-gravity lifts blocks for 2.5 s.",
-                        tr: "Orta aşamadan itibaren uçan bonuslara dokun. Mega Temizlik tahtayı siler, Zaman dondurucu 3,5 sn inişleri durdurur, Düşük yerçekimi 2,5 sn blokları hafifletir.",
-                        es: "Toca los bonus voladores desde la fase media. La limpieza vacía el tablero, la congelación detiene la caída 3,5 s y la antigravedad aligera los bloques 2,5 s.",
-                        de: "Tippe ab der mittleren Stufe auf fliegende Boni. Mega-Räumung leert das Feld, Freeze stoppt den Nachschub 3,5 s und Antigravitation hebt Blöcke für 2,5 s an.",
-                        fr: "Touche les bonus volants dès le niveau intermédiaire. Le méga nettoyage vide le plateau, le gel stoppe les chutes 3,5 s et l’antigravité allège les blocs 2,5 s.",
-                        ja: "中級から飛んでくるボーナスをタップ。メガ全消しで盤面を一掃、フリーズで3.5秒落下を停止、反重力で2.5秒ブロックを軽くします。",
-                        pt: "Toque nos bônus voadores a partir da fase média. A limpeza esvazia o tabuleiro, o congelamento para as quedas por 3,5 s e a antigravidade deixa os blocos leves por 2,5 s.")
+            Translation(en: "Tap flying bonuses from the medium stage onward. Color Bomb recolors the board: move a block or form a new match to pop it. Freeze stops drops for 7 s. Anti-gravity lifts blocks and stops new drops for 6 s.",
+                        tr: "Orta aşamadan itibaren uçan bonuslara dokun. Renk Bombası blokları tek renge çevirir: bir bloğu hareket ettir veya yeni eşleşme oluştur. Zaman Dondurucu 7 sn inişleri durdurur. Düşük yerçekimi 6 sn blokları hafifletir ve yeni blokları durdurur.",
+                        es: "Toca los bonus voladores desde la fase media. La bomba de color unifica el color: mueve un bloque o crea una nueva combinación. La congelación detiene las caídas 7 s. La antigravedad aligera los bloques y detiene nuevas caídas 6 s.",
+                        de: "Tippe ab der mittleren Stufe auf fliegende Boni. Die Farbbombe färbt alle Blöcke gleich: Bewege einen Block oder bilde eine neue Gruppe. Freeze stoppt fallende Blöcke 7 s. Antigravitation hebt Blöcke an und stoppt den Nachschub 6 s.",
+                        fr: "Touche les bonus volants dès le niveau intermédiaire. La bombe de couleur uniformise les blocs : déplace un bloc ou crée un nouveau groupe. Le gel arrête les chutes 7 s. L’antigravité soulève les blocs et arrête les nouvelles chutes 6 s.",
+                        ja: "中級から飛んでくるボーナスをタップ。カラーボムは全ブロックを同色に変えます。ブロックを動かすか、新しい組み合わせで消そう。フリーズは7秒間落下を停止。反重力は6秒間ブロックを浮かせ、新しい落下を止めます。",
+                        pt: "Toque nos bônus voadores a partir da fase média. A bomba de cor deixa os blocos da mesma cor: mova um bloco ou forme uma nova combinação. O congelamento para as quedas por 7 s. A antigravidade levanta os blocos e impede novas quedas por 6 s.")
         case .blitzBonusRules:
-            Translation(en: "Tap flying bonuses to add 5 seconds or triple your points for 5 seconds.",
-                        tr: "Uçan bonuslara dokunarak 5 saniye ekle veya 5 saniye boyunca puanlarını üçe katla.",
-                        es: "Toca los bonus voladores para sumar 5 segundos o triplicar tus puntos durante 5 segundos.",
-                        de: "Tippe auf fliegende Boni für 5 Extrasekunden oder 5 Sekunden lang dreifache Punkte.",
-                        fr: "Touche les bonus volants pour ajouter 5 secondes ou tripler tes points pendant 5 secondes.",
-                        ja: "飛んでくるボーナスをタップして5秒追加、または5秒間スコア3倍！",
-                        pt: "Toque nos bônus voadores para ganhar 5 segundos ou triplicar seus pontos por 5 segundos.")
+            Translation(en: "Tap flying bonuses to add 5 seconds or triple your points for 10 seconds.",
+                        tr: "Uçan bonuslara dokunarak 5 saniye ekle veya 10 saniye boyunca puanlarını üçe katla.",
+                        es: "Toca los bonus voladores para sumar 5 segundos o triplicar tus puntos durante 10 segundos.",
+                        de: "Tippe auf fliegende Boni für 5 Extrasekunden oder 10 Sekunden lang dreifache Punkte.",
+                        fr: "Touche les bonus volants pour ajouter 5 secondes ou tripler tes points pendant 10 secondes.",
+                        ja: "飛んでくるボーナスをタップして5秒追加、または10秒間スコア3倍！",
+                        pt: "Toque nos bônus voadores para ganhar 5 segundos ou triplicar seus pontos por 10 segundos.")
         case .about:
             Translation(en: "About", tr: "Hakkında", es: "Acerca de", de: "Über",
                         fr: "À propos", ja: "このゲームについて", pt: "Sobre")

@@ -359,15 +359,14 @@ struct GameRoot: View {
             VStack(spacing: 13) {
                 RushHeader(title: language(.paused), symbol: "pause.fill", accent: TiltFuseColors.rushBlue,
                            subtitle: language(manager.mode.title))
+                MenuAction(language(.resume), symbol: "play.fill") { manuallyPaused = false }
+                if let daily = manager.daily { DailyPauseDetails(round: daily) }
                 HStack(spacing: 8) {
                     resultMetric(language(.score), value: language.number(manager.score), symbol: "trophy.fill",
                                  accent: TiltFuseColors.rushBlue, fill: .white)
                     resultMetric(manager.mode == .blitz ? language(.timeLeft) : language(.time), value: manager.durationText,
                                  symbol: "clock", accent: TiltFuseColors.rushOrange, fill: TiltFuseColors.cream)
                 }
-                MenuAction(language(.resume), symbol: "play.fill") { manuallyPaused = false }
-                if let daily = manager.daily { DailyPauseDetails(round: daily) }
-                SettingsRow(item: .language) { dialog = .language }
                 AudioLevels(music: $musicVolume, effects: $effectsVolume)
                 tiltOptions
                 if manager.mode == .blitz {

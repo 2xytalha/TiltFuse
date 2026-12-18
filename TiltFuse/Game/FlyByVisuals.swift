@@ -1,40 +1,80 @@
 import SpriteKit
 import UIKit
 
+/// Original Drop Rush candy-like buttons in the same palette as the blocks
+/// and menu cards. Artwork is drawn with native nodes, no external assets.
 @MainActor
 enum FlyByVisuals {
-    static let radius: CGFloat = 26
-    static let hitRadius: CGFloat = 34
+    static let radius: CGFloat = 29
+    static let hitRadius: CGFloat = 36
 
     static func color(_ kind: FlyByBonus) -> SKColor {
         switch kind {
-        case .wipeout: SKColor(red: 0.65, green: 0.22, blue: 0.83, alpha: 1)
-        case .freeze: SKColor(red: 0.03, green: 0.48, blue: 0.83, alpha: 1)
-        case .antiGravity: SKColor(red: 0.02, green: 0.59, blue: 0.47, alpha: 1)
-        case .extraTime: SKColor(red: 0.89, green: 0.38, blue: 0.05, alpha: 1)
-        case .frenzy: SKColor(red: 0.87, green: 0.15, blue: 0.38, alpha: 1)
+        case .wipeout: SKColor(red: 0.58, green: 0.25, blue: 0.88, alpha: 1)
+        case .freeze: SKColor(red: 0.04, green: 0.52, blue: 0.91, alpha: 1)
+        case .antiGravity: SKColor(red: 0.02, green: 0.61, blue: 0.47, alpha: 1)
+        case .extraTime: SKColor(red: 0.90, green: 0.38, blue: 0.05, alpha: 1)
+        case .frenzy: SKColor(red: 0.88, green: 0.13, blue: 0.40, alpha: 1)
         }
     }
 
     static func token(for kind: FlyByBonus) -> SKNode {
         let node = SKNode()
         let tint = color(kind)
-        let rim = SKShapeNode(circleOfRadius: radius + 3)
-        rim.fillColor = .white
-        rim.strokeColor = tint
-        rim.lineWidth = 2
-        node.addChild(rim)
-        let face = SKShapeNode(circleOfRadius: radius - 2)
+        // The same cached tapered texture used on a descending block.
+        // It is oriented independently of the upright, readable token face.
+        let ribbon = SKSpriteNode(texture: ArcadeTextures.ribbon, color: tint,
+                                  size: CGSize(width: 42, height: 154))
+        ribbon.name = "flyTrail"
+        ribbon.colorBlendFactor = 1
+        ribbon.anchorPoint = CGPoint(x: 0.5, y: 0)
+        ribbon.position = .zero
+        ribbon.zPosition = -2
+        node.addChild(ribbon)
+        let core = SKSpriteNode(texture: ArcadeTextures.ribbon, color: .white,
+                                size: CGSize(width: 13, height: 108))
+        core.colorBlendFactor = 1
+        core.alpha = 0.65
+        core.anchorPoint = ribbon.anchorPoint
+        core.zPosition = 1
+        ribbon.addChild(core)
+        for i in 0..<3 {
+            let star = SKSpriteNode(texture: ArcadeTextures.sparkle)
+            star.color = i.isMultiple(of: 2) ? .white : tint
+            star.colorBlendFactor = 1
+            star.size = CGSize(width: 8 - CGFloat(i), height: 8 - CGFloat(i))
+            star.position = CGPoint(x: (i.isMultiple(of: 2) ? -1 : 1) * CGFloat(10 - i * 2),
+                                    y: CGFloat(49 + 32 * i))
+            star.alpha = 0.9 - CGFloat(i) * 0.22
+            star.zPosition = 2
+            ribbon.addChild(star)
+        }
+
+        let body = SKShapeNode(rectOf: CGSize(width: radius * 2, height: radius * 2), cornerRadius: 19)
+        body.fillColor = tint
+        body.strokeColor = .white
+        body.lineWidth = 4
+        node.addChild(body)
+        let lip = SKShapeNode(rectOf: CGSize(width: 47, height: 45), cornerRadius: 15)
+        lip.fillColor = tint
+        lip.strokeColor = SKColor(white: 0, alpha: 0.20)
+        lip.lineWidth = 2.5
+        lip.position.y = -3
+        lip.zPosition = 1
+        node.addChild(lip)
+
+        let face = SKShapeNode(rectOf: CGSize(width: 45, height: 42), cornerRadius: 14)
         face.fillColor = tint
-        face.strokeColor = .white
+        face.strokeColor = SKColor(white: 1, alpha: 0.84)
         face.lineWidth = 1.5
-        face.zPosition = 1
+        face.position.y = 3
+        face.zPosition = 2
         node.addChild(face)
         let highlight = SKShapeNode(rectOf: CGSize(width: 19, height: 3.5), cornerRadius: 2)
         highlight.fillColor = .white
         highlight.strokeColor = .clear
-        highlight.position = CGPoint(x: 0, y: 17)
-        highlight.zPosition = 2
+        highlight.position = CGPoint(x: -4, y: 18)
+        highlight.zPosition = 3
         node.addChild(highlight)
 
         if kind == .extraTime || kind == .frenzy {
@@ -43,11 +83,11 @@ enum FlyByVisuals {
             label.fontSize = 23
             label.fontColor = .white
             label.verticalAlignmentMode = .center
-            label.zPosition = 2
+            label.zPosition = 3
             node.addChild(label)
         } else {
             let symbol: String = switch kind {
-            case .wipeout: "sparkles"
+            case .wipeout: "paintpalette.fill"
             case .freeze: "snowflake"
             case .antiGravity: "arrow.up.circle.fill"
             default: "star.fill"
@@ -56,8 +96,8 @@ enum FlyByVisuals {
             if let image = UIImage(systemName: symbol, withConfiguration: configuration)?
                 .withTintColor(.white, renderingMode: .alwaysOriginal) {
                 let icon = SKSpriteNode(texture: SKTexture(image: image))
-                icon.size = CGSize(width: 27, height: 27)
-                icon.zPosition = 2
+                icon.size = CGSize(width: 25, height: 25)
+                icon.zPosition = 3
                 node.addChild(icon)
             } else {
                 let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
@@ -65,20 +105,24 @@ enum FlyByVisuals {
                 label.fontSize = 25
                 label.fontColor = .white
                 label.verticalAlignmentMode = .center
-                label.zPosition = 2
+                label.zPosition = 3
                 node.addChild(label)
             }
         }
-        for sign in [-1.0, 1.0] {
-            let star = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-            star.text = "✦"
-            star.fontSize = 12
-            star.fontColor = tint
-            star.position = CGPoint(x: CGFloat(sign) * 23, y: CGFloat(sign) * 23)
-            star.zPosition = 3
-            node.addChild(star)
-        }
         node.zPosition = 108
         return node
+    }
+
+    static func updateTrail(on node: SKNode, flight: FlyByFlight, time: Double,
+                            width: Double, height: Double, still: Bool) {
+        guard let ribbon = node.childNode(withName: "flyTrail") else { return }
+        ribbon.isHidden = still
+        guard !still else { return }
+        let tangent = flight.tangent(at: time, width: width, height: height)
+        ribbon.zRotation = CGFloat(atan2(tangent.x, -tangent.y))
+        // Unwind the ribbon before it goes off screen; the node and every
+        // child disappear together when the bonus expires or is collected.
+        let progress = flight.progress(at: time)
+        ribbon.alpha = CGFloat(min(1, max(0, (1 - progress) / 0.12)))
     }
 }
