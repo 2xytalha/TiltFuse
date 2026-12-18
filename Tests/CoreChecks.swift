@@ -48,5 +48,6 @@ enum CoreChecks {
         CeilingChecks.run()
         LeaderboardChecks.run()
         CollectionChecks.run()
+        PerformanceChecks.run()
     }
 }

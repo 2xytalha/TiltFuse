@@ -127,6 +127,21 @@ final class GameScene: SKScene {
     private var unitsPerVelocity: CGFloat = 1
     private var calibrated = false
     private var lastCheckpoint = -Double.infinity
+    private var savedWhileSuspended = false
+    private var disposed = false
+
+    var renderBudget = RenderBudget.full {
+        didSet {
+            guard oldValue != renderBudget else { return }
+            for id in incoming.keys {
+                guard let ribbon = blocks[id]?.childNode(withName: "descent") else { continue }
+                for case let stars as SKEmitterNode in ribbon.children {
+                    stars.particleBirthRate = CGFloat(renderBudget.trailSparkleRate)
+                    if renderBudget == .economical { stars.resetSimulation() }
+                }
+            }
+        }
+    }
 
     private var theme = BlockTheme.classic
 
@@ -248,8 +263,8 @@ final class GameScene: SKScene {
     /// Disk checkpoints are bounded and use only game-domain values. A finger
     /// cannot survive a process restart, so a held tile resumes released at rest.
     func saveEndless(force: Bool = true) {
-        guard let progress = manager?.endlessProgress(),
-              force || clock.presentationTime - lastCheckpoint >= 2 else { return }
+        guard !disposed, force || clock.presentationTime - lastCheckpoint >= 2,
+              let progress = manager?.endlessProgress() else { return }
         var savedClock = clock
         savedClock.suspend()
         let tiles = blocks.values.sorted { $0.id < $1.id }.compactMap { block -> SavedBlock? in
@@ -275,7 +290,8 @@ final class GameScene: SKScene {
                                preciseID: preciseID, preciseUntil: preciseUntil)
         // Limit failed writes as well, and retry on the next lifecycle event.
         lastCheckpoint = clock.presentationTime
-        _ = EndlessSaveStore.device?.write(saved)
+        let written = EndlessSaveStore.device?.write(saved) == true
+        if clock.isSuspended && written { savedWhileSuspended = true }
     }
 
     private func restore(_ saved: EndlessSave) {
@@ -318,6 +334,7 @@ final class GameScene: SKScene {
         preciseID = saved.preciseID
         preciseUntil = saved.preciseUntil
         lastCheckpoint = clock.presentationTime
+        savedWhileSuspended = true
         if clock.preparing, let profile = manager?.difficulty {
             let hard = profile.stage == .hard
             showAnnouncement(title: hard ? .hard : .medium, subtitle: hard ? .dangerZone : .speedUp,
@@ -350,7 +367,7 @@ final class GameScene: SKScene {
         stars.particleColor = tint
         stars.particleColorBlendFactor = 1
         stars.particleBlendMode = .alpha
-        stars.particleBirthRate = 6
+        stars.particleBirthRate = CGFloat(renderBudget.trailSparkleRate)
         stars.particleLifetime = 0.67
         stars.position = .zero
         stars.particlePositionRange = .zero
@@ -420,6 +437,7 @@ final class GameScene: SKScene {
     }
 
     func suspend() {
+        guard !disposed else { return }
         clock.suspend()
         physicsWorld.speed = 0
         isPaused = true
@@ -428,19 +446,56 @@ final class GameScene: SKScene {
         activeTouch = nil
         inputs = [.cancel]
         motionSamples.removeAll(keepingCapacity: true)
-        saveEndless()
+        // scenePhase and isPlaying can both report the same pause. Keep the
+        // first successful checkpoint; a failed save is still retried.
+        if !savedWhileSuspended { saveEndless() }
     }
 
     func resumeRound() {
-        guard manager?.isGameOver != true else { return }
+        guard !disposed, let manager, !manager.isGameOver else { return }
+        savedWhileSuspended = false
         clock.resume()
         physicsWorld.speed = clock.preparing || clock.remainingHitstop > 0 ? 0 : 1
         isPaused = false
         view?.isPaused = false
     }
 
+    /// A real exit/restart, never a pause. Detach the previous scene so no
+    /// queued input, particles or contact callbacks can touch a new round.
+    func dispose() {
+        guard !disposed else { return }
+        suspend()
+        disposed = true
+        physicsWorld.contactDelegate = nil
+        _ = recorder.drain()
+        manager = nil
+        clearBonusVisuals()
+        burstRenderer.clear()
+        fragments.removeAll()
+        labels.removeAll()
+        inputs.removeAll()
+        hold = nil
+        aimPlan = nil
+        pendingGroups.removeAll()
+        motionSamples.removeAll()
+        incoming.removeAll()
+        incomingContacts.removeAll()
+        spawnProtected.removeAll()
+        magneticContacts.removeAll()
+        fusingIDs.removeAll()
+        blocks.removeAll()
+        @MainActor func cancelActions(_ node: SKNode) {
+            node.removeAllActions()
+            for child in node.children { cancelActions(child) }
+        }
+        cancelActions(self)
+        boardCamera.removeAllChildren()
+        camera = nil
+        removeAllChildren()
+    }
+
     override func update(_ currentTime: TimeInterval) {
-        guard !clock.isSuspended, manager?.isGameOver != true else {
+        guard !disposed, !clock.isSuspended, manager?.isGameOver != true else {
             physicsWorld.speed = 0
             return
         }
@@ -456,8 +511,8 @@ final class GameScene: SKScene {
         burstRenderer.advance(by: frameDelta)
         if reduceMotion { cameraShake.reset() }
         let shake = cameraShake.advance(by: frameDelta)
-        boardCamera.position = CGPoint(x: cameraCenter.x+CGFloat(shake.x),
-                                       y: cameraCenter.y+CGFloat(shake.y))
+        let cameraPosition = CGPoint(x: cameraCenter.x+CGFloat(shake.x), y: cameraCenter.y+CGFloat(shake.y))
+        if boardCamera.position != cameraPosition { boardCamera.position = cameraPosition }
         physicsWorld.speed = clock.preparing || clock.remainingHitstop > 0 ? 0 : 1
 
         if !pendingGroups.isEmpty {
@@ -567,7 +622,7 @@ final class GameScene: SKScene {
               let kind = bonuses.claim(launchedAt: launchedAt, at: clock.activeTime) else { return }
         if let node = bonusNode {
             burstRenderer.burst(in: self, at: node.position, color: FlyByVisuals.color(kind),
-                                velocity: .zero, level: 1, reduceMotion: reduceMotion)
+                                velocity: .zero, level: 1, reduceMotion: reduceMotion, budget: renderBudget)
             node.removeFromParent()
         }
         bonusNode = nil
@@ -871,7 +926,9 @@ final class GameScene: SKScene {
         manager?.tilt.update()
         tiltPhysics.update(gravityX: manager?.tilt.gravityX, delta: frameDelta)
         let gravity = tiltPhysics.gravity
-        physicsWorld.gravity = CGVector(dx: CGFloat(gravity.x), dy: CGFloat(gravity.y))
+        let next = CGVector(dx: CGFloat(gravity.x), dy: CGFloat(gravity.y))
+        let current = physicsWorld.gravity
+        if next.dx != current.dx || next.dy != current.dy { physicsWorld.gravity = next }
         // Sleeping bodies must respond even if no collision event wakes them.
         if abs(tiltPhysics.tilt - lastWakeTilt) >= 0.025 {
             lastWakeTilt = tiltPhysics.tilt
@@ -883,18 +940,21 @@ final class GameScene: SKScene {
 
     private func updateColorMagnet() {
         guard frameDelta > 0 else { return }
-        magneticContacts = magneticContacts.filter { edge, expiry in
-            expiry >= clock.time && blocks[edge.low] != nil && blocks[edge.high] != nil
+        // Keep the authoritative expiry check, but don't copy the
+        // dictionary on frames where all entries are still valid.
+        if magneticContacts.contains(where: { edge, expiry in
+            expiry < clock.time || blocks[edge.low] == nil || blocks[edge.high] == nil
+        }) {
+            magneticContacts = magneticContacts.filter { edge, expiry in
+                expiry >= clock.time && blocks[edge.low] != nil && blocks[edge.high] != nil
+            }
         }
         let candidates = blocks.values.filter { $0.id != hold?.id && incoming[$0.id] == nil }
         let groups = Dictionary(grouping: candidates, by: \.blockColor)
         var impulses: [BlockID: PlayVector] = [:]
         for group in groups.values where group.count >= 2 {
             let ordered = group.sorted { $0.id < $1.id }
-            let outlines = ordered.map { block in
-                ContactGeometry.corners(center: .init(x: Double(block.position.x), y: Double(block.position.y)),
-                                        angle: Double(block.zRotation))
-            }
+            var outlines: [BlockID: [PlayVector]] = [:]
             for (i, first) in ordered.enumerated() {
                 guard let a = first.physicsBody else { continue }
                 for j in ordered.indices.dropFirst(i + 1) {
@@ -904,17 +964,29 @@ final class GameScene: SKScene {
                                             y: Double(second.position.y - first.position.y))
                     let captured = magneticContacts[ContactEdge(first.id, second.id)] != nil
                     let reach = captured ? ColorMagnet.captureReach : ColorMagnet.reach
+                    let limit = 2 * BlockLayout.radius + reach
+                    guard abs(offset.x) <= limit, abs(offset.y) <= limit else { continue }
                     let distance = offset.length
-                    guard distance > 0, distance <= 2 * BlockLayout.radius + reach else { continue }
-                    let gap = ContactGeometry.distance(outlines[i], outlines[j])
+                    guard distance > 0, distance <= limit else { continue }
+                    if outlines[first.id] == nil {
+                        outlines[first.id] = ContactGeometry.corners(
+                            center: .init(x: Double(first.position.x), y: Double(first.position.y)),
+                            angle: Double(first.zRotation))
+                    }
+                    if outlines[second.id] == nil {
+                        outlines[second.id] = ContactGeometry.corners(
+                            center: .init(x: Double(second.position.x), y: Double(second.position.y)),
+                            angle: Double(second.zRotation))
+                    }
+                    guard let outlineA = outlines[first.id], let outlineB = outlines[second.id] else { continue }
+                    let gap = ContactGeometry.distance(outlineA, outlineB)
                     let axis = offset * (1 / distance)
                     let relative = PlayVector(x: Double((a.velocity.dx - b.velocity.dx) * unitsPerVelocity),
                                               y: Double((a.velocity.dy - b.velocity.dy) * unitsPerVelocity))
-                    let change = ColorMagnet.correction(gap: gap, relativeClosingSpeed: relative.dot(axis),
+                    let closing = relative.dot(axis)
+                    let change = ColorMagnet.correction(gap: gap, relativeClosingSpeed: closing,
                                                        captured: captured, delta: frameDelta)
-                    // Leave settled, touching blocks asleep. Only wake a moving
-                    // contact or a pair with a visible gap to close.
-                    guard change > 0.01, gap > 2 || relative.dot(axis) < -6 else { continue }
+                    guard change > 0.01, gap > 2 || closing < -6 else { continue }
                     impulses[first.id, default: .zero] = impulses[first.id, default: .zero] + axis * change
                     impulses[second.id, default: .zero] = impulses[second.id, default: .zero] - axis * change
                 }
@@ -1141,11 +1213,12 @@ final class GameScene: SKScene {
 
     private func matchSnapshot(includingHeld: Bool = false, events: [ContactRecorder.Pair])
         -> (poses: [MatchPose], edges: Set<ContactEdge>) {
-        let eligible = blocks.filter { includingHeld || $0.key != hold?.id }
+        let heldID = includingHeld ? nil : hold?.id
         var bodyIDs: [ObjectIdentifier: BlockID] = [:]
+        bodyIDs.reserveCapacity(blocks.count)
         var poses: [MatchPose] = []
-        poses.reserveCapacity(eligible.count)
-        for (id, block) in eligible {
+        poses.reserveCapacity(blocks.count)
+        for (id, block) in blocks where id != heldID {
             guard let body = block.physicsBody else { continue }
             bodyIDs[ObjectIdentifier(body)] = id
             poses.append(MatchPose(id: id, color: block.blockColor,
@@ -1156,7 +1229,7 @@ final class GameScene: SKScene {
         for event in events {
             if let a = bodyIDs[event.first], let b = bodyIDs[event.second] { edges.insert(ContactEdge(a,b)) }
         }
-        for (id, block) in eligible {
+        for (id, block) in blocks where id != heldID {
             guard let body = block.physicsBody else { continue }
             for other in body.allContactedBodies() {
                 if let otherID = bodyIDs[ObjectIdentifier(other)] { edges.insert(ContactEdge(id,otherID)) }
@@ -1169,6 +1242,11 @@ final class GameScene: SKScene {
     private func inspectCeiling(events: [ContactRecorder.Pair]) {
         guard let roof = ceiling.physicsBody else { return }
         let roofID = ObjectIdentifier(roof)
+        let roofBodies = Set(events.compactMap { event -> ObjectIdentifier? in
+            if event.first == roofID { return event.second }
+            if event.second == roofID { return event.first }
+            return nil
+        })
         var touching: Set<BlockID> = []
         var impacts: Set<BlockID> = []
         for (id, block) in blocks {
@@ -1178,16 +1256,13 @@ final class GameScene: SKScene {
             if !near { spawnProtected.remove(id) }
             guard incoming[id] == nil, id != hold?.id else { continue }
             let bodyID = ObjectIdentifier(body)
-            let roofImpact = events.contains(where: {
-                ($0.first == roofID && $0.second == bodyID) ||
-                ($0.second == roofID && $0.first == bodyID)
-            })
+            let roofImpact = roofBodies.contains(bodyID)
             // A newly born block may begin in the warning band. Arm it only
             // after it exits, is deliberately thrown upward, hits the roof, or
             // actually settles atop the pile while still in the warning band.
             if spawnProtected.contains(id) {
                 let slow = body.isResting || hypot(body.velocity.dx, body.velocity.dy)*unitsPerVelocity < 35
-                let supportedByBlock = body.allContactedBodies().contains {
+                let supportedByBlock = near && slow && body.allContactedBodies().contains {
                     $0.categoryBitMask & PhysicsCategory.block != 0
                 }
                 guard roofImpact || (near && slow && supportedByBlock) else { continue }
@@ -1236,7 +1311,7 @@ final class GameScene: SKScene {
         for index in fragments.indices.reversed() where fragments[index].time <= clock.presentationTime {
             let event = fragments.remove(at: index)
             burstRenderer.burst(in: self, at: event.position, color: event.color,
-                                velocity: event.velocity, level: event.level, reduceMotion: reduceMotion)
+                                velocity: event.velocity, level: event.level, reduceMotion: reduceMotion, budget: renderBudget)
         }
     }
 
@@ -1435,7 +1510,7 @@ final class GameScene: SKScene {
             star.zPosition = 1
             star.setScale(0.6)
             label.addChild(star)
-            if !reduceMotion {
+            if !reduceMotion && renderBudget == .full {
                 star.run(.repeatForever(.sequence([.fadeAlpha(to: 0.14, duration: 0.09 + Double(i % 3) * 0.03),
                                                   .fadeIn(withDuration: 0.11)])))
             }
@@ -1498,8 +1573,9 @@ final class GameScene: SKScene {
             incomingContacts.remove(id)
             return
         }
+        if incomingContacts.contains(id) { finishIncoming(block); return }
         let clearance = descentClearance(block)
-        if incomingContacts.contains(id) || clearance <= DescentContact.tolerance {
+        if clearance <= DescentContact.tolerance {
             finishIncoming(block)
             return
         }

@@ -1,5 +1,6 @@
 import SpriteKit
 import SwiftUI
+import Combine
 
 @MainActor
 struct GameRoot: View {
@@ -8,6 +9,8 @@ struct GameRoot: View {
     @AppStorage(GameLanguage.storageKey) private var language = GameLanguage.preferred(Locale.preferredLanguages)
     @StateObject private var manager = GameManager()
     @State private var scene: GameScene?
+    @State private var renderBudget = RenderBudget.choose(
+        lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, thermal: ProcessInfo.processInfo.thermalState)
     @State private var showingGame = false
     @State private var savedEndless: EndlessSave?
     @AppStorage("tiltfuse.tutorial.v1.seen") private var tutorialSeen = false
@@ -42,7 +45,7 @@ struct GameRoot: View {
     }
 
     var body: some View {
-        lifecycleContent
+        performanceContent
             .environment(\.gameLanguage, language)
             .environment(\.locale, language.locale)
             .preferredColorScheme(.light)
@@ -85,7 +88,7 @@ struct GameRoot: View {
     @ViewBuilder
     private var pageBackdrop: some View {
         if showingGame {
-            TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !isPlaying || reduceMotion)) { _ in
+            TimelineView(.animation(minimumInterval: renderBudget.backdropInterval, paused: !isPlaying || reduceMotion)) { _ in
                 TiltFuseColors.spectrum(elapsed: reduceMotion ? 0 : (scene?.elapsed ?? 0))
             }
             .ignoresSafeArea()
@@ -138,12 +141,28 @@ struct GameRoot: View {
             .onChange(of: reduceMotion) { _, value in scene?.reduceMotion = value }
     }
 
+    private var performanceContent: some View {
+        lifecycleContent
+            .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)
+                .receive(on: RunLoop.main)) { _ in refreshRenderBudget() }
+            .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
+                .receive(on: RunLoop.main)) { _ in refreshRenderBudget() }
+    }
+
+    private func refreshRenderBudget() {
+        let info = ProcessInfo.processInfo
+        let next = RenderBudget.choose(lowPower: info.isLowPowerModeEnabled, thermal: info.thermalState)
+        if next != renderBudget { renderBudget = next }
+        scene?.renderBudget = next
+    }
+
     private var lifecycleContent: some View {
         preferencesContent
             .onAppear {
                 savedEndless = EndlessSaveStore.device?.read()
                 manager.gameCenter.start()
                 manager.collection.refresh()
+                refreshRenderBudget()
                 manager.haptics.enabled = hapticsEnabled
                 MenuTap.prepare()
                 manager.audio.musicVolume = Float(musicVolume)
@@ -175,6 +194,7 @@ struct GameRoot: View {
                 if next == .active {
                     manager.gameCenter.refresh()
                     manager.collection.refresh()
+                    refreshRenderBudget()
                 }
                 if next != .active {
                     scene?.suspend()
@@ -236,7 +256,7 @@ struct GameRoot: View {
         let frame = RoundedRectangle(cornerRadius: 23, style: .continuous)
         return ZStack {
             if let scene {
-                SpriteView(scene: scene, isPaused: !isPlaying, preferredFramesPerSecond: isPlaying ? 120 : 30,
+                SpriteView(scene: scene, isPaused: !isPlaying, preferredFramesPerSecond: isPlaying ? renderBudget.framesPerSecond : 30,
                            options: [.allowsTransparency])
                     .id(ObjectIdentifier(scene))
                     .allowsHitTesting(isPlaying)
@@ -522,7 +542,7 @@ struct GameRoot: View {
     }
 
     private func returnToMainMenu() {
-        scene?.suspend()
+        scene?.dispose()
         manager.haptics.suspend()
         manager.tilt.suspend()
         showingGame = false
@@ -542,6 +562,7 @@ struct GameRoot: View {
         let replacement = GameScene.makeDemo(manager: manager, language: language,
                                              saved: saved, theme: manager.collection.theme)
         replacement.reduceMotion = reduceMotion
+        replacement.renderBudget = renderBudget
         scene = replacement
         flashOpacity = 0
         manuallyPaused = false
@@ -549,7 +570,7 @@ struct GameRoot: View {
     }
 
     private func restart(mode: GameMode? = nil) {
-        scene?.suspend()
+        scene?.dispose()
         let selected = mode ?? manager.mode
         if selected == .endless {
             EndlessSaveStore.device?.clear()
@@ -558,6 +579,7 @@ struct GameRoot: View {
         manager.reset(mode: selected)
         let replacement = GameScene.makeDemo(manager: manager, language: language, theme: manager.collection.theme)
         replacement.reduceMotion = reduceMotion
+        replacement.renderBudget = renderBudget
         scene = replacement
         replacement.saveEndless()
         flashOpacity = 0

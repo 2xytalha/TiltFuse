@@ -78,8 +78,9 @@ enum DescentContact {
     static func clearance(from center: PlayVector, polygon: [PlayVector],
                           to other: PlayVector, angle: Double) -> Double {
         let delta = center - other
+        let reach = 2 * BlockLayout.radius + 18
         guard abs(delta.x) < BlockLayout.radius + BlockLayout.side / 2 + tolerance,
-              delta.length < 2 * BlockLayout.radius + 18 else { return .infinity }
+              abs(delta.y) < reach, delta.length < reach else { return .infinity }
         let outline = ContactGeometry.corners(center: other, angle: angle)
         let distance = ContactGeometry.distance(polygon, outline)
         return delta.y >= 0 || distance <= tolerance ? distance : .infinity

@@ -78,6 +78,9 @@ enum EndlessSaveChecks {
         precondition(store.read() == nil)
         try? Data("corrupt".utf8).write(to: url)
         precondition(store.read() == nil)
+        try! Data(repeating: 0, count: 1_100_000).write(to: url)
+        precondition(store.read() == nil)
+        print("PASS oversized save rejection")
         print("PASS atomic Endless checkpoint, score/lives/preview/physics, freeze, stage and combo restore, and corruption")
     }
 }

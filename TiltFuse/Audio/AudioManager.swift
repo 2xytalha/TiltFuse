@@ -12,6 +12,7 @@ final class AudioManager {
     private var startPending = false
     private var resultCue = ArcadeCue.gameOver
     private var effectsActive = false
+    private var sessionActivated = false
     private var cursor = 0
     private var stage: DifficultyProfile.Stage = .opening
 
@@ -50,6 +51,7 @@ final class AudioManager {
                 try session.setCategory(.ambient, mode: .default, options: [])
             }
             try session.setActive(true)
+            sessionActivated = true
         } catch {
             return
         }
@@ -135,6 +137,16 @@ final class AudioManager {
     func suspend() {
         music?.pause()
         suspendEffects()
+        // The application has become inactive. Release the system audio
+        // session, but retain prewarmed players and the music playhead.
+        if sessionActivated {
+            do {
+                try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+                sessionActivated = false
+            } catch {
+                // An interruption may own the session; retry on next suspend.
+            }
+        }
     }
 
     private func suspendEffects(keepResultTail: Bool = false) {

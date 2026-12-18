@@ -43,14 +43,26 @@ enum ContactGeometry {
         }
     }
 
+    /// Compute projection bounds in one pass instead of allocating two
+    /// temporary arrays for every separating axis.
+    private static func projection(_ points: [PlayVector], axis: PlayVector) -> (min: Double, max: Double)? {
+        guard let first = points.first else { return nil }
+        var lower = first.dot(axis)
+        var upper = lower
+        for point in points.dropFirst() {
+            let value = point.dot(axis)
+            lower = min(lower, value)
+            upper = max(upper, value)
+        }
+        return (lower, upper)
+    }
+
     static func hasFaceOverlap(_ a: [PlayVector], _ b: [PlayVector], angles: [Double]) -> Bool {
         for angle in angles {
             let c = cos(angle), s = sin(angle)
             for axis in [PlayVector(x: c, y: s), PlayVector(x: -s, y: c)] {
-                let aa = a.map { $0.dot(axis) }, bb = b.map { $0.dot(axis) }
-                if let aMin = aa.min(), let aMax = aa.max(),
-                   let bMin = bb.min(), let bMax = bb.max(),
-                   min(aMax,bMax) - max(aMin,bMin) >= BlockLayout.minimumFaceOverlap {
+                if let aa = projection(a, axis: axis), let bb = projection(b, axis: axis),
+                   min(aa.max, bb.max) - max(aa.min, bb.min) >= BlockLayout.minimumFaceOverlap {
                     return true
                 }
             }
@@ -66,10 +78,8 @@ enum ContactGeometry {
             for i in polygon.indices {
                 let edge = polygon[(i+1)%polygon.count] - polygon[i]
                 let normal = PlayVector(x: -edge.y, y: edge.x)
-                let aa = a.map { $0.dot(normal) }, bb = b.map { $0.dot(normal) }
-                if let aMin = aa.min(), let aMax = aa.max(),
-                   let bMin = bb.min(), let bMax = bb.max(),
-                   aMax < bMin || bMax < aMin {
+                if let aa = projection(a, axis: normal), let bb = projection(b, axis: normal),
+                   aa.max < bb.min || bb.max < aa.min {
                     separated = true
                     break
                 }
@@ -78,22 +88,27 @@ enum ContactGeometry {
         }
         if !separated { return 0 }
 
-        func pointDistance(_ point: PlayVector, to p: PlayVector, _ q: PlayVector) -> Double {
+        // Work in squared distances, with a single square root at the end.
+        // Board coordinates are finite and bounded by the scene/save validator.
+        func pointDistanceSquared(_ point: PlayVector, to p: PlayVector, _ q: PlayVector) -> Double {
             let edge = q-p, lengthSquared = edge.dot(edge)
-            guard lengthSquared > 0 else { return (point-p).length }
-            let t = min(1, max(0, (point-p).dot(edge)/lengthSquared))
-            return (point-(p+edge*t)).length
+            let offset = point-p
+            guard lengthSquared > 0 else { return offset.dot(offset) }
+            let t = min(1, max(0, offset.dot(edge)/lengthSquared))
+            let gap = point-(p+edge*t)
+            return gap.dot(gap)
         }
         var answer = Double.infinity
         for (points, edges) in [(a,b),(b,a)] {
             for point in points {
                 for i in edges.indices {
-                    answer = min(answer, pointDistance(point, to: edges[i], edges[(i+1)%edges.count]))
+                    answer = min(answer, pointDistanceSquared(point, to: edges[i], edges[(i+1)%edges.count]))
                 }
             }
         }
-        return answer
+        return sqrt(answer)
     }
+
 }
 
 /// Integer tenths keep the HUD, floating labels and score in exact agreement.

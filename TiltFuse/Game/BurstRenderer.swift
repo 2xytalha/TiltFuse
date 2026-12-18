@@ -36,12 +36,12 @@ final class BurstRenderer {
     }
 
     func burst(in parent: SKNode, at position: CGPoint, color: SKColor,
-               velocity: CGVector, level: Int, reduceMotion: Bool) {
+               velocity: CGVector, level: Int, reduceMotion: Bool, budget: RenderBudget) {
         guard let emitter = available.popLast() else { return }
         emitter.position = position
         emitter.particleColor = color
         emitter.particleBirthRate = CGFloat(JuiceTuning.shardBirthRate)
-        emitter.numParticlesToEmit = reduceMotion ? JuiceTuning.reducedParticlesPerBlock : JuiceTuning.particlesPerBlock
+        emitter.numParticlesToEmit = budget.shardCount(reduceMotion: reduceMotion)
         let speed = hypot(velocity.dx, velocity.dy)
         emitter.emissionAngle = speed > 45 ? atan2(velocity.dy, velocity.dx) : 0
         emitter.emissionAngleRange = speed > 45 ? .pi * 1.65 : .pi * 2

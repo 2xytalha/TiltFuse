@@ -21,7 +21,8 @@ final class GameManager: ObservableObject {
         guard !isGameOver, var round = daily,
               let color = round.acceptDrop(at: time) else { return nil }
         daily = round
-        finalSeconds = round.secondsLeft(at: time)
+        let remaining = round.secondsLeft(at: time)
+        if finalSeconds != remaining { finalSeconds = remaining }
         return color
     }
 
@@ -88,7 +89,7 @@ final class GameManager: ObservableObject {
         health = RoundLives()
         lives = health.remaining
         isGameOver = false
-        publish()
+        publish(updateDifficulty: true)
     }
 
     func endlessProgress() -> EndlessProgress? {
@@ -209,10 +210,12 @@ final class GameManager: ObservableObject {
     }
 
     func tick(at time: Double, elapsed: Double) {
-        if seconds != Int(elapsed) { seconds = Int(elapsed) }
+        let currentSecond = Int(elapsed)
+        let changedSecond = seconds != currentSecond
+        if changedSecond { seconds = currentSecond }
         updateTimeLeft(at: elapsed)
         scoring.expire(at: time)
-        publish()
+        publish(updateDifficulty: changedSecond)
     }
 
     private func updateTimeLeft(at elapsed: Double) {
@@ -224,16 +227,20 @@ final class GameManager: ObservableObject {
         }
     }
 
-    private func publish() {
-        let progress = mode.profile(at: Double(seconds))
-        if difficulty != progress {
-            let cue = RoundCueSignals.progression(from: difficulty, to: progress, mode: mode)
-            if difficulty.stage != progress.stage {
-                scoring.resetChain()
-                audio.setStage(progress.stage)
+    private func publish(updateDifficulty: Bool = false) {
+        // Profiles depend only on the published integer second and mode.
+        // Score/chain updates remain immediate on every tick and resolution.
+        if updateDifficulty {
+            let progress = mode.profile(at: Double(seconds))
+            if difficulty != progress {
+                let cue = RoundCueSignals.progression(from: difficulty, to: progress, mode: mode)
+                if difficulty.stage != progress.stage {
+                    scoring.resetChain()
+                    audio.setStage(progress.stage)
+                }
+                difficulty = progress
+                if let cue { audio.cue(cue) }
             }
-            difficulty = progress
-            if let cue { audio.cue(cue) }
         }
         if score != scoring.score { score = scoring.score }
         if mode != .daily, score > highScore, record.submit(score) {

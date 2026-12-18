@@ -69,6 +69,7 @@ struct EndlessSave: Codable, Sendable {
               [spawnBlockedUntil, nextRescueCheck, preciseUntil].allSatisfy({ $0.isFinite && $0 >= 0 }),
               unitsPerVelocity.isFinite, (0.5...250).contains(unitsPerVelocity) else { return false }
         let ids = Set(blocks.map(\.id))
+        guard pendingGroups.count <= blocks.count / 3 else { return false }
         let pending = pendingGroups.flatMap { $0 }
         return ids.count == blocks.count && blocks.allSatisfy { $0.id.rawValue <= nextID } &&
             pendingGroups.allSatisfy { $0.count >= 3 } &&
@@ -80,6 +81,7 @@ struct EndlessSave: Codable, Sendable {
 
 /// One atomic file. A failed write leaves the prior checkpoint intact.
 struct EndlessSaveStore: Sendable {
+    private static let maximumBytes = 1_000_000
     private let url: URL
     init(url: URL) { self.url = url }
 
@@ -98,6 +100,7 @@ struct EndlessSaveStore: Sendable {
             encoder.nonConformingFloatEncodingStrategy = .convertToString(
                 positiveInfinity: "+Inf", negativeInfinity: "-Inf", nan: "NaN")
             let data = try encoder.encode(save)
+            guard data.count < Self.maximumBytes else { return false }
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                     withIntermediateDirectories: true)
             try data.write(to: url, options: .atomic)
@@ -106,7 +109,12 @@ struct EndlessSaveStore: Sendable {
     }
 
     func read() -> EndlessSave? {
-        guard let data = try? Data(contentsOf: url), data.count < 1_000_000 else { return nil }
+        // Bound the actual read even if a damaged file is much larger than a
+        // normal checkpoint. Keep the previous schema and decoding policy.
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let data = try? handle.read(upToCount: Self.maximumBytes),
+              data.count < Self.maximumBytes else { return nil }
         let decoder = JSONDecoder()
         decoder.nonConformingFloatDecodingStrategy = .convertFromString(
             positiveInfinity: "+Inf", negativeInfinity: "-Inf", nan: "NaN")

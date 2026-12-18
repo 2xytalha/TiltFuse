@@ -8,6 +8,14 @@ iPhone için serbest fizik tabanlı Match-3+ oyunu. Drop Rush, Endless Flow, 2-M
 
 [Modüler teknik brif](docs/TiltFuse-Modular-Tech-Spec.md) · [Dosya ağacı](docs/TiltFuse-Modular-Tech-Spec.md#repo) · [Dağıtım ayarları](docs/TiltFuse-Modular-Tech-Spec.md#ci) · [Kopyalanabilir komutlar](docs/TiltFuse-Modular-Tech-Spec.md#komut)
 
+## v0.20.0 · Performans, pil ve uzun oturum dayanıklılığı
+
+- Normal koşullarda 120 FPS hedefi, mevcut physics/score kuralları ve görsel efektler korunur. iOS Düşük Güç Modu veya ciddi/kritik ısı durumunda 60 FPS hedefi, daha az cam parçacığı ve daha seyrek arka plan güncellemesi uygulanır; düşüş şeridi, sesler ve titreşimler korunur. Sistem normale döndüğünde tam kalite geri gelir.
+- Eşleşme taramasında yalnız aynı renkli yakın adayların geometrisi hesaplanır. Tamamen aynı konum/açı/temas verisinde önceki graf tekrar kullanılır; 60 Hz tarama, anlık temaslar, fuse süresi ve tüm eşleşme eşikleri değişmez.
+- Poligon hesaplamasındaki geçici diziler ve tekrarlanan karekökler azaltıldı. Zorluk profili yalnız oyun saniyesi değişince hesaplanır; puan, kombo, tilt ve süre kuralları değişmez.
+- Pause olaylarında aynı başarılı Endless kaydı tekrar diske yazılmaz; 2 saniyelik aktif checkpoint korunur. Bozuk ve büyük kayıt dosyaları sınırlı okunur. Çıkış/yeniden başlatmada eski sahne, temaslar, aksiyonlar ve parçacıklar temizlenir. Uygulama pasifken ses oturumu bırakılır.
+- Saf Swift testlerinde önceki algoritmaya karşı 800 döndürülmüş geometri ve 120 tahta grafı karşılaştırması, 45 dakika simüle edilen saat/sabit tahta taraması, pause ve güç politikası kontrolleri eklendi. Fiziksel cihazda gerçek FPS/pil/ısı ölçümü yapılmadı.
+
 ## v0.19.0 · Blok koleksiyonu ve günlük görevler
 
 - Beş sembolsüz blok teması: Klasik (ücretsiz), Saten (2 yıldız), Kristal (5), Neon (9), Jöle (15). Temalar aynı renk kimliklerini ve fizik ölçülerini korur. Oyun, sıradaki blok, eğitim ve koleksiyon aynı önbelleğe alınmış görselleri kullanır.
