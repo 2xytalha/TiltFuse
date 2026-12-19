@@ -190,7 +190,13 @@ struct GameRoot: View {
             .onChange(of: playback) { _, newValue in
                 manager.audio.apply(newValue)
             }
-            .onChange(of: phase) { _, next in
+            .onChange(of: manager.isGameOver) { _, finished in
+                if finished && phase == .active {
+                    Task { await GameReminders.requestIfNeeded() }
+                }
+            }
+            .onChange(of: phase, initial: true) { _, next in
+                if next == .active { GameReminders.clear() }
                 if next == .active {
                     manager.gameCenter.refresh()
                     manager.collection.refresh()
@@ -200,6 +206,9 @@ struct GameRoot: View {
                     scene?.suspend()
                     suspendServices()
                     if showingGame && !manager.isGameOver { manuallyPaused = true }
+                    if next == .background {
+                        GameReminders.schedule(language: language, progress: manager.collection.progress)
+                    }
                 }
             }
     }
@@ -407,6 +416,7 @@ struct GameRoot: View {
                 }
                 AudioLevels(music: $musicVolume, effects: $effectsVolume)
                 PlayOptions(haptics: $hapticsEnabled)
+                ReminderSettings()
                 tiltOptions
                 SettingsRow(item: .about) { dialog = .about }
                 MenuAction(language(.home), symbol: "chevron.left") { showingSettings = false }
@@ -577,6 +587,9 @@ struct GameRoot: View {
             savedEndless = nil
         }
         manager.reset(mode: selected)
+        if let challenge = manager.daily?.challenge {
+            UserDefaults.standard.set(String(challenge.dayUTC), forKey: GameReminders.prefix + "played")
+        }
         let replacement = GameScene.makeDemo(manager: manager, language: language, theme: manager.collection.theme)
         replacement.reduceMotion = reduceMotion
         replacement.renderBudget = renderBudget
