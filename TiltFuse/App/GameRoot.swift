@@ -408,7 +408,7 @@ struct GameRoot: View {
 
     private var settingsScreen: some View {
         RushPage {
-            VStack(spacing: 16) {
+            VStack(spacing: 10) {
                 RushHeader(title: language(.settings), symbol: "gearshape.fill", accent: TiltFuseColors.rushBlue)
                 SettingsRow(item: .language) { dialog = .language }
                 MenuAction(language(.tutorial), symbol: "graduationcap.fill", primary: false) {
@@ -416,7 +416,6 @@ struct GameRoot: View {
                 }
                 AudioLevels(music: $musicVolume, effects: $effectsVolume)
                 PlayOptions(haptics: $hapticsEnabled)
-                ReminderSettings()
                 tiltOptions
                 SettingsRow(item: .about) { dialog = .about }
                 MenuAction(language(.home), symbol: "chevron.left") { showingSettings = false }
@@ -436,17 +435,7 @@ struct GameRoot: View {
             VStack(spacing: 13) {
                 RushHeader(title: language(.paused), symbol: "pause.fill", accent: TiltFuseColors.rushBlue,
                            subtitle: language(manager.mode.title))
-                MenuAction(language(.resume), symbol: "play.fill") { manuallyPaused = false }
                 if let daily = manager.daily { DailyPauseDetails(round: daily) }
-                HStack(spacing: 8) {
-                    resultMetric(language(.score), value: language.number(manager.score), symbol: "trophy.fill",
-                                 accent: TiltFuseColors.rushBlue, fill: .white)
-                    resultMetric(manager.mode == .blitz ? language(.timeLeft) : language(.time), value: manager.durationText,
-                                 symbol: "clock", accent: TiltFuseColors.rushOrange, fill: TiltFuseColors.cream)
-                }
-                AudioLevels(music: $musicVolume, effects: $effectsVolume)
-                PlayOptions(haptics: $hapticsEnabled)
-                tiltOptions
                 if manager.mode == .blitz {
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: "bolt.fill")
@@ -471,6 +460,16 @@ struct GameRoot: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .arcadeCard(18, fill: TiltFuseColors.iris, accent: TiltFuseColors.rushBlue)
                 }
+                MenuAction(language(.resume), symbol: "play.fill") { manuallyPaused = false }
+                HStack(spacing: 8) {
+                    resultMetric(language(.score), value: language.number(manager.score), symbol: "trophy.fill",
+                                 accent: TiltFuseColors.rushBlue, fill: .white)
+                    resultMetric(manager.mode == .blitz ? language(.timeLeft) : language(.time), value: manager.durationText,
+                                 symbol: "clock", accent: TiltFuseColors.rushOrange, fill: TiltFuseColors.cream)
+                }
+                AudioLevels(music: $musicVolume, effects: $effectsVolume)
+                PlayOptions(haptics: $hapticsEnabled)
+                tiltOptions
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) { pauseNavigation }
                     VStack(spacing: 8) { pauseNavigation }

@@ -90,12 +90,12 @@ struct MainMenu: View {
 
     var body: some View {
         RushPage(animated: true) {
-            VStack(spacing: 14) {
+            VStack(spacing: 11) {
                 Image("DropRushWordmark")
                     .resizable()
                     .scaledToFit()
-                    .frame(maxWidth: 264, maxHeight: 164)
-                    .padding(.horizontal, 36)
+                    .frame(maxWidth: 282, maxHeight: 184)
+                    .padding(.horizontal, 20)
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel("Drop Rush")
                     .accessibilityAddTraits(.isHeader)
@@ -126,25 +126,51 @@ struct MainMenu: View {
                 }
 
                 HStack(spacing: 8) {
-                    MenuAction(language(.dailyMissions), symbol: "checklist", primary: false) { openCollection(.missions) }
-                    MenuAction(language(.blockThemes), symbol: "square.grid.2x2.fill", primary: false) { openCollection(.themes) }
+                    shortcut(.dailyMissions, symbol: "checklist", ramp: TiltFuseColors.goldRamp,
+                             ink: TiltFuseColors.ink, icon: TiltFuseColors.rushOrange) {
+                        openCollection(.missions)
+                    }
+                    shortcut(.blockThemes, symbol: "square.grid.2x2.fill", ramp: TiltFuseColors.dailyRamp,
+                             ink: .white, icon: TiltFuseColors.dailyInk) {
+                        openCollection(.themes)
+                    }
                 }
                 MenuAction(language(.leaderboards), symbol: "trophy.fill", primary: false, action: openLeaderboards)
-
-                Button {
-                    ArcadeFeedback.click()
-                    openSettings()
-                } label: {
-                    Label(language(.settings), systemImage: "gearshape.fill")
-                        .font(.system(.subheadline, design: .rounded, weight: .heavy))
-                        .foregroundStyle(TiltFuseColors.rushBlue)
-                        .padding(.horizontal, 22)
-                        .frame(minHeight: 44)
-                        .arcadeCard(22)
-                }
-                .buttonStyle(ArcadePressStyle(cornerRadius: 22))
+                shortcut(.settings, symbol: "gearshape.fill", ramp: TiltFuseColors.blueRamp,
+                         ink: .white, icon: TiltFuseColors.rushBlue, compact: true, action: openSettings)
             }
         }
+    }
+
+    private func shortcut(_ title: GameText, symbol: String, ramp: LinearGradient,
+                          ink: Color, icon: Color, compact: Bool = false,
+                          action: @escaping () -> Void) -> some View {
+        let radius: CGFloat = compact ? 23 : 19
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return Button {
+            ArcadeFeedback.click()
+            action()
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: symbol)
+                    .foregroundStyle(icon)
+                    .frame(width: 29, height: 29)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 10))
+                    .accessibilityHidden(true)
+                Text(language(title))
+                    .foregroundStyle(ink)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.80)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.system(.subheadline, design: .rounded, weight: .heavy))
+            .padding(.horizontal, compact ? 19 : 8)
+            .padding(.vertical, 7)
+            .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 46 : 56)
+            .background(ramp, in: shape)
+            .overlay(shape.strokeBorder(.white, lineWidth: 2))
+        }
+        .buttonStyle(ArcadePressStyle(cornerRadius: radius))
     }
 }
 
@@ -287,17 +313,43 @@ struct AudioLevels: View {
     @Binding var music: Double
     @Binding var effects: Double
 
+    @State private var expanded = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label(language(.audio), systemImage: "waveform")
-                .font(.system(.headline, design: .rounded, weight: .heavy))
-                .foregroundStyle(TiltFuseColors.ink)
-                .accessibilityAddTraits(.isHeader)
-            VolumeTrack(title: language(.music), symbol: "music.note", tint: TiltFuseColors.rushBlue, value: $music)
-            Rectangle().fill(TiltFuseColors.sky).frame(height: 1).accessibilityHidden(true)
-            VolumeTrack(title: language(.effects), symbol: "speaker.wave.2.fill", tint: TiltFuseColors.pink, value: $effects)
+        VStack(spacing: 12) {
+            Button {
+                ArcadeFeedback.click()
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
+                    expanded.toggle()
+                }
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "waveform")
+                        .foregroundStyle(TiltFuseColors.rushBlue)
+                        .frame(width: 36, height: 36)
+                        .background(TiltFuseColors.sky, in: RoundedRectangle(cornerRadius: 12))
+                    Text(language(.audio))
+                        .font(.system(.headline, design: .rounded, weight: .heavy))
+                        .foregroundStyle(TiltFuseColors.ink)
+                    Spacer()
+                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                        .font(.caption.bold())
+                        .foregroundStyle(TiltFuseColors.rushBlue)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(ArcadePressStyle(cornerRadius: 12))
+            .accessibilityHint(language(expanded ? .hideOptions : .showOptions))
+            if expanded {
+                VolumeTrack(title: language(.music), symbol: "music.note", tint: TiltFuseColors.rushBlue, value: $music)
+                Rectangle().fill(TiltFuseColors.sky).frame(height: 1).accessibilityHidden(true)
+                VolumeTrack(title: language(.effects), symbol: "speaker.wave.2.fill", tint: TiltFuseColors.pink, value: $effects)
+            }
         }
-        .padding(17)
+        .padding(.horizontal, 15)
+        .padding(.vertical, 10)
         .arcadeCard()
     }
 }

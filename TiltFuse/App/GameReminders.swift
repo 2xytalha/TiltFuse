@@ -1,22 +1,12 @@
-import SwiftUI
+import Foundation
 import UserNotifications
 
 private enum ReminderText {
-    case settings, enabled, night, comeback, permission, dailyBody, missionBody, resumeBody, nightBody, comebackBody
+    case dailyBody, missionBody, resumeBody, nightBody, comebackBody
 
     func localized(_ language: GameLanguage) -> String {
         let copy: (String, String, String, String, String, String, String)
         switch self {
-        case .settings:
-            copy = ("Notifications","Bildirimler","Notificaciones","Benachrichtigungen","Notifications","通知","Notificações")
-        case .enabled:
-            copy = ("Allow reminders","Hatırlatmalara izin ver","Permitir recordatorios","Erinnerungen erlauben","Autoriser les rappels","リマインダーを許可","Permitir lembretes")
-        case .night:
-            copy = ("Night owl · silent","Gece kuşu · sessiz","Nocturno · silencioso","Nachteule · lautlos","Oiseau de nuit · silencieux","夜ふかし・消音","Coruja da noite · silencioso")
-        case .comeback:
-            copy = ("After 3 days away","3 gün ara verince","Tras 3 días sin jugar","Nach 3 Tagen Pause","Après 3 jours d’absence","3日間プレイしなかったとき","Após 3 dias sem jogar")
-        case .permission:
-            copy = ("Open iOS notification settings","iOS bildirim ayarlarını aç","Abrir notificaciones de iOS","iOS-Mitteilungen öffnen","Ouvrir les notifications iOS","iOSの通知設定を開く","Abrir notificações do iOS")
         case .dailyBody:
             copy = ("Same blocks for everyone. What can you score today?","Bugün herkes aynı bloklarla oynuyor. Sen kaç puan yapacaksın?","Todos tienen los mismos bloques. ¿Cuántos puntos lograrás?","Alle haben dieselben Blöcke. Wie viele Punkte schaffst du?","Les mêmes blocs pour tous. Quel sera ton score ?","今日はみんな同じブロック。何点取れるかな？","Os blocos são iguais para todos. Quantos pontos você consegue?")
         case .missionBody:
@@ -46,7 +36,9 @@ enum GameReminders {
     static let center = UNUserNotificationCenter.current()
     static let defaults = UserDefaults.standard
 
-    static func status() async -> UNAuthorizationStatus {
+    private static var scheduling: Task<Void, Never>?
+
+    private static func status() async -> UNAuthorizationStatus {
         await withCheckedContinuation { continuation in
             center.getNotificationSettings { settings in
                 continuation.resume(returning: settings.authorizationStatus)
@@ -55,12 +47,13 @@ enum GameReminders {
     }
 
     static func requestIfNeeded() async {
-        guard defaults.object(forKey: prefix + "enabled") as? Bool != false,
-              await status() == .notDetermined else { return }
+        guard await status() == .notDetermined else { return }
         _ = try? await center.requestAuthorization(options: [.alert, .sound])
     }
 
     static func clear() {
+        scheduling?.cancel()
+        scheduling = nil
         // A reminder that became due while away counts against today's budget.
         let now = Date()
         let dates = defaults.dictionary(forKey: prefix + "pending") as? [String: Date] ?? [:]
@@ -74,10 +67,18 @@ enum GameReminders {
 
     static func schedule(language: GameLanguage, progress: CollectionProgress) {
         clear()
-        func enabled(_ key: String) -> Bool {
-            (defaults.object(forKey: prefix + key) as? Bool) ?? (key != "night")
+        // iOS authorization applies to every reminder type, including silent nights.
+        // A rapid return to the app cancels this request before it can enqueue alerts.
+        scheduling = Task {
+            let permission = await status()
+            guard !Task.isCancelled,
+                  permission == .authorized || permission == .provisional || permission == .ephemeral
+            else { return }
+            plan(language: language, progress: progress)
         }
-        guard enabled("enabled") else { return }
+    }
+
+    private static func plan(language: GameLanguage, progress: CollectionProgress) {
         let now = Date()
         let calendar = Calendar.current
         let sent = defaults.dictionary(forKey: prefix + "sent") as? [String: Date] ?? [:]
@@ -88,7 +89,7 @@ enum GameReminders {
                               matchingPolicy: .nextTime)
         }
         func add(_ key: String, _ date: Date, _ title: String, _ body: ReminderText) {
-            guard enabled(key), date.timeIntervalSince(now) >= 60,
+            guard date.timeIntervalSince(now) >= 60,
                   planned.filter({ calendar.isDate($0, inSameDayAs: date) }).count < 4,
                   planned.allSatisfy({ abs($0.timeIntervalSince(date)) >= 3600 }) else { return }
             if let prior = sent[key], calendar.isDate(prior, inSameDayAs: date) { return }
@@ -116,7 +117,7 @@ enum GameReminders {
             progress.missions.contains(where: { progress.progress(for: $0) < $0.target }) {
             add("missions", date, language(.dailyMissions), .missionBody)
         }
-        if let date = slot(0, 30), date.timeIntervalSince(now) <= 8 * 3600 {
+        if let date = slot(0, 30) {
             add("night", date, language(.blitz), .nightBody)
         }
         if let save = EndlessSaveStore.device?.read(), save.progress.scoring.score > 0 {
@@ -130,52 +131,5 @@ enum GameReminders {
             add("away", evening, "DropRush!", .comebackBody)
         }
         defaults.set(pending, forKey: prefix + "pending")
-    }
-}
-
-struct ReminderSettings: View {
-    @Environment(\.gameLanguage) private var language
-    @Environment(\.openURL) private var openURL
-    @Environment(\.scenePhase) private var phase
-    @AppStorage("droprush.reminders.enabled") private var enabled = true
-    @AppStorage("droprush.reminders.daily") private var daily = true
-    @AppStorage("droprush.reminders.missions") private var missions = true
-    @AppStorage("droprush.reminders.resume") private var resume = true
-    @AppStorage("droprush.reminders.night") private var night = false
-    @AppStorage("droprush.reminders.away") private var away = true
-    @State private var denied = false
-    @State private var expanded = false
-
-    var body: some View {
-        DisclosureGroup(isExpanded: $expanded) {
-            VStack(spacing: 14) {
-                Toggle(ReminderText.enabled.localized(language), isOn: $enabled)
-                if enabled {
-                    if denied {
-                        Button(ReminderText.permission.localized(language)) {
-                            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
-                        }
-                    } else {
-                        Toggle(language(.daily) + " · 12:00", isOn: $daily)
-                        Toggle(language(.dailyMissions) + " · 19:00", isOn: $missions)
-                        Toggle(language(.endless) + " · " + language(.resume), isOn: $resume)
-                        Toggle(ReminderText.night.localized(language) + " · 00:30", isOn: $night)
-                        Toggle(ReminderText.comeback.localized(language), isOn: $away)
-                    }
-                }
-            }.padding(.top, 12)
-        } label: {
-            Label(ReminderText.settings.localized(language), systemImage: "bell.fill")
-        }
-        .font(.system(.subheadline, design: .rounded, weight: .bold))
-        .padding(16).arcadeCard(18)
-        .onChange(of: enabled) { _, value in
-            if !value { GameReminders.clear() }
-        }
-        .task(id: expanded && enabled && phase == .active) {
-            guard expanded && enabled && phase == .active else { return }
-            await GameReminders.requestIfNeeded()
-            denied = await GameReminders.status() == .denied
-        }
     }
 }
