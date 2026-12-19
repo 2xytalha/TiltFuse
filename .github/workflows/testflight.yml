@@ -1,5 +1,7 @@
 name: DropRush! · Upload to TestFlight
 'on':
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       signing:
@@ -7,10 +9,6 @@ name: DropRush! · Upload to TestFlight
         type: choice
         options: [automatic, manual]
         default: automatic
-      build_number:
-        description: 'Unused, increasing CFBundleVersion for this version (1–9999)'
-        type: string
-        required: true
 
 permissions:
   contents: read
@@ -29,12 +27,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Assign the next build number
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Run 2 uploaded build 40. Run 3 starts build 41.
+          number=$((38 + GITHUB_RUN_NUMBER))
+          if (( number > 9999 )); then
+            echo "::error::Build-number range exhausted."
+            exit 1
+          fi
+          echo "BUILD_NUMBER=$number" >> "$GITHUB_ENV"
+          echo "TestFlight build $number"
       - name: Check Xcode and run the same core tests
         run: bash ci/verify.sh
       - name: Automatic Xcode signing and upload
-        if: inputs.signing != 'manual'
+        if: github.event_name == 'push' || inputs.signing != 'manual'
         env:
-          BUILD_NUMBER: ${{ inputs.build_number }}
           APP_BUNDLE_ID: ${{ vars.APP_BUNDLE_ID }}
           PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
@@ -43,9 +52,8 @@ jobs:
           ASC_PRIVATE_KEY_BASE64: ${{ secrets.ASC_PRIVATE_KEY_BASE64 }}
         run: bash ci/testflight-automatic.sh
       - name: Confirm distribution inputs, sign, export, validate and upload
-        if: inputs.signing == 'manual'
+        if: github.event_name == 'workflow_dispatch' && inputs.signing == 'manual'
         env:
-          BUILD_NUMBER: ${{ inputs.build_number }}
           APP_BUNDLE_ID: ${{ vars.APP_BUNDLE_ID }}
           PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}

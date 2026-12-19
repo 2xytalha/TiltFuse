@@ -32,8 +32,8 @@ required. No backend, API key or external SDK is included in the client.
 3. With automatic signing (default), Xcode manages signing assets after you enable Game Center. Use a valid team App Store Connect API key with cloud-signing permissions. No P12 or downloaded profile is needed. The signed archive is checked for the Game Center entitlement. If selecting manual signing instead, regenerate the distribution profile after enabling Game Center, update `APPSTORE_PROFILE_BASE64`, and use its matching P12. The manual workflow verifies the exported IPA entitlement.
 4. Build and test with the registered Bundle ID, Game Center-capable
    provisioning, and real test Game Center accounts on iPhone. The normal
-   unsigned Debug/Release workflow stays separate from the manual
-   TestFlight upload workflow.
+   unsigned Debug/Release workflow is manual only. Pushes to main automatically
+   run the TestFlight upload workflow after core verification.
 
 Apple references:
 - https://developer.apple.com/documentation/gamekit/gkleaderboard

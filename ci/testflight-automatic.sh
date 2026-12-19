@@ -3,7 +3,7 @@ set -euo pipefail
 source ci/toolchain.sh
 umask 077
 
-[[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch && "${GITHUB_REF:-}" == refs/heads/main ]] || exit 1
+[[ "${GITHUB_REF:-}" == refs/heads/main && ( "${GITHUB_EVENT_NAME:-}" == workflow_dispatch || "${GITHUB_EVENT_NAME:-}" == push ) ]] || exit 1
 for name in BUILD_NUMBER APP_BUNDLE_ID PRIVACY_POLICY_URL APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY_BASE64; do
   if [[ -z "${!name:-}" ]]; then
     echo "::error::Missing required secret, variable or input: $name"

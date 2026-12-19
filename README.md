@@ -8,6 +8,11 @@ iPhone için serbest fizik tabanlı Match-3+ oyunu. Drop Rush, Endless Flow, 2-M
 
 [Modüler teknik brif](docs/TiltFuse-Modular-Tech-Spec.md) · [Dosya ağacı](docs/TiltFuse-Modular-Tech-Spec.md#repo) · [Dağıtım ayarları](docs/TiltFuse-Modular-Tech-Spec.md#ci) · [Kopyalanabilir komutlar](docs/TiltFuse-Modular-Tech-Spec.md#komut)
 
+## TestFlight güncellemeleri
+
+- Bildirim sistemi: günlük meydan okuma, görevler, kaydedilmiş Endless turu, isteğe bağlı gece hatırlatması ve geri dönüş hatırlatmaları. Yedi dil ve ayrı bildirim ayarları.
+- `main` dalına gönderilen güncellemeler TestFlight'a otomatik yüklenir. İmzasız IPA yalnızca manuel istek üzerine hazırlanır.
+
 ## v1.0.0 · İlk final sürüm
 
 - iPhone ana ekran adı **DropRush!**; kalıcı Bundle ID `com.talhaates.droprush`; sürüm 1.0.0, build 40. Eski geçici Bundle ID'li test sürümünün kayıtları otomatik aktarılmaz.
@@ -73,7 +78,7 @@ Cihaz kontrolü için Daily Seed’i iki kez açıp ilk renklerle açılış dü
 ## İlk doğrulama
 
 1. ZIP içeriğini, gizli `.github` klasörü dahil, repo köküne koy. `TiltFuse.xcodeproj`, `TiltFuse/`, `ci/` ve `.github/` aynı seviyede olmalı.
-2. `main` push’unda, PR açıldığında veya **Actions → DropRush! · Verify and unsigned IPA** üzerinden doğrulamayı çalıştır. Normal iş için Apple anahtarı gerekmez.
+2. İmzasız IPA yalnızca **Actions → DropRush! · Verify and unsigned IPA → Run workflow** üzerinden istek üzerine hazırlanır. Apple anahtarı gerekmez.
 3. Günlükte Xcode 26.3, iOS 26.2 SDK, Swift 6.2.x, BFS ve oyun kuralları kontrolleri ve iki iPhone derlemesini kontrol et. Çıktı **Artifacts** altında imzasız IPA ve SHA-256 özetidir. Telefonda açmadan önce IPA’yı uygun sertifikayla imzala.
 4. Ana menüden üç moddan birini seç. **Duraklat** konumları korur, **Yeniden Başlat** sahneyi sıfırlar.
 
@@ -81,7 +86,7 @@ Cihaz kontrolü için Daily Seed’i iki kez açıp ilk renklerle açılış dü
 
 - SwiftUI ve SpriteKit tabanlı üç oyun modu tamamlanmıştır. Saf Swift eşleşme çekirdeği cihaz derlemesinden önce test edilir.
 - `Tests/` yalnızca macOS komut satırı testleridir. Simülatör ve paket yöneticisi kullanılmaz.
-- TestFlight, yalnızca `main` üzerinde elle çalıştırılan ikinci bir iş akışıdır. Mağaza ikonu ve kalıcı Bundle ID hazırdır; Apple hesabında kayıt, dağıtım profili ve workflow kimlik bilgileri kullanıcı tarafından yapılandırılmalıdır.
+- TestFlight varsayılan güncelleme kanalıdır. Her `main` push’unda Swift testleri çalışır ve başarılıysa otomatik imzalı build Apple’a yüklenir. Build numarası workflow sıra numarasından otomatik artar (build 41 ve sonrası). Elle tekrar başlatmak için **Actions → DropRush! · Upload to TestFlight → Run workflow** kullanılabilir. İmzasız GitHub release yalnızca ayrı manuel workflow’da açıkça `publish_release` seçildiğinde yayınlanır.
 - Bu şablonun hazırlandığı ortamda Xcode yoktu. Gerçek iOS derlemesi, cihaz testi ve yükleme durumu ancak ilgili çalışma sonuçlarıyla doğrulanabilir.
 
 ## Katkı ve dosya üyeliği

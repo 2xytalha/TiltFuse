@@ -1,9 +1,11 @@
 name: DropRush! · Verify and unsigned IPA
 'on':
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish the verified unsigned IPA as a GitHub release'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,7 +40,7 @@ jobs:
   release:
     name: Publish verified unsigned release
     needs: iphone
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v')
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_release
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -56,8 +58,6 @@ jobs:
           version="$(awk -F ' = ' '/^MARKETING_VERSION = / {print $2}' Config/Base.xcconfig)"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           tag="v$version"
-          headline="$(jq -r '.head_commit.message | split("\n")[0]' "$GITHUB_EVENT_PATH")"
-          [[ "$headline" == "Release $tag:"* ]]
           notes="docs/releases/$tag.md"
           test -s "$notes"
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "DropRush-unsigned-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" --dir dist
