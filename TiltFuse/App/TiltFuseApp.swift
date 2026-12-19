@@ -24,8 +24,8 @@ private struct LaunchRoot: View {
                     VStack(spacing: 8) {
                         ZStack {
                             tile(.honey, x: -32, y: 26, delay: 0)
-                            tile(.coral, x: 32, y: 26, delay: 0.06)
-                            tile(.blue, x: 0, y: -38, delay: 0.13)
+                            tile(.coral, x: 32, y: 26, delay: 0.12)
+                            tile(.blue, x: 0, y: -38, delay: 0.26)
                         }
                         .frame(height: 148)
                         Image("DropRushWordmark")
@@ -40,9 +40,9 @@ private struct LaunchRoot: View {
                 .task {
                     assembled = true
                     do {
-                        try await Task.sleep(for: .milliseconds(reduceMotion ? 240 : 790))
+                        try await Task.sleep(for: .milliseconds(reduceMotion ? 240 : 1370))
                     } catch { return }
-                    withAnimation(.easeOut(duration: 0.16)) { showingIntro = false }
+                    withAnimation(.easeOut(duration: reduceMotion ? 0.16 : 0.23)) { showingIntro = false }
                 }
             }
         }
@@ -55,7 +55,7 @@ private struct LaunchRoot: View {
             .rotationEffect(.degrees(ready ? 0 : (x < 0 ? -35 : 35)))
             .offset(x: ready ? x : x * 4, y: ready ? y : y * 4)
             .opacity(ready ? 1 : 0)
-            .animation(reduceMotion ? nil : .spring(duration: 0.48, bounce: 0.25).delay(delay),
+            .animation(reduceMotion ? nil : .spring(duration: 0.82, bounce: 0.25).delay(delay),
                        value: assembled)
     }
 }

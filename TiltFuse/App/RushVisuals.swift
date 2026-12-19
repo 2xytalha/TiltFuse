@@ -30,6 +30,19 @@ enum TiltFuseColors {
         colors: [Color(red: 1, green: 0.83, blue: 0.33), gold],
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
+    // Lighter block colors distinguish menu shortcuts from the three game modes.
+    static let springGreenRamp = LinearGradient(
+        colors: [Color(red: 0.74, green: 1, blue: 0.57), Color(red: 0.29, green: 0.88, blue: 0.49)],
+        startPoint: .topLeading, endPoint: .bottomTrailing
+    )
+    static let roseRamp = LinearGradient(
+        colors: [Color(red: 1, green: 0.79, blue: 0.88), Color(red: 1, green: 0.48, blue: 0.72)],
+        startPoint: .topLeading, endPoint: .bottomTrailing
+    )
+    static let turquoiseRamp = LinearGradient(
+        colors: [Color(red: 0.52, green: 0.98, blue: 0.94), Color(red: 0.11, green: 0.83, blue: 0.86)],
+        startPoint: .topLeading, endPoint: .bottomTrailing
+    )
     static let canvas = LinearGradient(
         colors: [Color(red: 0.73, green: 0.93, blue: 1), sky, cream],
         startPoint: .topLeading, endPoint: .bottomTrailing

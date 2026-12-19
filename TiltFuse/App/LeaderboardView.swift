@@ -29,45 +29,21 @@ struct LeaderboardView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Reserve a fixed corner for GameKit's own control, even while scrolling.
-            HStack(spacing: 12) {
-                Image(systemName: "trophy.fill")
-                    .font(.title2.bold())
-                    .foregroundStyle(TiltFuseColors.ink)
-                    .frame(width: 46, height: 46)
-                    .background(TiltFuseColors.goldRamp, in: RoundedRectangle(cornerRadius: 16))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(language(.leaderboards))
-                        .font(.system(.title2, design: .rounded, weight: .black))
-                        .foregroundStyle(TiltFuseColors.ink)
-                        .accessibilityAddTraits(.isHeader)
-                    Text("Game Center")
+        RushPage {
+            VStack(spacing: 12) {
+                RushHeader(title: language(.leaderboards), symbol: "trophy.fill",
+                           accent: TiltFuseColors.rushBlue)
+                modeChoices
+                if mode == .daily {
+                    Text(day.dateLabel(in: language) + " · " + language(.gcDailyUTC))
                         .font(.system(.caption, design: .rounded, weight: .bold))
-                        .foregroundStyle(TiltFuseColors.rushBlue)
+                        .foregroundStyle(TiltFuseColors.mutedInk)
                 }
-                Spacer(minLength: 0)
+                localCard
+                scopeChoices
+                rankingContent
+                MenuAction(language(.home), symbol: "house.fill", primary: false, action: close)
             }
-            .padding(.leading, 22)
-            .padding(.trailing, 86)
-            .frame(minHeight: 82)
-            .background(TiltFuseColors.sky)
-            RushPage {
-                VStack(spacing: 12) {
-                    modeChoices
-                    if mode == .daily {
-                        Text(day.dateLabel(in: language) + " · " + language(.gcDailyUTC))
-                            .font(.system(.caption, design: .rounded, weight: .bold))
-                            .foregroundStyle(TiltFuseColors.mutedInk)
-                    }
-                    localCard
-                    scopeChoices
-                    rankingContent
-                    MenuAction(language(.home), symbol: "house.fill", primary: false, action: close)
-                }
-            }
-            .clipped()
         }
         .onChange(of: service.connection, initial: true) { _, connection in
             let point = GKAccessPoint.shared

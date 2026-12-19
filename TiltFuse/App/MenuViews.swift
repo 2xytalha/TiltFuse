@@ -126,24 +126,25 @@ struct MainMenu: View {
                 }
 
                 HStack(spacing: 8) {
-                    shortcut(.dailyMissions, symbol: "checklist", ramp: TiltFuseColors.goldRamp,
-                             ink: TiltFuseColors.ink, icon: TiltFuseColors.rushOrange) {
+                    shortcut(.dailyMissions, symbol: "checklist", ramp: TiltFuseColors.springGreenRamp,
+                             icon: TiltFuseColors.mint) {
                         openCollection(.missions)
                     }
-                    shortcut(.blockThemes, symbol: "square.grid.2x2.fill", ramp: TiltFuseColors.dailyRamp,
-                             ink: .white, icon: TiltFuseColors.dailyInk) {
+                    shortcut(.blockThemes, symbol: "square.grid.2x2.fill", ramp: TiltFuseColors.roseRamp,
+                             icon: TiltFuseColors.pink) {
                         openCollection(.themes)
                     }
                 }
-                MenuAction(language(.leaderboards), symbol: "trophy.fill", primary: false, action: openLeaderboards)
+                shortcut(.leaderboards, symbol: "trophy.fill", ramp: TiltFuseColors.turquoiseRamp,
+                         icon: TiltFuseColors.rushBlue, action: openLeaderboards)
                 shortcut(.settings, symbol: "gearshape.fill", ramp: TiltFuseColors.blueRamp,
-                         ink: .white, icon: TiltFuseColors.rushBlue, compact: true, action: openSettings)
+                         icon: .white, compact: true, action: openSettings)
             }
         }
     }
 
     private func shortcut(_ title: GameText, symbol: String, ramp: LinearGradient,
-                          ink: Color, icon: Color, compact: Bool = false,
+                          icon: Color, compact: Bool = false,
                           action: @escaping () -> Void) -> some View {
         let radius: CGFloat = compact ? 23 : 19
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -155,10 +156,10 @@ struct MainMenu: View {
                 Image(systemName: symbol)
                     .foregroundStyle(icon)
                     .frame(width: 29, height: 29)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 10))
+                    .background(compact ? Color.clear : Color.white, in: RoundedRectangle(cornerRadius: 10))
                     .accessibilityHidden(true)
                 Text(language(title))
-                    .foregroundStyle(ink)
+                    .foregroundStyle(compact ? Color.white : TiltFuseColors.ink)
                     .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.80)
                     .fixedSize(horizontal: false, vertical: true)
