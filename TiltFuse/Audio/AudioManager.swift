@@ -3,12 +3,18 @@ import AVFoundation
 @MainActor
 final class AudioManager {
     var musicVolume: Float = 0.32 { didSet { music?.volume = musicVolume } }
-    var effectsVolume: Float = 1 { didSet { cueBank.updateVolume(effectsVolume) } }
+    var effectsVolume: Float = 1 {
+        didSet {
+            cueBank.updateVolume(effectsVolume)
+            uiBank.updateVolume(effectsVolume)
+        }
+    }
     private var music: AVAudioPlayer?
     private var voices: [AVAudioPlayer] = []
     private var comboVoices: [AVAudioPlayer] = []
     private var whooshVoices: [AVAudioPlayer] = []
     private let cueBank = ArcadeCueBank()
+    private let uiBank = ArcadeCueBank(interface: true)
     private var startPending = false
     private var resultCue = ArcadeCue.gameOver
     private var effectsActive = false
@@ -70,18 +76,33 @@ final class AudioManager {
         startPending = playStart
     }
 
-    func cue(_ cue: ArcadeCue) {
+    func interfaceCue(_ cue: ArcadeCue) {
+        guard effectsVolume > 0 else { return }
+        uiBank.prepare()
+        uiBank.play(cue, volume: effectsVolume)
+    }
+
+    func reward(_ reward: CollectionReward) {
+        guard effectsVolume > 0 else { return }
+        uiBank.prepare()
+        uiBank.play(reward.streak == nil ? .mission : .checkIn, volume: effectsVolume)
+        uiBank.play(.star, volume: effectsVolume)
+        if reward.unlocked != nil { uiBank.play(.themeUnlock, volume: effectsVolume) }
+    }
+
+    func cue(_ cue: ArcadeCue, strength: Float = 1) {
         guard effectsActive, effectsVolume > 0 else { return }
-        cueBank.play(cue, volume: effectsVolume)
+        cueBank.play(cue, volume: effectsVolume, strength: strength)
     }
 
     /// Called once while the ending round is still active. The result
     /// playback policy lets this cue (and the final damage sound) finish.
-    func finishRound(cue ending: ArcadeCue = .gameOver) {
+    func finishRound(cue ending: ArcadeCue = .gameOver, record: Bool = false) {
         resultCue = ending
         guard effectsActive, effectsVolume > 0 else { return }
         cueBank.stop(keeping: [.damage])
         cue(ending)
+        if record { cue(.newRecord) }
     }
 
     private func playMusic() {
@@ -99,7 +120,10 @@ final class AudioManager {
     private func resumeEffects() {
         guard !effectsActive else { return }
         if voices.isEmpty {
-            voices = makePool("glass", count: JuiceTuning.audioVoiceCapacity, rate: stage.effectRate)
+            for band in 0..<3 {
+                let pitch = stage.effectRate * (1 + 0.035 * Double(band))
+                voices += makePool("glass", count: JuiceTuning.audioVoiceCapacity / 3, rate: pitch)
+            }
         }
         if comboVoices.isEmpty { comboVoices = makePool("combo", rate: stage.effectRate) }
         if whooshVoices.isEmpty { whooshVoices = makePool("whoosh") }
@@ -111,7 +135,7 @@ final class AudioManager {
     private func makePool(_ name: String, count: Int = 4, rate: Double = 1) -> [AVAudioPlayer] {
         guard let url = Bundle.main.url(forResource: name, withExtension: "wav") else { return [] }
         let retimed: Data?
-        if rate < 1, let source = try? Data(contentsOf: url) {
+        if rate != 1, let source = try? Data(contentsOf: url) {
             retimed = EffectPitch.retimed(source, rate: rate)
         } else {
             retimed = nil
@@ -119,7 +143,7 @@ final class AudioManager {
         return (0..<count).compactMap { _ -> AVAudioPlayer? in
             if let retimed, let player = try? AVAudioPlayer(data: retimed) { return player }
             guard let player = try? AVAudioPlayer(contentsOf: url) else { return nil }
-            if rate < 1 {
+            if rate != 1 {
                 player.enableRate = true
                 player.rate = Float(rate)
             }
@@ -135,6 +159,7 @@ final class AudioManager {
     }
 
     func suspend() {
+        uiBank.stop()
         music?.pause()
         suspendEffects()
         // The application has become inactive. Release the system audio
@@ -153,7 +178,7 @@ final class AudioManager {
         let wasActive = effectsActive
         effectsActive = false
         if wasActive { stopMatchEffects() }
-        cueBank.stop(keeping: keepResultTail ? [.damage, resultCue] : [])
+        cueBank.stop(keeping: keepResultTail ? [.damage, resultCue, .newRecord] : [])
     }
 
     private func stopMatchEffects() {
@@ -166,6 +191,7 @@ final class AudioManager {
     }
 
     func stopEffects() {
+        uiBank.stop()
         stopMatchEffects()
         cueBank.stop()
     }
@@ -175,14 +201,18 @@ final class AudioManager {
         playAccent(whooshVoices, volume: 0.80)
     }
 
-    func pop(reward: MatchReward) {
+    func pop(reward: MatchReward, chain: Int) {
         guard effectsActive else { return }
         if reward.combo { playAccent(comboVoices, volume: reward.boardClear ? 0.42 : 0.72) }
         if reward.boardClear { playAccent(whooshVoices, volume: 0.85) }
         var idleIndex: Int?
         var playingCount = 0
+        let band = chain >= 5 ? 2 : (chain >= 2 ? 1 : 0)
+        let group = voices.count / 3
         for offset in voices.indices {
-            let index = (cursor + offset) % voices.count
+            let index = offset < group
+                ? band * group + (cursor + offset) % group
+                : (band * group + offset) % voices.count
             if voices[index].isPlaying {
                 playingCount += 1
             } else if idleIndex == nil {

@@ -6,8 +6,40 @@ enum ArcadeCue: CaseIterable, Hashable, Sendable {
     case grab, crossBlast, damage, levelUp, stageUp, fever
     case countdown, gameOver, newRecord, start
 
+    case toss, land, flyIn, danger, freeze
+    case thaw, paint, frenzyOn, frenzyOff, timeAdded
+    case mission, star, checkIn, themeUnlock, colorUnlock
+    case assemble, pause, resume, dailyComplete
+
+    // These sounds can play in menus and across round transitions.
+    var interface: Bool {
+        switch self {
+        case .mission, .star, .checkIn, .themeUnlock, .assemble, .pause, .resume: true
+        default: false
+        }
+    }
+
     var gain: Float {
         switch self {
+        case .toss: 0.39
+        case .land: 0.41
+        case .flyIn: 0.38
+        case .danger: 0.4
+        case .freeze: 0.51
+        case .thaw: 0.49
+        case .paint: 0.49
+        case .frenzyOn: 0.51
+        case .frenzyOff: 0.35
+        case .timeAdded: 0.48
+        case .mission: 0.43
+        case .star: 0.35
+        case .checkIn: 0.41
+        case .themeUnlock: 0.48
+        case .colorUnlock: 0.43
+        case .assemble: 0.39
+        case .pause: 0.37
+        case .resume: 0.37
+        case .dailyComplete: 0.53
         case .grab: 0.32
         case .crossBlast: 0.42
         case .damage: 0.55
@@ -25,7 +57,8 @@ enum ArcadeCue: CaseIterable, Hashable, Sendable {
     /// tunes on top of each other. Impacts and timer clicks have their own lane.
     var melodic: Bool {
         switch self {
-        case .levelUp, .stageUp, .fever, .newRecord, .start: true
+        case .levelUp, .stageUp, .fever, .newRecord, .start, .colorUnlock, .dailyComplete,
+             .mission, .star, .checkIn, .themeUnlock: true
         default: false
         }
     }
@@ -56,6 +89,82 @@ enum ArcadeCue: CaseIterable, Hashable, Sendable {
 
     private var notes: [Note] {
         switch self {
+        case .toss:
+            [Note(0, 0.145, 330, 0.62, to: 980, shimmer: 0.04, noise: 0.86, decay: 2.3),
+             Note(0.028, 0.085, 510, 0.24, to: 1300, shimmer: 0.1, noise: 0.65, decay: 3)]
+        case .land:
+            [Note(0, 0.114, 186, 0.75, to: 92, shimmer: 0.19, noise: 0.2, decay: 6),
+             Note(0.004, 0.063, 495, 0.23, to: 250, shimmer: 0.14, noise: 0.1, decay: 8)]
+        case .flyIn:
+            [Note(0, 0.18, 560, 0.6, to: 925, shimmer: 0.23, noise: 0.08, decay: 3),
+             Note(0.064, 0.19, 1380, 0.35, to: 1550, shimmer: 0.16, noise: 0, decay: 4)]
+        case .danger:
+            [Note(0, 0.135, 415, 0.68, to: 370, shimmer: 0.1, noise: 0, decay: 3),
+             Note(0.156, 0.165, 415, 0.63, to: 350, shimmer: 0.12, noise: 0, decay: 4)]
+        case .freeze:
+            [Note(0, 0.41, 520, 0.43, to: 1980, shimmer: 0.11, noise: 0.82, decay: 2.2),
+             Note(0.022, 0.21, 1420, 0.4, to: 1440, shimmer: 0.28, noise: 0.12, decay: 4),
+             Note(0.081, 0.31, 2110, 0.42, to: 2130, shimmer: 0.25, noise: 0.08, decay: 5),
+             Note(0.14, 0.34, 2850, 0.31, to: 2920, shimmer: 0.24, noise: 0.05, decay: 5),
+             Note(0.205, 0.22, 3450, 0.2, to: 3460, shimmer: 0.21, noise: 0.03, decay: 5)]
+        case .thaw:
+            [Note(0, 0.106, 850, 0.72, to: 170, shimmer: 0.16, noise: 0.68, decay: 6),
+             Note(0.043, 0.11, 3120, 0.45, to: 1690, shimmer: 0.18, noise: 0.4, decay: 7),
+             Note(0.094, 0.15, 2030, 0.52, to: 1430, shimmer: 0.34, noise: 0.14, decay: 5),
+             Note(0.17, 0.17, 2570, 0.26, to: 1750, shimmer: 0.22, noise: 0.05, decay: 5)]
+        case .paint:
+            [Note(0, 0.29, 196, 0.65, to: 680, shimmer: 0.25, noise: 0.07, decay: 2.6),
+             Note(0.083, 0.3, 392, 0.52, to: 1319, shimmer: 0.16, noise: 0.03, decay: 3),
+             Note(0.19, 0.21, 1175, 0.4, to: 784, shimmer: 0.15, noise: 0, decay: 4)]
+        case .frenzyOn:
+            [Note(0, 0.21, 110, 0.65, to: 220, shimmer: 0.23, noise: 0.2, decay: 4),
+             Note(0.04, 0.23, 293, 0.58, to: 586, shimmer: 0.39, noise: 0.04, decay: 3),
+             Note(0.113, 0.22, 440, 0.59, to: 880, shimmer: 0.3, noise: 0.04, decay: 3),
+             Note(0.212, 0.32, 880, 0.52, to: 1760, shimmer: 0.3, noise: 0.08, decay: 4)]
+        case .frenzyOff:
+            [Note(0, 0.21, 880, 0.58, to: 440, shimmer: 0.18, noise: 0.03, decay: 3),
+             Note(0.08, 0.25, 440, 0.49, to: 220, shimmer: 0.13, noise: 0.06, decay: 3.5)]
+        case .timeAdded:
+            [Note(0, 0.06, 1240, 0.69, to: 580, shimmer: 0.07, noise: 0.3, decay: 5),
+             Note(0.07, 0.065, 1660, 0.7, to: 870, shimmer: 0.1, noise: 0.2, decay: 5),
+             Note(0.142, 0.19, 988, 0.58),
+             Note(0.203, 0.26, 1480, 0.59)]
+        case .mission:
+            [Note(0, 0.125, 523, 0.53),
+             Note(0.068, 0.15, 659, 0.55),
+             Note(0.136, 0.19, 784, 0.55)]
+        case .star:
+            [Note(0, 0.122, 1568, 0.61),
+             Note(0.044, 0.198, 2349, 0.41)]
+        case .checkIn:
+            [Note(0, 0.135, 440, 0.6, to: 523, shimmer: 0.2, noise: 0.01, decay: 4),
+             Note(0.105, 0.194, 659, 0.61)]
+        case .themeUnlock:
+            [Note(0, 0.16, 587, 0.53),
+             Note(0.086, 0.2, 740, 0.53),
+             Note(0.172, 0.23, 880, 0.56),
+             Note(0.258, 0.37, 1175, 0.6, to: 1175, shimmer: 0.32, noise: 0, decay: 3.2)]
+        case .colorUnlock:
+            [Note(0, 0.14, 658, 0.53, to: 780),
+             Note(0.085, 0.17, 988, 0.51),
+             Note(0.16, 0.23, 1318, 0.44)]
+        case .assemble:
+            [Note(0, 0.12, 268, 0.57, to: 196, shimmer: 0.15, noise: 0.09, decay: 5),
+             Note(0.118, 0.13, 419, 0.56, to: 294, shimmer: 0.2, noise: 0.09, decay: 5),
+             Note(0.26, 0.18, 588, 0.57, to: 440, shimmer: 0.19, noise: 0.08, decay: 5),
+             Note(0.29, 0.3, 880, 0.42)]
+        case .pause:
+            [Note(0, 0.13, 659, 0.6),
+             Note(0.082, 0.17, 440, 0.65)]
+        case .resume:
+            [Note(0, 0.11, 440, 0.55),
+             Note(0.076, 0.17, 659, 0.63)]
+        case .dailyComplete:
+            [Note(0, 0.16, 523, 0.56),
+             Note(0.107, 0.19, 698, 0.54),
+             Note(0.214, 0.2, 880, 0.58),
+             Note(0.321, 0.19, 1047, 0.6),
+             Note(0.428, 0.39, 1397, 0.55)]
         case .grab:
             // A compact, tactile little click, distinct from the menu sound.
             [Note(0, 0.066, 740, 0.76, to: 370, shimmer: 0.24, noise: 0.06, decay: 8)]
@@ -184,5 +293,27 @@ struct RoundCueSignals: Sendable, Codable {
     static func feverCompleted(from previous: BlitzRound, to next: BlitzRound) -> Bool {
         previous.fever == BlitzRound.feverTarget - 1 &&
             next.fever == 0 && next.bonusSeconds > previous.bonusSeconds
+    }
+}
+
+/// Cue filters use unpaused time. Hysteresis prevents a stack rocking near
+/// the line or a bouncing tile from becoming a stream of repeated sounds.
+struct PhysicsCueGate {
+    private var lastFloor = -Double.infinity
+    private var lastWarning = -Double.infinity
+    private var armed = true
+
+    mutating func landing(speed: Double, time: Double) -> Bool {
+        guard speed >= 95, time - lastFloor >= 0.16 else { return false }
+        lastFloor = time
+        return true
+    }
+
+    mutating func danger(clearance: Double, time: Double) -> Bool {
+        if clearance > 52 { armed = true }
+        guard armed, clearance <= 32, time - lastWarning >= 6 else { return false }
+        armed = false
+        lastWarning = time
+        return true
     }
 }

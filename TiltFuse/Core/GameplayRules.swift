@@ -257,11 +257,15 @@ struct PlayClock: Sendable, Codable {
         isSuspended = false
     }
 
+    mutating func limitSavedFreeze(to maximum: Double) {
+        freezeLeft = min(freezeLeft, maximum)
+    }
+
     var validSavedState: Bool {
         [elapsed, time, activeTime, presentationTime, preparationLeft, freezeLeft, remainingHitstop]
             .allSatisfy { $0.isFinite && $0 >= 0 && $0 < 1_000_000_000 } &&
             elapsed <= activeTime + 0.000001 && time <= activeTime + 0.000001 && activeTime <= presentationTime + 0.000001 &&
-            preparationLeft <= Self.preparationDuration && freezeLeft <= FlyByBonus.freeze.duration &&
+            preparationLeft <= Self.preparationDuration && freezeLeft <= 7 &&
             remainingHitstop <= 1 && isSuspended && previous == nil
     }
 }

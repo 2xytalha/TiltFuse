@@ -40,7 +40,7 @@ enum AudioChecks {
             if tag(offset) == "fmt " {
                 precondition(length >= 16)
                 precondition(u16(start)==1 && u16(start+2)==2 && u32(start+4)==44_100 && u16(start+14)==16)
-                for rate in [medium, hard] {
+                for rate in [medium, hard, 1.07] {
                     guard let adjusted = EffectPitch.retimed(original, rate: rate) else {
                         preconditionFailure("Missing PCM")
                     }
@@ -62,7 +62,7 @@ enum AudioChecks {
 
     private static func checkArcadeCues() {
         var signatures = Set<Data>()
-        precondition(ArcadeCue.allCases.count == 10)
+        precondition(ArcadeCue.allCases.count == 29)
         for cue in ArcadeCue.allCases {
             let data = cue.waveform()
             let bytes = Array(data)
@@ -90,10 +90,20 @@ enum AudioChecks {
             precondition(signatures.insert(data).inserted, "Cues must have distinct waveforms")
             precondition(data == cue.waveform(), "Non-deterministic cue rendering")
         }
-        print("PASS ten distinct, deterministic, bounded 44.1 kHz PCM arcade cues")
+        print("PASS 29 distinct, deterministic, bounded 44.1 kHz PCM arcade cues")
     }
 
     private static func checkCueSignals() {
+        var gate = PhysicsCueGate()
+        precondition(!gate.landing(speed: 15, time: 0))
+        precondition(gate.landing(speed: 260, time: 1))
+        precondition(!gate.landing(speed: 160, time: 1.08))
+        precondition(gate.landing(speed: 110, time: 1.25))
+        precondition(!gate.danger(clearance: 50, time: 1))
+        precondition(gate.danger(clearance: 23, time: 2))
+        precondition(!gate.danger(clearance: 0, time: 10))
+        precondition(!gate.danger(clearance: 80, time: 11))
+        precondition(gate.danger(clearance: 28, time: 12))
         var signals = RoundCueSignals()
         precondition(signals.record(beaten: false) == nil)
         precondition(signals.record(beaten: true) == .newRecord)

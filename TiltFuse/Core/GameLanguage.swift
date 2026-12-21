@@ -119,9 +119,74 @@ enum GameText: CaseIterable, Sendable {
     case missionMatches, missionBlocks, missionSpecials, missionCombos, missionRounds, missionDone
     case allMissionsDone, themeClassic, themeSatin, themeCrystal, themeNeon, themeJelly
     case themeSelected, themeEquip, unlockAtStars
+    case loginStreak, streakDays, loginBonus, streakHint, streakLock, themeAurora, themeWon, colorUnlocked
 
     fileprivate var translation: Translation {
         switch self {
+        case .loginStreak:
+            Translation(en: "Login streak",
+                        tr: "Giriş serisi",
+                        es: "Racha de días",
+                        de: "Anmeldeserie",
+                        fr: "Série de connexions",
+                        ja: "連続ログイン",
+                        pt: "Sequência de acessos")
+        case .streakDays:
+            Translation(en: "Day {0}",
+                        tr: "{0}. gün",
+                        es: "Día {0}",
+                        de: "Tag {0}",
+                        fr: "Jour {0}",
+                        ja: "{0}日目",
+                        pt: "Dia {0}")
+        case .loginBonus:
+            Translation(en: "Daily reward",
+                        tr: "Giriş ödülü",
+                        es: "Premio diario",
+                        de: "Tagesbonus",
+                        fr: "Bonus du jour",
+                        ja: "ログイン報酬",
+                        pt: "Bônus diário")
+        case .streakHint:
+            Translation(en: "One star a day. Seven days in a row unlock Aurora.",
+                        tr: "Her gün 1 yıldız. Üst üste 7 gün gir, Aurora’yı aç.",
+                        es: "Una estrella al día. Juega 7 días seguidos para desbloquear Aurora.",
+                        de: "Täglich ein Stern. 7 Tage in Folge schalten Aurora frei.",
+                        fr: "Une étoile par jour. 7 jours de suite débloquent Aurora.",
+                        ja: "毎日星を1個獲得。7日連続でオーロラを解放。",
+                        pt: "Uma estrela por dia. Entre 7 dias seguidos para liberar Aurora.")
+        case .streakLock:
+            Translation(en: "7 days in a row",
+                        tr: "Üst üste 7 gün",
+                        es: "7 días seguidos",
+                        de: "7 Tage in Folge",
+                        fr: "7 jours de suite",
+                        ja: "7日連続",
+                        pt: "7 dias seguidos")
+        case .themeAurora:
+            Translation(en: "Aurora",
+                        tr: "Aurora",
+                        es: "Aurora",
+                        de: "Aurora",
+                        fr: "Aurora",
+                        ja: "オーロラ",
+                        pt: "Aurora")
+        case .themeWon:
+            Translation(en: "{0} unlocked",
+                        tr: "{0} açıldı",
+                        es: "{0} desbloqueado",
+                        de: "{0} freigeschaltet",
+                        fr: "{0} débloqué",
+                        ja: "{0}を解放",
+                        pt: "{0} liberado")
+        case .colorUnlocked:
+            Translation(en: "New color",
+                        tr: "Yeni renk",
+                        es: "Nuevo color",
+                        de: "Neue Farbe",
+                        fr: "Nouvelle couleur",
+                        ja: "新しい色",
+                        pt: "Nova cor")
         case .dailyMissions:
             Translation(en: "Daily missions",
                         tr: "Günlük görevler",
@@ -147,13 +212,13 @@ enum GameText: CaseIterable, Sendable {
                         ja: "報酬スター",
                         pt: "Estrelas de recompensa")
         case .starsHint:
-            Translation(en: "Complete missions to unlock themes.",
-                        tr: "Görevleri tamamla, temaları aç.",
-                        es: "Completa misiones para desbloquear temas.",
-                        de: "Schließe Missionen ab und schalte Designs frei.",
-                        fr: "Termine des missions pour débloquer des thèmes.",
-                        ja: "ミッションを達成してテーマを解放しよう。",
-                        pt: "Conclua missões para desbloquear temas.")
+            Translation(en: "Earn stars from visits and missions to unlock themes.",
+                        tr: "Her gün giriş yap, görevleri tamamla. Yıldızlarla temaları aç.",
+                        es: "Entra a diario y completa misiones para ganar estrellas y desbloquear temas.",
+                        de: "Sammle Sterne durch tägliche Besuche und Missionen, um Designs freizuschalten.",
+                        fr: "Gagne des étoiles en te connectant et en terminant des missions pour débloquer des thèmes.",
+                        ja: "毎日のログインとミッションで星を集めて、テーマを解放しよう。",
+                        pt: "Entre diariamente e complete missões para ganhar estrelas e liberar temas.")
         case .missionMatches:
             Translation(en: "Create matches",
                         tr: "Eşleşme yap",
@@ -435,21 +500,21 @@ enum GameText: CaseIterable, Sendable {
                         ja: "スコア3倍！",
                         pt: "Frenesi ×3!")
         case .endlessBonusRules:
-            Translation(en: "Catch Freeze from the opening stage to stop new drops for 7 s. From the medium stage, Color Bomb turns all blocks one color. Move a block to make a match.",
-                        tr: "Başlangıçtan itibaren Zaman Dondurucu ile inişleri 7 sn durdur. Orta aşamadan sonra Renk Bombası blokları tek renge çevirir. Eşleşme için bir bloğu hareket ettir.",
-                        es: "Atrapa la congelación desde el inicio para parar las caídas 7 s. Desde la fase media, la bomba de color unifica los bloques. Mueve un bloque para combinar.",
-                        de: "Freeze stoppt den Nachschub ab dem Start 7 s. Ab der mittleren Stufe färbt die Farbbombe alle Blöcke gleich. Bewege einen Block zum Kombinieren.",
-                        fr: "Attrape le gel dès le début pour arrêter les chutes 7 s. Dès le niveau intermédiaire, la bombe de couleur uniformise les blocs. Déplace un bloc pour les combiner.",
-                        ja: "開始からフリーズで7秒間落下を停止。中級からカラーボムで全ブロックが同色に。ブロックを動かしてそろえよう。",
-                        pt: "Pegue o congelamento desde o início para parar as quedas por 7 s. Na fase média, a bomba de cor deixa os blocos da mesma cor. Mova um bloco para combinar.")
+            Translation(en: "From level 11, Color Bomb turns all blocks one color. Move one to match. From level 26, Freeze stops drops for 5 seconds.",
+                        tr: "11. seviyede Renk Bombası açılır. Tek renge dönen bloklardan birini hareket ettirip eşleştir. 26. seviyeden itibaren Dondurma, düşüşü 5 saniyeliğine durdurur.",
+                        es: "Desde el nivel 11, la bomba pinta todos los bloques del mismo color. Mueve uno para combinar. Desde el nivel 26, congela la caída 5 s.",
+                        de: "Ab Level 11 färbt die Farbbombe alle Blöcke gleich. Bewege einen zum Kombinieren. Ab Level 26 stoppt Frost den Fall für 5 s.",
+                        fr: "Dès le niveau 11, la bombe unifie la couleur des blocs. Déplace un bloc pour les associer. Dès le niveau 26, le gel arrête la chute pendant 5 s.",
+                        ja: "レベル11からカラーボムで全ブロックが同色に。1つ動かしてそろえよう。レベル26からフリーズで5秒間落下を停止。",
+                        pt: "A partir do nível 11, a bomba deixa os blocos da mesma cor. Mova um para combinar. A partir do nível 26, o gelo trava as quedas por 5 s.")
         case .blitzBonusRules:
-            Translation(en: "Tap flying bonuses to add 5 seconds or triple your points for 10 seconds.",
-                        tr: "Uçan bonuslara dokunarak 5 saniye ekle veya 10 saniye boyunca puanlarını üçe katla.",
-                        es: "Toca los bonus voladores para sumar 5 segundos o triplicar tus puntos durante 10 segundos.",
-                        de: "Tippe auf fliegende Boni für 5 Extrasekunden oder 10 Sekunden lang dreifache Punkte.",
-                        fr: "Touche les bonus volants pour ajouter 5 secondes ou tripler tes points pendant 10 secondes.",
-                        ja: "飛んでくるボーナスをタップして5秒追加、または10秒間スコア3倍！",
-                        pt: "Toque nos bônus voadores para ganhar 5 segundos ou triplicar seus pontos por 10 segundos.")
+            Translation(en: "Tap flying bonuses to add 5 seconds or triple your points for 7 seconds.",
+                        tr: "Uçan bonuslara dokunarak 5 saniye ekle veya 7 saniye boyunca puanlarını üçe katla.",
+                        es: "Toca los bonus voladores para sumar 5 segundos o triplicar tus puntos durante 7 segundos.",
+                        de: "Tippe auf fliegende Boni für 5 Extrasekunden oder 7 Sekunden lang dreifache Punkte.",
+                        fr: "Touche les bonus volants pour ajouter 5 secondes ou tripler tes points pendant 7 secondes.",
+                        ja: "飛んでくるボーナスをタップして5秒追加、または7秒間スコア3倍！",
+                        pt: "Toque nos bônus voadores para ganhar 5 segundos ou triplicar seus pontos por 7 segundos.")
         case .privacyPolicy:
             Translation(en: "Privacy policy",
                         tr: "Gizlilik politikası",
@@ -654,7 +719,7 @@ enum GameText: CaseIterable, Sendable {
                         pt: "Blitz de 2 minutos")
         case .daily:
             Translation(en: "Daily Seed",
-                        tr: "Günün Dizisi",
+                        tr: "Günlük Meydan Okuma",
                         es: "Secuencia diaria",
                         de: "Tagesfolge",
                         fr: "Séquence du jour",

@@ -20,7 +20,7 @@ enum ArcadeTextures {
         let texture: SKTexture
         let image: UIImage
     }
-    // At most five themes × eleven colors. Preview and scene share the same raster.
+    // At most six themes × eleven colors. Preview and scene share the same raster.
     private static var tiles: [TileKey: TileArt] = [:]
     private static var backdrop: (size: CGSize, texture: SKTexture)?
 
@@ -101,7 +101,7 @@ enum ArcadeTextures {
     private static func drawAlternate(_ context: CGContext, tint: SKColor, theme: BlockTheme) {
         let radius: CGFloat
         switch theme {
-        case .classic, .satin: radius = 12
+        case .classic, .satin, .aurora: radius = 12
         case .crystal: radius = 7
         case .neon: radius = 11
         case .jelly: radius = 17
@@ -119,6 +119,8 @@ enum ArcadeTextures {
         context.clip()
         switch theme {
         case .classic: break
+        case .aurora:
+            drawAurora(context, in: tileRect)
         case .satin:
             // Matte ceramic: a broad, soft reflection instead of a glossy inset.
             shade(context, in: tileRect, colors: [.white.withAlphaComponent(0.26), .clear,
@@ -166,6 +168,46 @@ enum ArcadeTextures {
         }
         context.restoreGState()
         stroke(context, rim, color: .white.withAlphaComponent(0.54), width: 0.9)
+    }
+
+    /// Two curved interference bands in the bevel. Preserve the base hue in the
+    /// center so adjacent colors stay legible even in a small preview.
+    private static func drawAurora(_ context: CGContext, in rect: CGRect) {
+        shade(context, in: rect, colors: [.white.withAlphaComponent(0.36), .clear,
+                                          .black.withAlphaComponent(0.27)])
+        let inner = rounded(rect.insetBy(dx: 3.3, dy: 3.3), radius: 9)
+        context.saveGState()
+        context.addPath(inner)
+        context.clip()
+        context.translateBy(x: rect.minX, y: rect.minY)
+        context.scaleBy(x: rect.width, y: rect.height)
+        let colors: [SKColor] = [.cyan, .white, SKColor(red: 0.81, green: 0.57, blue: 1, alpha: 1),
+                                 SKColor(red: 1, green: 0.74, blue: 0.89, alpha: 1), .cyan]
+        if let prism = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                                  colors: colors.map(\.cgColor) as CFArray, locations: nil) {
+            for index in 0..<2 {
+                context.saveGState()
+                if index == 1 { context.translateBy(x: 0, y: -0.36) }
+                context.move(to: CGPoint(x: -0.1, y: 0.22))
+                context.addCurve(to: CGPoint(x: 1.1, y: 1.02), control1: CGPoint(x: 0.28, y: 0.99),
+                                 control2: CGPoint(x: 0.68, y: 0.24))
+                context.addCurve(to: CGPoint(x: -0.1, y: 0.37), control1: CGPoint(x: 0.84, y: 0.43),
+                                 control2: CGPoint(x: 0.21, y: 1.12))
+                context.closePath()
+                context.clip()
+                context.setBlendMode(.screen)
+                context.setAlpha(index == 0 ? 0.63 : 0.35)
+                context.drawLinearGradient(prism, start: CGPoint(x: 0, y: 0.4),
+                                           end: CGPoint(x: 1, y: 0.7), options: [])
+                context.restoreGState()
+            }
+        }
+        context.restoreGState()
+        stroke(context, inner, color: .white.withAlphaComponent(0.68), width: 1.1)
+        let glint = CGRect(x: rect.minX + 10, y: rect.maxY - 9, width: 13, height: 2)
+        context.addPath(rounded(glint, radius: 1))
+        context.setFillColor(SKColor.white.withAlphaComponent(0.86).cgColor)
+        context.fillPath()
     }
 
     private static func fillPolygon(_ context: CGContext, points: [CGPoint], color: SKColor) {

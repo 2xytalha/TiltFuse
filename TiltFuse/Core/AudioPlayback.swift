@@ -66,11 +66,11 @@ extension DifficultyProfile.Stage {
     }
 }
 
-/// Retiming PCM samples without time stretching lowers pitch and extends playback.
+/// Retiming PCM samples without time stretching changes pitch and duration together.
 /// Only the two rate fields of an in-memory copy change. Never write to the bundle.
 enum EffectPitch {
     static func retimed(_ wave: Data, rate: Double) -> Data? {
-        guard rate > 0, rate < 1, wave.count >= 44,
+        guard rate > 0, rate <= 1.1, rate != 1, wave.count >= 44,
               wave.starts(with: "RIFF".utf8), wave[8..<12].elementsEqual("WAVE".utf8) else { return nil }
         func word(_ index: Int) -> Int {
             Int(wave[index]) + (Int(wave[index + 1]) << 8)

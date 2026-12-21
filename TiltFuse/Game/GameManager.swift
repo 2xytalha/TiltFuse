@@ -35,6 +35,7 @@ final class GameManager: ObservableObject {
     @Published private(set) var blitz = BlitzRound()
     @Published private(set) var dangerSeconds: Int?
     @Published private(set) var timeLeft = BlitzRound.duration
+    @Published private(set) var timeBonusSerial = 0
     var durationText: String { Self.timeText(mode == .blitz ? timeLeft : seconds) }
 
     private var record = ModeRecord(.endless)
@@ -76,6 +77,7 @@ final class GameManager: ObservableObject {
         recordAtStart = highScore
         blitz = BlitzRound()
         timeLeft = BlitzRound.duration
+        timeBonusSerial = 0
         dangerSeconds = nil
         if mode != .daily {
             standardPreview = BlockPreview(color: mode.profile(at: 0).palette.randomElement() ?? .mint)
@@ -162,21 +164,22 @@ final class GameManager: ObservableObject {
     private func finishRound() {
         guard !isGameOver else { return }
         if mode == .endless { EndlessSaveStore.device?.clear() }
-        if newRecord || dailyRecordBeaten {
+        if dailyResult?.outcome == .complete {
+            audio.finishRound(cue: .dailyComplete, record: dailyRecordBeaten)
+        } else if newRecord || dailyRecordBeaten {
             audio.finishRound(cue: .newRecord)
-        } else if dailyResult?.outcome == .complete {
-            audio.finishRound(cue: .stageUp)
         } else {
             audio.finishRound()
         }
         isGameOver = true
-        if score > 0 { collection.record(.finished) }
+        if score > 0, let reward = collection.record(.finished) { audio.reward(reward) }
         gameCenter.submitFinished(mode: mode, score: score, dayUTC: dailyResult?.challenge.dayUTC)
     }
 
     @discardableResult
     func collectTimeBonus(at elapsed: Double) -> Bool {
         guard mode == .blitz, !isGameOver, blitz.collectTimeBonus(at: elapsed) else { return false }
+        timeBonusSerial += 1
         updateTimeLeft(at: elapsed)
         return true
     }
@@ -193,8 +196,10 @@ final class GameManager: ObservableObject {
             if RoundCueSignals.feverCompleted(from: previous, to: blitz) { audio.cue(.fever) }
             updateTimeLeft(at: elapsed)
         }
-        if points > 0 {
-            collection.record(.resolution(sizes: sizes, extra: cleared, chain: scoring.multiplier))
+        if points > 0, let reward = collection.record(
+            .resolution(sizes: sizes, extra: cleared, chain: scoring.multiplier)
+        ) {
+            audio.reward(reward)
         }
         publish()
         return points
@@ -203,7 +208,7 @@ final class GameManager: ObservableObject {
     func playMatchFeedback(sizes: [Int]) -> Int {
         let largestCluster = sizes.max() ?? 3
         let level = JuiceTuning.popLevel(blockCount: largestCluster, multiplier: multiplier)
-        audio.pop(reward: MatchReward(sizes: sizes, multiplier: multiplier))
+        audio.pop(reward: MatchReward(sizes: sizes, multiplier: multiplier), chain: multiplier)
         if sizes.contains(4) { audio.cue(.crossBlast) }
         haptics.pop(level: level)
         return level
@@ -234,12 +239,14 @@ final class GameManager: ObservableObject {
             let progress = mode.profile(at: Double(seconds))
             if difficulty != progress {
                 let cue = RoundCueSignals.progression(from: difficulty, to: progress, mode: mode)
+                let gainedColor = mode == .endless && progress.colorCount > difficulty.colorCount
                 if difficulty.stage != progress.stage {
                     scoring.resetChain()
                     audio.setStage(progress.stage)
                 }
                 difficulty = progress
-                if let cue { audio.cue(cue) }
+                if let cue, !gainedColor || cue == .stageUp { audio.cue(cue) }
+                if gainedColor { audio.cue(.colorUnlock) }
             }
         }
         if score != scoring.score { score = scoring.score }

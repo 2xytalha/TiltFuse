@@ -7,6 +7,8 @@ enum LanguageChecks {
         precondition(GameLanguage.preferred(["zh-Hant", "es_MX"]) == .es)
         precondition(GameLanguage.preferred(["ar"]) == .en)
         precondition(GameLanguage.tr.caps(.danger) == "TEHLİKE")
+        precondition(GameLanguage.tr(.daily) == "Günlük Meydan Okuma")
+        precondition(GameLanguage.tr(.themeWon, GameLanguage.tr(.themeAurora)) == "Aurora açıldı")
         let day = DailyChallenge(date: Date(timeIntervalSince1970: 1_797_552_000))
         let result = DailyResult(challenge: day, score: 34_500, bestCombo: 7, drops: 100, outcome: .complete)
         for language in GameLanguage.allCases {

@@ -3,9 +3,14 @@ import Foundation
 enum FlyByBonus: String, CaseIterable, Hashable, Sendable, Codable {
     case wipeout, freeze, extraTime, frenzy
 
-    static func available(in mode: GameMode, stage: DifficultyProfile.Stage) -> [Self] {
+    static func available(in mode: GameMode, profile: DifficultyProfile) -> [Self] {
         switch mode {
-        case .endless: stage == .opening ? [.freeze] : [.wipeout, .freeze]
+        case .endless:
+            switch profile.level {
+            case ..<11: []
+            case 11..<26: [.wipeout]
+            default: [.wipeout, .freeze]
+            }
         case .blitz: [.extraTime, .frenzy]
         case .daily: []
         }
@@ -22,20 +27,25 @@ enum FlyByBonus: String, CaseIterable, Hashable, Sendable, Codable {
 
     var duration: Double {
         switch self {
-        case .freeze: 7
-        case .frenzy: 10
+        case .freeze: 5
+        case .frenzy: 7
         case .wipeout, .extraTime: 0
         }
     }
 
     static let extraSeconds = 5.0
     static let frenzyFactor: Int64 = 3
-    static func interval(in mode: GameMode, stage: DifficultyProfile.Stage) -> ClosedRange<Double> {
-        guard mode == .endless else { return 25...40 }
-        switch stage {
-        case .opening: return 45...60
-        case .medium: return 25...40
-        case .hard: return 20...30
+    static func interval(in mode: GameMode, profile: DifficultyProfile) -> ClosedRange<Double>? {
+        switch mode {
+        case .daily: nil
+        case .blitz: 30...45
+        case .endless:
+            switch profile.level {
+            case ..<11: nil
+            case 11..<26: 40...55
+            case 26..<41: 35...48
+            default: 26...36
+            }
         }
     }
 }
@@ -73,22 +83,23 @@ struct FlyBySchedule: Sendable, Codable {
     private(set) var activeUntil = 0.0
     private(set) var nextLaunch: Double?
     private var lastKind: FlyByBonus?
-    private var lastStage: DifficultyProfile.Stage?
 
     mutating func update<R: RandomNumberGenerator>(at time: Double, mode: GameMode,
-                                                  stage: DifficultyProfile.Stage,
+                                                  profile: DifficultyProfile,
                                                   using random: inout R) {
-        let pool = FlyByBonus.available(in: mode, stage: stage)
-        guard !pool.isEmpty else { self = Self(); return }
-        let interval = FlyByBonus.interval(in: mode, stage: stage)
-        if let lastStage, lastStage != stage, let due = nextLaunch {
-            nextLaunch = min(due, time + interval.upperBound)
+        guard let interval = FlyByBonus.interval(in: mode, profile: profile) else {
+            if nextLaunch != nil || flight != nil || active != nil { self = Self() }
+            return
         }
-        lastStage = stage
+        // Tighten a pending wait when the cadence changes, including level 26.
+        if let due = nextLaunch, due > time + interval.upperBound {
+            nextLaunch = time + interval.upperBound
+        }
         if time >= activeUntil { active = nil }
         if let flight, time >= flight.launchedAt + FlyByFlight.duration { self.flight = nil }
         if nextLaunch == nil { nextLaunch = time + Double.random(in: interval, using: &random) }
         guard let due = nextLaunch, time >= due, flight == nil, active == nil else { return }
+        let pool = FlyByBonus.available(in: mode, profile: profile)
         let choices = pool.filter { $0 != lastKind }
         guard let kind = (choices.isEmpty ? pool : choices).randomElement(using: &random) else { return }
         lastKind = kind
@@ -119,6 +130,19 @@ struct FlyBySchedule: Sendable, Codable {
 
     func secondsLeft(at time: Double) -> Int {
         active == nil ? 0 : Int(max(0, activeUntil - time).rounded(.up))
+    }
+
+    /// Build 43 allowed early Freeze and up to seven seconds of frozen time.
+    /// Keep the board and the round's active clock when applying the new rules.
+    mutating func reconcileSavedRound(clock: inout PlayClock) {
+        let profile = DifficultyProfile.at(elapsed: clock.elapsed)
+        let eligible = FlyByBonus.available(in: .endless, profile: profile)
+        if eligible.isEmpty { self = Self() }
+        if let kind = flight?.kind, !eligible.contains(kind) { flight = nil }
+        let allowed = eligible.contains(.freeze) && active == .freeze
+        clock.limitSavedFreeze(to: allowed ? FlyByBonus.freeze.duration : 0)
+        active = clock.progressFrozen ? .freeze : nil
+        activeUntil = clock.progressFrozen ? clock.activeTime + clock.freezeLeft : 0
     }
 
     /// Stage transitions already clear the board and provide preparation.

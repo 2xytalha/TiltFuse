@@ -79,6 +79,16 @@ final class GameScene: SKScene {
     var elapsed: Double { clock.elapsed }
     private var spawnBlockedUntil = 0.0
     private var bonuses = FlyBySchedule()
+    private let powerEffects = PowerEffects()
+    private var physicsCues = PhysicsCueGate()
+    private var floorSpeeds: [ObjectIdentifier: Double] = [:]
+    private var animatePower: Bool { !reduceMotion && renderBudget == .full }
+
+    private func refreshPowerEffects() {
+        if let shownPower {
+            powerEffects.show(shownPower, camera: boardCamera, size: size, animated: animatePower)
+        }
+    }
     private var recolorGate = RecolorMatchGate()
     private var modeIntroShown = false
     private var bonusRandom = SystemRandomNumberGenerator()
@@ -90,6 +100,7 @@ final class GameScene: SKScene {
     var reduceMotion = false {
         didSet {
             guard reduceMotion != oldValue else { return }
+            refreshPowerEffects()
             for id in incoming.keys {
                 if let block = blocks[id] {
                     if reduceMotion { stopTrail(block) }
@@ -133,6 +144,7 @@ final class GameScene: SKScene {
     var renderBudget = RenderBudget.full {
         didSet {
             guard oldValue != renderBudget else { return }
+            refreshPowerEffects()
             for id in incoming.keys {
                 guard let ribbon = blocks[id]?.childNode(withName: "descent") else { continue }
                 for case let stars as SKEmitterNode in ribbon.children {
@@ -298,6 +310,7 @@ final class GameScene: SKScene {
         clock = saved.clock
         stageSignals = saved.stages
         bonuses = saved.bonuses
+        bonuses.reconcileSavedRound(clock: &clock)
         recolorGate = saved.recolorGate
         clusterFuse = saved.clusterFuse
         rescue = saved.rescue
@@ -528,9 +541,14 @@ final class GameScene: SKScene {
             }
         }
         // Finish the preceding physics frame before advancing the level.
+        let previousColors = manager?.difficulty.colorCount ?? 0
         manager?.tick(at: clock.time, elapsed: clock.elapsed)
-        if manager?.mode == .endless { updateStage() }
-        else if !modeIntroShown, let manager {
+        if let manager, manager.mode == .endless {
+            updateStage()
+            if manager.difficulty.colorCount > previousColors, let color = manager.difficulty.palette.last {
+                showColorUnlock(color)
+            }
+        } else if !modeIntroShown, let manager {
             modeIntroShown = true
             showModeIntro(manager.mode)
         }
@@ -570,7 +588,8 @@ final class GameScene: SKScene {
         }
         spawnIfDue()
         updateIncoming()
-        
+        samplePhysicsCues()
+
         if !calibrated {
             motionSamples = blocks.compactMapValues { block in
                 guard let body = block.physicsBody, body.allContactedBodies().isEmpty,
@@ -582,13 +601,14 @@ final class GameScene: SKScene {
 
     private func updateBonuses() {
         guard let manager, manager.mode != .daily else { return }
-        bonuses.update(at: clock.activeTime, mode: manager.mode, stage: manager.difficulty.stage,
+        bonuses.update(at: clock.activeTime, mode: manager.mode, profile: manager.difficulty,
                        using: &bonusRandom)
         if shownFlight != bonuses.flight?.launchedAt {
             bonusNode?.removeFromParent()
             bonusNode = nil
             shownFlight = bonuses.flight?.launchedAt
             if let flight = bonuses.flight {
+                if !clock.isSuspended { manager.audio.cue(.flyIn) }
                 let node = FlyByVisuals.token(for: flight.kind)
                 addChild(node)
                 bonusNode = node
@@ -607,6 +627,8 @@ final class GameScene: SKScene {
     }
 
     private func clearBonusVisuals() {
+        powerEffects.clear()
+        boardCamera.childNode(withName: "colorUnlock")?.removeFromParent()
         bonusNode?.removeFromParent()
         bonusNode = nil
         shownFlight = nil
@@ -620,6 +642,8 @@ final class GameScene: SKScene {
     private func collectBonus(launchedAt: Double) {
         guard let manager, !manager.isGameOver,
               let kind = bonuses.claim(launchedAt: launchedAt, at: clock.activeTime) else { return }
+        let origin = bonusNode?.position ?? cameraCenter
+        let local = boardCamera.convert(origin, from: self)
         if let node = bonusNode {
             burstRenderer.burst(in: self, at: node.position, color: FlyByVisuals.color(kind),
                                 velocity: .zero, level: 1, reduceMotion: reduceMotion, budget: renderBudget)
@@ -628,25 +652,33 @@ final class GameScene: SKScene {
         bonusNode = nil
         shownFlight = nil
         manager.haptics.pop(level: 1)
-        manager.audio.cue(.fever)
         showBonusBanner(kind)
         switch kind {
         case .freeze:
+            manager.audio.cue(.freeze)
             clock.freezeProgress(seconds: kind.duration)
             // Zero the guided velocities immediately, including when a
             // simultaneous hitstop prevents the usual descent update.
             for id in incoming.keys { blocks[id]?.physicsBody?.velocity = .zero }
         case .extraTime:
-            manager.collectTimeBonus(at: clock.elapsed)
+            if manager.collectTimeBonus(at: clock.elapsed) {
+                manager.audio.cue(.timeAdded)
+                if !reduceMotion { powerEffects.addTime(from: local, camera: boardCamera, size: size) }
+            }
         case .frenzy:
-            break // The resolution computes the score boost from the active clock.
+            manager.audio.cue(.frenzyOn)
         case .wipeout:
-            convertBoard(to: manager.nextColor ?? .mint)
+            manager.audio.cue(.paint)
+            let color = manager.nextColor ?? .mint
+            convertBoard(to: color, from: origin)
+            if !reduceMotion {
+                powerEffects.paint(from: local, color: color, camera: boardCamera, size: size)
+            }
         }
         updatePowerStatus()
     }
 
-    private func convertBoard(to color: BlockColor) {
+    private func convertBoard(to color: BlockColor, from origin: CGPoint) {
         pendingGroups.removeAll()
         clusterFuse = ClusterFuse()
         fusingIDs.removeAll()
@@ -655,6 +687,18 @@ final class GameScene: SKScene {
         for block in blocks.values {
             stopTrail(block)
             block.recolor(to: color)
+            if animatePower {
+                let radius = hypot(size.width, size.height)
+                let distance = hypot(block.position.x - origin.x, block.position.y - origin.y)
+                let glint = SKSpriteNode(texture: ArcadeTextures.fuseRing)
+                glint.size = block.face.size
+                glint.alpha = 0
+                glint.zPosition = 3
+                block.face.addChild(glint)
+                glint.run(.sequence([.wait(forDuration: 0.4 * Double(distance / radius)),
+                                     .fadeIn(withDuration: 0.06), .fadeOut(withDuration: 0.18),
+                                     .removeFromParent()]))
+            }
             block.setFusing(false)
             if incoming[block.id] != nil, !incomingContacts.contains(block.id), !reduceMotion {
                 startTrail(block)
@@ -672,6 +716,61 @@ final class GameScene: SKScene {
         // A small color pulse is cosmetic: positions, velocities, lives and
         // score remain untouched until the usual physical match resolution.
         showBoardPulse(BlockNode.tint(color))
+    }
+
+    private func showColorUnlock(_ color: BlockColor) {
+        boardCamera.childNode(withName: "colorUnlock")?.removeFromParent()
+        let card = SKShapeNode(rectOf: CGSize(width: 186, height: 50), cornerRadius: 17)
+        card.name = "colorUnlock"
+        card.fillColor = .white
+        card.strokeColor = BlockNode.tint(color)
+        card.lineWidth = 2
+        card.zPosition = 110
+        let y = size.height / 2 - (shownPower == nil ? 43 : 79)
+        card.position.y = reduceMotion ? y : size.height / 2 + 27
+        let preview = SKSpriteNode(texture: ArcadeTextures.tile(color, theme: theme))
+        preview.size = CGSize(width: 42, height: 42)
+        preview.position.x = -66
+        preview.zPosition = 1
+        card.addChild(preview)
+
+        let caption = SKLabelNode(fontNamed: "AvenirNext-Bold")
+        caption.fontColor = SKColor(red: 0.30, green: 0.39, blue: 0.54, alpha: 1)
+        caption.fontSize = 11
+        caption.position = CGPoint(x: -39, y: 10)
+        caption.horizontalAlignmentMode = .left
+        caption.verticalAlignmentMode = .center
+        localize(caption, width: 122) { $0.caps(.colorUnlocked) }
+        card.addChild(caption)
+        let name = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        name.fontColor = SKColor(red: 0.10, green: 0.16, blue: 0.36, alpha: 1)
+        name.fontSize = 18
+        name.position = CGPoint(x: -39, y: -8)
+        name.horizontalAlignmentMode = .left
+        name.verticalAlignmentMode = .center
+        localize(name, width: 122) { $0(color.title) }
+        card.addChild(name)
+        boardCamera.addChild(card)
+        if !reduceMotion {
+            let drop = SKAction.move(to: CGPoint(x: 0, y: y - 4), duration: 0.22)
+            drop.timingMode = .easeOut
+            card.run(.sequence([drop, .move(to: CGPoint(x: 0, y: y), duration: 0.1)]), withKey: "drop")
+            if renderBudget == .full {
+                for i in 0..<6 {
+                    let angle = CGFloat(i) * .pi / 3
+                    let spark = SKSpriteNode(texture: ArcadeTextures.sparkle)
+                    spark.color = BlockNode.tint(color)
+                    spark.colorBlendFactor = 1
+                    spark.size = CGSize(width: 8, height: 8)
+                    spark.alpha = 0
+                    preview.addChild(spark)
+                    spark.run(.sequence([.wait(forDuration: 0.25), .fadeIn(withDuration: 0.04),
+                                         .group([.moveBy(x: 32 * cos(angle), y: 32 * sin(angle), duration: 0.36),
+                                                 .fadeOut(withDuration: 0.36)]), .removeFromParent()]))
+                }
+            }
+        }
+        card.run(.sequence([.wait(forDuration: 1.95), .fadeOut(withDuration: 0.2), .removeFromParent()]))
     }
 
     private func showBonusBanner(_ kind: FlyByBonus) {
@@ -711,6 +810,20 @@ final class GameScene: SKScene {
         let seconds = bonuses.secondsLeft(at: clock.activeTime)
         let power = seconds > 0 ? bonuses.active : nil
         guard power != shownPower || seconds != shownPowerSeconds else { return }
+        if power != shownPower {
+            if let previous = shownPower {
+                powerEffects.end(frozen: previous == .freeze, animated: animatePower)
+                manager?.audio.cue(previous == .freeze ? .thaw : .frenzyOff)
+            }
+            if let power {
+                if let card = boardCamera.childNode(withName: "colorUnlock") {
+                    card.removeAction(forKey: "drop")
+                    card.position.y = size.height / 2 - 79
+                }
+                powerEffects.show(power, camera: boardCamera, size: size, animated: animatePower)
+            }
+        }
+        if power == .frenzy, seconds == 1, animatePower { powerEffects.lastSecond() }
         powerStatus?.removeFromParent()
         powerStatus = nil
         shownPower = power
@@ -1147,6 +1260,9 @@ final class GameScene: SKScene {
                                dy: (desired.dy-body.velocity.dy)*body.mass)
         let deltaSpeed = hypot(desired.dx-body.velocity.dx, desired.dy-body.velocity.dy)*unitsPerVelocity
         body.applyImpulse(impulse)
+        if target.length >= 90 {
+            manager?.audio.cue(.toss, strength: Float(0.36 + 0.64 * min(1, target.length / 960)))
+        }
         manager?.haptics.release(speed: target.length, deltaSpeed: Double(deltaSpeed))
         preciseID = target.length > 160 ? item.id : nil
         preciseUntil = clock.time+0.6
@@ -1154,9 +1270,51 @@ final class GameScene: SKScene {
         planAimAssist(for: block, velocity: target)
     }
 
+    // Snapshot only floor-bound speeds before SpriteKit resolves the impact.
+    // A guided descent brakes just short of the floor and can finish without
+    // a contact event. That path shares the same debounce as physical hits.
+    private func samplePhysicsCues() {
+        floorSpeeds.removeAll(keepingCapacity: true)
+        guard let manager, manager.audio.effectsVolume > 0 else { return }
+        let line = CeilingLayout.dangerY(height: Double(size.height))
+        var clearance = Double.infinity
+        for (id, block) in blocks where id != hold?.id {
+            let y = Double(block.position.y)
+            guard let body = block.physicsBody else { continue }
+            if y < 95, body.velocity.dy < 0 {
+                floorSpeeds[ObjectIdentifier(body)] = Double(-body.velocity.dy * unitsPerVelocity)
+            }
+            guard y + BlockLayout.radius > line - 54, incoming[id] == nil,
+                  !spawnProtected.contains(id), !fusingIDs.contains(id),
+                  body.isResting || hypot(body.velocity.dx, body.velocity.dy) * unitsPerVelocity < 45
+            else { continue }
+            let center = PlayVector(x: 0, y: y)
+            let outline = ContactGeometry.corners(center: center, angle: Double(block.zRotation))
+            let top = outline.map(\.y).max() ?? y
+            clearance = min(clearance, line - top)
+        }
+        if physicsCues.danger(clearance: clearance, time: clock.activeTime),
+           clearance > 0 || manager.mode.usesOverflow {
+            manager.audio.cue(.danger)
+        }
+    }
+
+    private func playLanding(_ speed: Double) {
+        if physicsCues.landing(speed: speed, time: clock.activeTime) {
+            manager?.audio.cue(.land, strength: Float(min(1, 0.45 + speed / 900)))
+        }
+    }
+
     override func didSimulatePhysics() {
         let events = recorder.drain()
         guard !clock.isSuspended, !clock.preparing, manager?.isGameOver != true else { return }
+        if let wall = physicsBody {
+            let wallID = ObjectIdentifier(wall)
+            for event in events where event.floorHit && (event.first == wallID || event.second == wallID) {
+                let other = event.first == wallID ? event.second : event.first
+                if let speed = floorSpeeds[other] { playLanding(speed) }
+            }
+        }
         // Retire the visuals in this simulation pass, even during hitstop.
         // Changes to the guided body itself remain deferred to update().
         for id in incoming.keys {
@@ -1573,9 +1731,11 @@ final class GameScene: SKScene {
             incomingContacts.remove(id)
             return
         }
-        if incomingContacts.contains(id) { finishIncoming(block); return }
-        let clearance = descentClearance(block)
+        let clearance = incomingContacts.contains(id) ? 0 : descentClearance(block)
         if clearance <= DescentContact.tolerance {
+            if Double(block.position.y) <= BlockLayout.side / 2 + DescentContact.tolerance {
+                playLanding(270)
+            }
             finishIncoming(block)
             return
         }

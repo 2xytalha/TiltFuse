@@ -2,15 +2,16 @@ import Foundation
 
 /// Purely cosmetic; never changes BlockColor, collision dimensions or score rules.
 enum BlockTheme: String, CaseIterable, Codable, Hashable, Sendable {
-    case classic, satin, crystal, neon, jelly
+    case classic, satin, crystal, neon, jelly, aurora
 
-    var starsRequired: Int {
+    var starsRequired: Int? {
         switch self {
         case .classic: 0
         case .satin: 2
         case .crystal: 5
         case .neon: 9
         case .jelly: 15
+        case .aurora: nil
         }
     }
 
@@ -21,6 +22,7 @@ enum BlockTheme: String, CaseIterable, Codable, Hashable, Sendable {
         case .crystal: .themeCrystal
         case .neon: .themeNeon
         case .jelly: .themeJelly
+        case .aurora: .themeAurora
         }
     }
 }
@@ -93,6 +95,15 @@ struct MissionEvent: Sendable {
 /// counters share one Codable record; completing a goal credits exactly once.
 struct CollectionProgress: Codable, Equatable, Sendable {
     private(set) var day: UInt64
+    // Optional so pre-streak v1 saves retain their counters, stars and selected finish.
+    private struct Attendance: Codable, Equatable, Sendable {
+        let lastDay: UInt64
+        let count: Int
+        let earnedAurora: Bool
+    }
+    private var attendance: Attendance?
+    static let goal = 7
+    var streak: Int { attendance?.count ?? 0 }
     private(set) var stars = 0
     private(set) var selected = BlockTheme.classic
     private(set) var counters: [MissionMetric: Int] = [:]
@@ -103,7 +114,22 @@ struct CollectionProgress: Codable, Equatable, Sendable {
     var theme: BlockTheme { isUnlocked(selected) ? selected : .classic }
 
     func isUnlocked(_ theme: BlockTheme) -> Bool {
-        stars >= theme.starsRequired
+        if let threshold = theme.starsRequired { return stars >= threshold }
+        return attendance?.earnedAurora == true
+    }
+
+    /// A foreground visit is distinct from a mission reset or a background read.
+    @discardableResult
+    mutating func checkIn(date: Date) -> Bool {
+        refresh(date: date)
+        let today = DailyChallenge(date: date).dayUTC
+        guard today == day, today > (attendance?.lastDay ?? 0) else { return false }
+        let yesterday = DailyChallenge(date: date.addingTimeInterval(-86_400)).dayUTC
+        let count = attendance?.lastDay == yesterday ? min(streak, 999_999) + 1 : 1
+        attendance = Attendance(lastDay: today, count: count,
+                                earnedAurora: isUnlocked(.aurora) || count >= Self.goal)
+        stars = min(1_000_000, stars + 1)
+        return true
     }
 
     func progress(for mission: DailyMission) -> Int {

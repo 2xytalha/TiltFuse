@@ -126,25 +126,23 @@ struct MainMenu: View {
                 }
 
                 HStack(spacing: 8) {
-                    shortcut(.dailyMissions, symbol: "checklist", ramp: TiltFuseColors.springGreenRamp,
-                             icon: TiltFuseColors.mint) {
+                    shortcut(.dailyMissions, symbol: "checklist", ramp: TiltFuseColors.springGreenRamp) {
                         openCollection(.missions)
                     }
-                    shortcut(.blockThemes, symbol: "square.grid.2x2.fill", ramp: TiltFuseColors.roseRamp,
-                             icon: TiltFuseColors.pink) {
+                    shortcut(.blockThemes, symbol: "square.grid.2x2.fill", ramp: TiltFuseColors.roseRamp) {
                         openCollection(.themes)
                     }
                 }
                 shortcut(.leaderboards, symbol: "trophy.fill", ramp: TiltFuseColors.turquoiseRamp,
-                         icon: TiltFuseColors.rushBlue, action: openLeaderboards)
+                         action: openLeaderboards)
                 shortcut(.settings, symbol: "gearshape.fill", ramp: TiltFuseColors.blueRamp,
-                         icon: .white, compact: true, action: openSettings)
+                         compact: true, action: openSettings)
             }
         }
     }
 
     private func shortcut(_ title: GameText, symbol: String, ramp: LinearGradient,
-                          icon: Color, compact: Bool = false,
+                          compact: Bool = false,
                           action: @escaping () -> Void) -> some View {
         let radius: CGFloat = compact ? 23 : 19
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -154,17 +152,15 @@ struct MainMenu: View {
         } label: {
             HStack(spacing: 7) {
                 Image(systemName: symbol)
-                    .foregroundStyle(icon)
                     .frame(width: 29, height: 29)
-                    .background(compact ? Color.clear : Color.white, in: RoundedRectangle(cornerRadius: 10))
                     .accessibilityHidden(true)
                 Text(language(title))
-                    .foregroundStyle(compact ? Color.white : TiltFuseColors.ink)
                     .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.80)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .font(.system(.subheadline, design: .rounded, weight: .heavy))
+            .foregroundStyle(compact ? Color.white : TiltFuseColors.ink)
             .padding(.horizontal, compact ? 19 : 8)
             .padding(.vertical, 7)
             .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 46 : 56)
@@ -182,14 +178,6 @@ private struct ModeCard: View {
     var hasSave = false
     var expanded = false
     let start: (GameMode) -> Void
-
-    private var accent: Color {
-        switch mode {
-        case .endless: TiltFuseColors.rushBlue
-        case .blitz: TiltFuseColors.rushOrange
-        case .daily: TiltFuseColors.dailyInk
-        }
-    }
 
     private var ramp: LinearGradient {
         switch mode {
@@ -225,14 +213,12 @@ private struct ModeCard: View {
             HStack(spacing: 10) {
                 Image(systemName: symbol)
                     .font(.system(size: 22, weight: .black, design: .rounded))
-                    .foregroundStyle(accent)
                     .frame(width: 42, height: 42)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 16))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(language(mode.title))
                         .font(.system(.title3, design: .rounded, weight: .black))
-                        .lineLimit(1).minimumScaleFactor(0.68)
+                        .lineLimit(mode == .daily ? 2 : 1).minimumScaleFactor(0.80)
                     Text(hasSave ? language(.resume) : detail)
                         .font(.system(.caption, design: .rounded, weight: .semibold))
                         .lineLimit(2).minimumScaleFactor(0.88)
@@ -251,9 +237,7 @@ private struct ModeCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: hasSave ? (expanded ? "chevron.up" : "chevron.down") : "play.fill")
                     .font(.system(size: 15, weight: .black))
-                    .foregroundStyle(accent)
                     .frame(width: 30, height: 30)
-                    .background(.white, in: Circle())
                     .accessibilityHidden(true)
             }
             .foregroundStyle(mode == .blitz ? TiltFuseColors.ink : Color.white)

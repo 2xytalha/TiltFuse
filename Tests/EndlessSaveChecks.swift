@@ -19,10 +19,13 @@ enum EndlessSaveChecks {
         var random = Seeded()
         var bonus = FlyBySchedule()
         clock.advance(to: 0)
-        bonus.update(at: 0, mode: .endless, stage: .opening, using: &random)
+        bonus.update(at: 440, mode: .endless, profile: .at(elapsed: 440), using: &random)
+        let first = bonus.nextLaunch!
+        bonus.update(at: first, mode: .endless, profile: .at(elapsed: first), using: &random)
+        precondition(bonus.claim(launchedAt: first, at: first) == .wipeout)
         let due = bonus.nextLaunch!
         clock.advance(to: due)
-        bonus.update(at: due, mode: .endless, stage: .opening, using: &random)
+        bonus.update(at: due, mode: .endless, profile: .at(elapsed: due), using: &random)
         precondition(bonus.claim(launchedAt: due, at: due) == .freeze)
         clock.freezeProgress(seconds: FlyByBonus.freeze.duration)
         clock.advance(to: due + 2)
@@ -58,18 +61,29 @@ enum EndlessSaveChecks {
         precondition(restored.blocks.first?.id == id && restored.blocks.first?.velocity.y == -4)
         precondition(restored.blocks.first?.protected == true && restored.blocks.first?.incomingLevel == 2)
         precondition(restored.bonuses.isActive(.freeze, at: restored.clock.activeTime))
+        var legacyClock = restored.clock
+        legacyClock.freezeProgress(seconds: 7)
+        var legacyBonus = restored.bonuses
+        precondition(legacyClock.validSavedState)
+        legacyBonus.reconcileSavedRound(clock: &legacyClock)
+        precondition(legacyClock.freezeLeft == 5)
+        var earlyClock = PlayClock()
+        earlyClock.freezeProgress(seconds: 7)
+        legacyBonus.reconcileSavedRound(clock: &earlyClock)
+        precondition(legacyBonus.active == nil && !earlyClock.progressFrozen)
         var resumedClock = restored.clock
         resumedClock.resume()
         resumedClock.advance(to: 10_000)
-        precondition(resumedClock.elapsed == clock.elapsed && resumedClock.freezeLeft == 5)
-        resumedClock.advance(to: 10_005)
+        precondition(resumedClock.elapsed == clock.elapsed && resumedClock.freezeLeft == 3)
+        resumedClock.advance(to: 10_003)
         precondition(resumedClock.elapsed == clock.elapsed && !resumedClock.progressFrozen)
+        resumedClock.advance(to: 10_003.5)
         var resumedScoring = restored.progress.scoring
         resumedScoring.expire(at: resumedClock.time)
         precondition(resumedScoring.multiplier == 1 && resumedScoring.bestCombo == 2)
         var resumedStages = restored.stages
         precondition(resumedStages.advance(.at(elapsed: resumedClock.elapsed), elapsed: resumedClock.elapsed) == nil)
-        precondition(resumedStages.advance(.at(elapsed: 200), elapsed: 200) == .transition(.medium))
+        precondition(resumedStages.advance(.at(elapsed: 800), elapsed: 800) == .transition(.hard))
 
         // An invalid replacement cannot overwrite a valid checkpoint.
         save.schema = -1

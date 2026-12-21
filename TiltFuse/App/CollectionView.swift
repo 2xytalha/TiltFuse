@@ -45,6 +45,7 @@ struct CollectionView: View {
                         page = .themes
                     }
                 }
+                if page == .missions { streakCard }
                 starCard
                 if page == .missions {
                     missions
@@ -61,6 +62,54 @@ struct CollectionView: View {
                 store.refresh()
             }
         }
+    }
+
+    private var streakCard: some View {
+        let count = store.progress.streak
+        let earned = store.progress.isUnlocked(.aurora)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Text(language(.loginStreak))
+                    .font(.system(.headline, design: .rounded, weight: .heavy))
+                Spacer(minLength: 2)
+                Text(language(.streakDays, language.number(Int64(count))))
+                    .font(.system(.subheadline, design: .rounded, weight: .bold))
+                    .foregroundStyle(TiltFuseColors.rushBlue)
+                    .monospacedDigit()
+            }
+            HStack(spacing: 4) {
+                ForEach(1...CollectionProgress.goal, id: \.self) { day in
+                    let checked = day <= count
+                    VStack(spacing: 5) {
+                        ZStack {
+                            if day == CollectionProgress.goal {
+                                ThemedBlockFace(color: .violet, theme: .aurora)
+                                    .frame(width: 31, height: 31)
+                            } else if checked {
+                                Image(systemName: "star.fill")
+                                    .foregroundStyle(TiltFuseColors.gold)
+                            } else {
+                                Text(language.number(Int64(day)))
+                                    .font(.system(.caption, design: .rounded, weight: .bold))
+                                    .foregroundStyle(TiltFuseColors.mutedInk)
+                            }
+                        }
+                        .frame(height: 32)
+                        Capsule().fill(checked ? TiltFuseColors.rushBlue : TiltFuseColors.sky)
+                            .frame(height: 6)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .accessibilityHidden(true)
+            Text(earned ? language(.themeWon, language(.themeAurora)) : language(.streakHint))
+                .font(.system(.caption, design: .rounded, weight: .semibold))
+                .foregroundStyle(earned ? TiltFuseColors.mint : TiltFuseColors.mutedInk)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(15)
+        .arcadeCard(22, accent: TiltFuseColors.rim)
+        .accessibilityElement(children: .combine)
     }
 
     private var starCard: some View {
@@ -172,8 +221,13 @@ struct CollectionView: View {
                 Text(language(theme.title))
                     .font(.system(.headline, design: .rounded, weight: .black))
                 Spacer(minLength: 4)
-                if !unlocked {
-                    Label(language(.unlockAtStars, language.number(Int64(theme.starsRequired))),
+                if theme == .aurora {
+                    Label(language(.streakLock), systemImage: unlocked ? "checkmark.seal.fill" : "lock.fill")
+                        .font(.system(.caption, design: .rounded, weight: .heavy))
+                        .foregroundStyle(TiltFuseColors.dailyInk)
+                        .multilineTextAlignment(.trailing)
+                } else if !unlocked, let threshold = theme.starsRequired {
+                    Label(language(.unlockAtStars, language.number(Int64(threshold))),
                           systemImage: "lock.fill")
                         .font(.system(.caption, design: .rounded, weight: .heavy))
                         .foregroundStyle(TiltFuseColors.mutedInk)

@@ -4,6 +4,9 @@ import Combine
 
 @MainActor
 struct GameRoot: View {
+    let introFinished: Bool
+    @State private var arrival: CollectionReward?
+    @State private var clockPop = false
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(GameLanguage.storageKey) private var language = GameLanguage.preferred(Locale.preferredLanguages)
@@ -49,6 +52,28 @@ struct GameRoot: View {
             .environment(\.gameLanguage, language)
             .environment(\.locale, language.locale)
             .preferredColorScheme(.light)
+            .overlay(alignment: .top) {
+                if let arrival, !showingGame, phase == .active, dialog == nil, !showingTutorial {
+                    arrivalNotice(arrival)
+                        .padding(.top, 6)
+                        .transition(.opacity)
+                        .allowsHitTesting(false)
+                }
+            }
+            .task(id: !introFinished && phase == .active) {
+                guard !introFinished, phase == .active, !reduceMotion else { return }
+                do { try await Task.sleep(for: .milliseconds(460)) } catch { return }
+                if phase == .active { manager.audio.interfaceCue(.assemble) }
+            }
+            .task(id: introFinished && phase == .active) {
+                guard introFinished, phase == .active else { return }
+                await watchVisits()
+            }
+            .task(id: arrival) {
+                guard arrival != nil else { return }
+                do { try await Task.sleep(for: .seconds(2.25)) } catch { return }
+                withAnimation(.easeOut(duration: 0.18)) { arrival = nil }
+            }
             .task(id: manager.damageSerial) {
                 guard showingGame, manager.damageSerial > 0 else { return }
                 flashOpacity = reduceMotion ? 0.20 : 0.43
@@ -56,6 +81,40 @@ struct GameRoot: View {
                 guard !Task.isCancelled else { return }
                 withAnimation(.easeOut(duration: 0.28)) { flashOpacity = 0 }
             }
+    }
+
+    private func watchVisits() async {
+        while !Task.isCancelled, phase == .active {
+            if let reward = manager.collection.checkIn() {
+                if !manuallyPaused { manager.audio.reward(reward) }
+                if !showingGame { arrival = reward }
+            }
+            // Also handles uninterrupted play across the same UTC reset as missions.
+            let tomorrow = LeaderboardRules.utcStart(of: .now).addingTimeInterval(86_400)
+            do { try await Task.sleep(for: .seconds(max(1, tomorrow.timeIntervalSinceNow))) }
+            catch { return }
+        }
+    }
+
+    private func arrivalNotice(_ reward: CollectionReward) -> some View {
+        HStack(spacing: 9) {
+            if let theme = reward.unlocked {
+                ThemedBlockFace(color: .violet, theme: theme).frame(width: 34, height: 34)
+                Text(language(.themeWon, language(theme.title)))
+            } else {
+                Text(language(.loginBonus))
+                Text(language(.streakDays, language.number(Int64(reward.streak ?? 1))))
+                    .foregroundStyle(TiltFuseColors.rushBlue)
+            }
+            Label("+" + language.number(Int64(reward.stars)), systemImage: "star.fill")
+                .foregroundStyle(TiltFuseColors.rushOrange)
+        }
+        .font(.system(.subheadline, design: .rounded, weight: .heavy))
+        .foregroundStyle(TiltFuseColors.ink)
+        .padding(.horizontal, 16).frame(minHeight: 46)
+        .arcadeCard(23, fill: .white, accent: TiltFuseColors.gold)
+        .padding(.horizontal, 12)
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
@@ -325,10 +384,19 @@ struct GameRoot: View {
             .hudCard(expiring ? TiltFuseColors.rose : .white,
                      accent: expiring ? TiltFuseColors.pink : TiltFuseColors.rim)
             .frame(width: 72)
+            .scaleEffect(clockPop ? 1.12 : 1.0)
+            .task(id: manager.timeBonusSerial) {
+                guard timed, manager.timeBonusSerial > 0, !reduceMotion else { clockPop = false; return }
+                do { try await Task.sleep(for: .milliseconds(380)) } catch { return }
+                withAnimation(.easeOut(duration: 0.1)) { clockPop = true }
+                do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
+                withAnimation(.spring(duration: 0.24)) { clockPop = false }
+            }
             .accessibilityElement(children: .combine)
 
             Button {
                 ArcadeFeedback.click()
+                manager.audio.interfaceCue(.pause)
                 scene?.suspend()
                 manuallyPaused = true
             } label: {
@@ -460,7 +528,10 @@ struct GameRoot: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .arcadeCard(18, fill: TiltFuseColors.iris, accent: TiltFuseColors.rushBlue)
                 }
-                MenuAction(language(.resume), symbol: "play.fill") { manuallyPaused = false }
+                MenuAction(language(.resume), symbol: "play.fill") {
+                    manuallyPaused = false
+                    manager.audio.interfaceCue(.resume)
+                }
                 HStack(spacing: 8) {
                     resultMetric(language(.score), value: language.number(manager.score), symbol: "trophy.fill",
                                  accent: TiltFuseColors.rushBlue, fill: .white)

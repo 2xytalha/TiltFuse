@@ -15,7 +15,7 @@ private struct LaunchRoot: View {
     var body: some View {
         ZStack {
             // Initialize the menu and its services once, underneath the intro.
-            GameRoot()
+            GameRoot(introFinished: !showingIntro)
                 .allowsHitTesting(!showingIntro)
                 .accessibilityHidden(showingIntro)
             if showingIntro {

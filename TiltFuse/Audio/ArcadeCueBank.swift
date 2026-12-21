@@ -10,11 +10,16 @@ final class ArcadeCueBank {
     private var melodyReadyAt: TimeInterval = 0
     private var prepared = false
 
+    private let interface: Bool
+
+    init(interface: Bool = false) { self.interface = interface }
+
     func prepare() {
         if !prepared {
             prepared = true
-            for cue in ArcadeCue.allCases {
+            for cue in ArcadeCue.allCases where cue.interface == interface {
                 guard let player = try? AVAudioPlayer(data: cue.waveform()) else { continue }
+                if cue == .toss { player.enableRate = true }
                 players[cue] = player
             }
         }
@@ -24,7 +29,7 @@ final class ArcadeCueBank {
         }
     }
 
-    func play(_ cue: ArcadeCue, volume: Float) {
+    func play(_ cue: ArcadeCue, volume: Float, strength: Float = 1) {
         guard volume > 0, let player = players[cue] else { return }
         // The output-device clock can reset to zero during silence (for
         // example with music muted). Gate repeats by monotonic uptime instead.
@@ -38,7 +43,9 @@ final class ArcadeCueBank {
         guard scheduled - now <= maxWait else { return }
 
         player.currentTime = 0
-        player.volume = cue.gain * min(1, max(0, volume))
+        let amount = min(1, max(0, strength))
+        if cue == .toss { player.rate = 0.82 + amount * 0.38 }
+        player.volume = cue.gain * min(1, max(0, volume)) * amount
         let played: Bool
         if scheduled > now + 0.01 {
             played = player.play(atTime: player.deviceCurrentTime + scheduled - now)
