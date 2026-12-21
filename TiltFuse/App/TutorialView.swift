@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct TutorialView: View {
     let tiltEnabled: Bool
@@ -52,6 +53,7 @@ struct TutorialView: View {
                 PracticeBoard(lesson: lesson, tiltEnabled: tiltEnabled, theme: theme, solved: $solved)
                     .id(lesson)
                     .aspectRatio(7.0 / 6.0, contentMode: .fit)
+                    .frame(maxWidth: 400)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(language(lesson.message(solved: solved, tilt: tiltEnabled)))
                     .accessibilityAction {
@@ -87,6 +89,7 @@ private struct PracticeBoard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var position: CGPoint
     @State private var dragging = false
+    @State private var windowAnchor = UIView()
     @State private var guide = false
     @State private var burst = false
 
@@ -134,6 +137,7 @@ private struct PracticeBoard: View {
             .contentShape(Rectangle())
             .highPriorityGesture(drag(unit))
         }
+        .background { TutorialWindowAnchor(anchor: windowAnchor).allowsHitTesting(false) }
         .onAppear { guide = true }
         .onChange(of: solved) { _, value in
             guard value else { return }
@@ -149,7 +153,7 @@ private struct PracticeBoard: View {
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .milliseconds(20)) } catch { return }
                 guard falling else { return }
-                sensor.update()
+                sensor.update(in: windowAnchor.window)
                 physics.update(gravityX: sensor.gravityX, delta: 0.02)
                 if !dragging {
                     position.x = min(6, max(0, position.x + CGFloat(physics.tilt) * 0.16))
@@ -283,4 +287,11 @@ private struct PracticeBoard: View {
             .foregroundStyle(tint)
             .scaleEffect(burst || reduceMotion ? 1 : 0.5)
     }
+}
+
+/// Resolve the tutorial's own scene instead of assuming a full-screen window.
+private struct TutorialWindowAnchor: UIViewRepresentable {
+    let anchor: UIView
+    func makeUIView(context: Context) -> UIView { anchor }
+    func updateUIView(_ uiView: UIView, context: Context) {}
 }

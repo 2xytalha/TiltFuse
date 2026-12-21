@@ -5,13 +5,7 @@ import UIKit
 enum ArcadeFeedback {
     private static let impact = UIImpactFeedbackGenerator(style: .light)
 
-    private static var lastTap = -Double.infinity
-
     static func click() {
-        // Button actions and the menu-wide tap gesture can share one touch.
-        let now = ProcessInfo.processInfo.systemUptime
-        guard now - lastTap > 0.055 else { return }
-        lastTap = now
         let defaults = UserDefaults.standard
         let legacy = (defaults.object(forKey: "tiltfuse.soundEffectsEnabled") as? Bool) ?? true
         let volume = defaults.object(forKey: "tiltfuse.effectsVolume") as? Double
@@ -80,6 +74,10 @@ struct SettingsRow: View {
 
 struct MainMenu: View {
     @Environment(\.gameLanguage) private var language
+    @Environment(\.wideMenu) private var wide
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let introFinished: Bool
     let savedEndless: EndlessSave?
     let start: (GameMode) -> Void
     let resumeEndless: () -> Void
@@ -89,55 +87,77 @@ struct MainMenu: View {
     @State private var endlessExpanded = false
 
     var body: some View {
-        RushPage(animated: true) {
+        let layout = wide ? AnyLayout(HStackLayout(spacing: 24)) : AnyLayout(VStackLayout(spacing: 11))
+        let large = sizeClass == .regular
+        return RushPage(animated: true, tapBackground: true, introFinished: introFinished) {
             VStack(spacing: 11) {
                 Image("DropRushWordmark")
                     .resizable()
                     .scaledToFit()
-                    .frame(maxWidth: 282, maxHeight: 184)
+                    .frame(maxWidth: wide ? 252 : (large ? 342 : 282),
+                           maxHeight: wide ? 152 : (large ? 228 : 184))
                     .padding(.horizontal, 20)
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel("Drop Rush")
                     .accessibilityAddTraits(.isHeader)
 
-                VStack(spacing: 9) {
-                    ForEach(GameMode.allCases, id: \.self) { mode in
-                        if mode == .daily {
-                            // Re-read the record after midnight even when the menu stays open.
-                            TimelineView(.everyMinute) { context in
-                                ModeCard(mode: mode, day: DailyChallenge(date: context.date), start: start)
-                            }
-                        } else {
-                            ModeCard(mode: mode, day: nil, hasSave: mode == .endless && savedEndless != nil,
-                                     expanded: endlessExpanded && mode == .endless) { selected in
-                                if selected == .endless, savedEndless != nil {
-                                    withAnimation(.easeInOut(duration: 0.18)) { endlessExpanded.toggle() }
-                                } else { start(selected) }
-                            }
-                            if mode == .endless, endlessExpanded, savedEndless != nil {
-                                HStack(spacing: 8) {
-                                    MenuAction(language(.newGame), symbol: "plus", primary: false) { start(.endless) }
-                                    MenuAction(language(.resume), symbol: "play.fill", action: resumeEndless)
-                                }
-                                .padding(.horizontal, 4)
-                            }
-                        }
+                layout {
+                    modes.frame(maxWidth: .infinity)
+                    shortcuts.frame(maxWidth: .infinity)
+                }
+                .opacity(introFinished ? 1 : 0)
+                .offset(y: introFinished || reduceMotion ? 0 : 8)
+                .overlay {
+                    if !introFinished {
+                        IntroBlocks().transition(.opacity).allowsHitTesting(false)
                     }
                 }
-
-                HStack(spacing: 8) {
-                    shortcut(.dailyMissions, symbol: "checklist", ramp: TiltFuseColors.springGreenRamp) {
-                        openCollection(.missions)
-                    }
-                    shortcut(.blockThemes, symbol: "square.grid.2x2.fill", ramp: TiltFuseColors.roseRamp) {
-                        openCollection(.themes)
-                    }
-                }
-                shortcut(.leaderboards, symbol: "trophy.fill", ramp: TiltFuseColors.turquoiseRamp,
-                         action: openLeaderboards)
-                shortcut(.settings, symbol: "gearshape.fill", ramp: TiltFuseColors.blueRamp,
-                         compact: true, action: openSettings)
             }
+        }
+    }
+
+    private var modes: some View {
+        VStack(spacing: 9) {
+            ForEach(GameMode.allCases, id: \.self) { mode in
+                if mode == .daily {
+                    // Re-read the record after midnight even when the menu stays open.
+                    TimelineView(.everyMinute) { context in
+                        ModeCard(mode: mode, day: DailyChallenge(date: context.date), start: start)
+                    }
+                } else {
+                    ModeCard(mode: mode, day: nil, hasSave: mode == .endless && savedEndless != nil,
+                             expanded: endlessExpanded && mode == .endless) { selected in
+                        if selected == .endless, savedEndless != nil {
+                            withAnimation(.easeInOut(duration: 0.18)) { endlessExpanded.toggle() }
+                        } else { start(selected) }
+                    }
+                    if mode == .endless, endlessExpanded, savedEndless != nil {
+                        HStack(spacing: 8) {
+                            MenuAction(language(.newGame), symbol: "plus") { start(.endless) }
+                            MenuAction(language(.resume), symbol: "play.fill", action: resumeEndless)
+                        }
+                        .padding(.horizontal, 4)
+                    }
+                }
+            }
+        }
+    }
+
+    private var shortcuts: some View {
+        let layout = wide ? AnyLayout(VStackLayout(spacing: 11)) : AnyLayout(HStackLayout(spacing: 8))
+        return VStack(spacing: 11) {
+            layout {
+                shortcut(.dailyMissions, symbol: "checklist", ramp: TiltFuseColors.springGreenRamp) {
+                    openCollection(.missions)
+                }
+                shortcut(.blockThemes, symbol: "square.grid.2x2.fill", ramp: TiltFuseColors.roseRamp) {
+                    openCollection(.themes)
+                }
+            }
+            shortcut(.leaderboards, symbol: "trophy.fill", ramp: TiltFuseColors.turquoiseRamp,
+                     action: openLeaderboards)
+            shortcut(.settings, symbol: "gearshape.fill", ramp: TiltFuseColors.settingsMenu,
+                     compact: true, action: openSettings)
         }
     }
 
@@ -160,7 +180,7 @@ struct MainMenu: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .font(.system(.subheadline, design: .rounded, weight: .heavy))
-            .foregroundStyle(compact ? Color.white : TiltFuseColors.ink)
+            .foregroundStyle(Color.white)
             .padding(.horizontal, compact ? 19 : 8)
             .padding(.vertical, 7)
             .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 46 : 56)
@@ -181,9 +201,9 @@ private struct ModeCard: View {
 
     private var ramp: LinearGradient {
         switch mode {
-        case .endless: TiltFuseColors.blueRamp
+        case .endless: TiltFuseColors.endlessMenu
         case .blitz: TiltFuseColors.goldRamp
-        case .daily: TiltFuseColors.dailyRamp
+        case .daily: TiltFuseColors.dailyMenu
         }
     }
 
@@ -231,7 +251,7 @@ private struct ModeCard: View {
                     .lineLimit(1).minimumScaleFactor(0.67)
                     .font(.system(.caption, design: .rounded, weight: .heavy))
                     .padding(.horizontal, 9).padding(.vertical, 4)
-                    .background(.white.opacity(mode == .blitz ? 0.34 : 0.17), in: Capsule())
+                    .background(TiltFuseColors.ink.opacity(0.22), in: Capsule())
                     .padding(.top, 1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -240,7 +260,7 @@ private struct ModeCard: View {
                     .frame(width: 30, height: 30)
                     .accessibilityHidden(true)
             }
-            .foregroundStyle(mode == .blitz ? TiltFuseColors.ink : Color.white)
+            .foregroundStyle(Color.white)
             .padding(.horizontal, 13)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 94)

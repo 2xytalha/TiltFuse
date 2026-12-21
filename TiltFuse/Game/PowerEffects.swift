@@ -82,11 +82,11 @@ final class PowerEffects {
             }
         }
         guard animated else { return }
-        for i in 0..<12 {
+        for i in 0..<8 {
             let fleck = SKSpriteNode(texture: ArcadeTextures.sparkle)
             let direction: CGFloat = i.isMultiple(of: 2) ? 1 : -1
             let x = direction * (size.width / 2 - 7)
-            let y = CGFloat((i * 137) % 548) - 274
+            let y = CGFloat(i / 2) * 140 - 226 + (direction < 0 ? 38 : 0)
             fleck.position = CGPoint(x: x, y: y)
             fleck.size = CGSize(width: 6, height: frozen ? 6 : 11)
             fleck.color = frozen ? .white : .yellow
@@ -101,6 +101,23 @@ final class PowerEffects {
         }
     }
 
+    private static let fractures: SKTexture = {
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 34, height: 340)).image { renderer in
+            let context = renderer.cgContext
+            context.setStrokeColor(UIColor.white.cgColor)
+            context.setLineWidth(1.5)
+            for i in -2...2 {
+                let y = CGFloat(170 + i * 66)
+                context.move(to: CGPoint(x: 0, y: y))
+                context.addLine(to: CGPoint(x: 12, y: y - 13))
+                context.addLine(to: CGPoint(x: 9, y: y - 21))
+                context.addLine(to: CGPoint(x: 29, y: y - 32))
+            }
+            context.strokePath()
+        }
+        return SKTexture(image: image)
+    }()
+
     func lastSecond() {
         frame?.run(.sequence([.fadeAlpha(to: 0.4, duration: 0.18), .fadeIn(withDuration: 0.16)]))
     }
@@ -114,18 +131,8 @@ final class PowerEffects {
         transient.addChild(rim)
         if frozen {
             for edge in rim.children.prefix(4) {
-                // Thin fractures branch inward along each ice sheet.
-                let path = CGMutablePath()
-                for i in -2...2 {
-                    let y = CGFloat(i * 66)
-                    path.move(to: CGPoint(x: 0, y: y))
-                    path.addLine(to: CGPoint(x: 12, y: y + 13))
-                    path.addLine(to: CGPoint(x: 9, y: y + 21))
-                    path.addLine(to: CGPoint(x: 29, y: y + 32))
-                }
-                let crack = SKShapeNode(path: path)
-                crack.strokeColor = .white
-                crack.lineWidth = 1.5
+                let crack = SKSpriteNode(texture: Self.fractures)
+                crack.anchorPoint = CGPoint(x: 0, y: 0.5)
                 edge.addChild(crack)
             }
         }

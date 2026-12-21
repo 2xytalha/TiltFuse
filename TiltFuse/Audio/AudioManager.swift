@@ -1,7 +1,59 @@
 import AVFoundation
 
+/// The consumer creates and owns every player. FIFO commands keep a queued
+/// match, pause and resume in order without crossing actors with AV objects.
+private final class AudioChannel<Output>: Sendable {
+    typealias Command = @Sendable (Output) -> Void
+    private let input: AsyncStream<Command>.Continuation
+
+    init(make: @escaping @Sendable () -> Output) {
+        let (stream, input) = AsyncStream<Command>.makeStream()
+        self.input = input
+        Task.detached(priority: .userInitiated) {
+            let output = make()
+            for await command in stream { command(output) }
+        }
+    }
+
+    func send(_ command: @escaping Command) { input.yield(command) }
+    deinit { input.finish() }
+}
+
 @MainActor
 final class AudioManager {
+    private let channel = AudioChannel { AudioOutput() }
+    var musicVolume: Float = 0.32 {
+        didSet { channel.send { [musicVolume] in $0.musicVolume = musicVolume } }
+    }
+    var effectsVolume: Float = 1 {
+        didSet { channel.send { [effectsVolume] in $0.effectsVolume = effectsVolume } }
+    }
+
+    func apply(_ playback: AudioPlayback) { channel.send { $0.apply(playback) } }
+    func suspend() { channel.send { $0.suspend() } }
+    func setStage(_ next: DifficultyProfile.Stage) { channel.send { $0.setStage(next) } }
+    func resetRound(playStart: Bool = true) { channel.send { $0.resetRound(playStart: playStart) } }
+    func playStageSweep() { channel.send { $0.playStageSweep() } }
+    func interfaceCue(_ cue: ArcadeCue) { channel.send { $0.interfaceCue(cue) } }
+    func reward(_ reward: CollectionReward) {
+        let checkIn = reward.streak != nil
+        let unlocked = reward.unlocked != nil
+        channel.send { $0.reward(checkIn: checkIn, unlocked: unlocked) }
+    }
+    func cue(_ cue: ArcadeCue, strength: Float = 1) {
+        guard effectsVolume > 0 else { return }
+        channel.send { $0.cue(cue, strength: strength) }
+    }
+    func pop(reward: MatchReward, chain: Int) {
+        guard effectsVolume > 0 else { return }
+        channel.send { $0.pop(reward: reward, chain: chain) }
+    }
+    func finishRound(cue: ArcadeCue = .gameOver, record: Bool = false) {
+        channel.send { $0.finishRound(cue: cue, record: record) }
+    }
+}
+
+private final class AudioOutput {
     var musicVolume: Float = 0.32 { didSet { music?.volume = musicVolume } }
     var effectsVolume: Float = 1 {
         didSet {
@@ -63,7 +115,11 @@ final class AudioManager {
         }
         if playback.music == .play {
             playMusic()
-            if effectsVolume > 0 && !playback.effects { cueBank.prepare() }
+            if effectsVolume > 0 && !playback.effects {
+                uiBank.prepare()
+                prepareMatchPlayers()
+                cueBank.prepare()
+            }
         }
         if playback.effects {
             resumeEffects()
@@ -82,12 +138,12 @@ final class AudioManager {
         uiBank.play(cue, volume: effectsVolume)
     }
 
-    func reward(_ reward: CollectionReward) {
+    func reward(checkIn: Bool, unlocked: Bool) {
         guard effectsVolume > 0 else { return }
         uiBank.prepare()
-        uiBank.play(reward.streak == nil ? .mission : .checkIn, volume: effectsVolume)
+        uiBank.play(checkIn ? .checkIn : .mission, volume: effectsVolume)
         uiBank.play(.star, volume: effectsVolume)
-        if reward.unlocked != nil { uiBank.play(.themeUnlock, volume: effectsVolume) }
+        if unlocked { uiBank.play(.themeUnlock, volume: effectsVolume) }
     }
 
     func cue(_ cue: ArcadeCue, strength: Float = 1) {
@@ -119,6 +175,12 @@ final class AudioManager {
 
     private func resumeEffects() {
         guard !effectsActive else { return }
+        prepareMatchPlayers()
+        cueBank.prepare()
+        effectsActive = true
+    }
+
+    private func prepareMatchPlayers() {
         if voices.isEmpty {
             for band in 0..<3 {
                 let pitch = stage.effectRate * (1 + 0.035 * Double(band))
@@ -127,9 +189,6 @@ final class AudioManager {
         }
         if comboVoices.isEmpty { comboVoices = makePool("combo", rate: stage.effectRate) }
         if whooshVoices.isEmpty { whooshVoices = makePool("whoosh") }
-        cueBank.prepare()
-        effectsActive = true
-        for voice in voices + comboVoices + whooshVoices { _ = voice.prepareToPlay() }
     }
 
     private func makePool(_ name: String, count: Int = 4, rate: Double = 1) -> [AVAudioPlayer] {
@@ -141,12 +200,18 @@ final class AudioManager {
             retimed = nil
         }
         return (0..<count).compactMap { _ -> AVAudioPlayer? in
-            if let retimed, let player = try? AVAudioPlayer(data: retimed) { return player }
-            guard let player = try? AVAudioPlayer(contentsOf: url) else { return nil }
-            if rate != 1 {
-                player.enableRate = true
-                player.rate = Float(rate)
+            let player: AVAudioPlayer
+            if let retimed, let adjusted = try? AVAudioPlayer(data: retimed) {
+                player = adjusted
+            } else {
+                guard let original = try? AVAudioPlayer(contentsOf: url) else { return nil }
+                player = original
+                if rate != 1 {
+                    player.enableRate = true
+                    player.rate = Float(rate)
+                }
             }
+            _ = player.prepareToPlay()
             return player
         }
     }
@@ -182,10 +247,9 @@ final class AudioManager {
     }
 
     private func stopMatchEffects() {
-        for voice in voices + comboVoices + whooshVoices {
-            voice.stop()
+        for voice in voices + comboVoices + whooshVoices where voice.isPlaying {
+            voice.pause()
             voice.currentTime = 0
-            if effectsActive { _ = voice.prepareToPlay() }
         }
         cursor = 0
     }
@@ -232,9 +296,17 @@ final class AudioManager {
 
 /// Short, pre-rendered two-tone click. Its own voices stay available when
 /// gameplay effects are suspended in the menus.
-@MainActor
 enum MenuTap {
-    private static let voices: [AVAudioPlayer] = {
+    private static let channel = AudioChannel { TapPlayers() }
+    static func prepare() { _ = channel }
+    static func play(volume: Double) {
+        guard volume > 0 else { return }
+        channel.send { $0.play(volume: volume) }
+    }
+}
+
+private final class TapPlayers {
+    private let voices: [AVAudioPlayer] = {
         let wave = TapSound.waveform()
         return (0..<3).compactMap { _ in
             guard let player = try? AVAudioPlayer(data: wave) else { return nil }
@@ -243,9 +315,7 @@ enum MenuTap {
         }
     }()
 
-    static func prepare() { _ = voices }
-
-    static func play(volume: Double) {
+    func play(volume: Double) {
         guard volume > 0, let player = voices.first(where: { !$0.isPlaying }) else { return }
         player.volume = Float(min(1, volume))
         player.currentTime = 0

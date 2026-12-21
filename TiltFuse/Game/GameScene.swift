@@ -1,8 +1,9 @@
 import SpriteKit
+import OSLog
 
 @MainActor
 final class GameScene: SKScene {
-    static let boardSize = CGSize(width: 360, height: 640)
+    static let boardSize = RoundLayout.sceneSize
 
     private enum Input {
         case bonus(Double)
@@ -81,7 +82,9 @@ final class GameScene: SKScene {
     private var bonuses = FlyBySchedule()
     private let powerEffects = PowerEffects()
     private var physicsCues = PhysicsCueGate()
-    private var floorSpeeds: [ObjectIdentifier: Double] = [:]
+    private var nextWarningSample = 0.0
+    private var timing = FrameTiming()
+    private static let performance = Logger(subsystem: "com.talhaates.droprush", category: "Frames")
     private var animatePower: Bool { !reduceMotion && renderBudget == .full }
 
     private func refreshPowerEffects() {
@@ -449,6 +452,13 @@ final class GameScene: SKScene {
         inputs.append(.cancel)
     }
 
+    func viewportChanged() {
+        // A drag sampled in the old coordinate space cannot become a fling.
+        guard activeTouch != nil || hold != nil || !inputs.isEmpty else { return }
+        activeTouch = nil
+        inputs = [.cancel]
+    }
+
     func suspend() {
         guard !disposed else { return }
         clock.suspend()
@@ -515,6 +525,9 @@ final class GameScene: SKScene {
         defer { saveEndless(force: false) }
         frameDelta = previousFrame.map { max(0, currentTime - $0) } ?? 0
         previousFrame = currentTime
+        if let report = timing.observe(delta: frameDelta) {
+            Self.performance.info("10s fps=\(report.fps, privacy: .public) framesOver25ms=\(report.slow, privacy: .public) longestMs=\(report.worstMS, privacy: .public)")
+        }
         clock.advance(to: currentTime)
         // Expiry wins over touches and matches queued by the previous frame.
         if manager?.expireBlitz(at: clock.elapsed) == true {
@@ -588,7 +601,7 @@ final class GameScene: SKScene {
         }
         spawnIfDue()
         updateIncoming()
-        samplePhysicsCues()
+        sampleStackWarning()
 
         if !calibrated {
             motionSamples = blocks.compactMapValues { block in
@@ -1036,7 +1049,7 @@ final class GameScene: SKScene {
     }
 
     private func updateTilt() {
-        manager?.tilt.update()
+        manager?.tilt.update(in: view?.window)
         tiltPhysics.update(gravityX: manager?.tilt.gravityX, delta: frameDelta)
         let gravity = tiltPhysics.gravity
         let next = CGVector(dx: CGFloat(gravity.x), dy: CGFloat(gravity.y))
@@ -1270,28 +1283,21 @@ final class GameScene: SKScene {
         planAimAssist(for: block, velocity: target)
     }
 
-    // Snapshot only floor-bound speeds before SpriteKit resolves the impact.
-    // A guided descent brakes just short of the floor and can finish without
-    // a contact event. That path shares the same debounce as physical hits.
-    private func samplePhysicsCues() {
-        floorSpeeds.removeAll(keepingCapacity: true)
+    // Audio-only sampling. Damage, matches and floor contacts remain frame accurate.
+    private func sampleStackWarning() {
+        guard clock.activeTime >= nextWarningSample else { return }
+        nextWarningSample = clock.activeTime + 0.1
         guard let manager, manager.audio.effectsVolume > 0 else { return }
         let line = CeilingLayout.dangerY(height: Double(size.height))
         var clearance = Double.infinity
         for (id, block) in blocks where id != hold?.id {
             let y = Double(block.position.y)
-            guard let body = block.physicsBody else { continue }
-            if y < 95, body.velocity.dy < 0 {
-                floorSpeeds[ObjectIdentifier(body)] = Double(-body.velocity.dy * unitsPerVelocity)
-            }
             guard y + BlockLayout.radius > line - 54, incoming[id] == nil,
                   !spawnProtected.contains(id), !fusingIDs.contains(id),
+                  let body = block.physicsBody,
                   body.isResting || hypot(body.velocity.dx, body.velocity.dy) * unitsPerVelocity < 45
             else { continue }
-            let center = PlayVector(x: 0, y: y)
-            let outline = ContactGeometry.corners(center: center, angle: Double(block.zRotation))
-            let top = outline.map(\.y).max() ?? y
-            clearance = min(clearance, line - top)
+            clearance = min(clearance, line - y - ContactGeometry.verticalExtent(angle: Double(block.zRotation)))
         }
         if physicsCues.danger(clearance: clearance, time: clock.activeTime),
            clearance > 0 || manager.mode.usesOverflow {
@@ -1312,7 +1318,8 @@ final class GameScene: SKScene {
             let wallID = ObjectIdentifier(wall)
             for event in events where event.floorHit && (event.first == wallID || event.second == wallID) {
                 let other = event.first == wallID ? event.second : event.first
-                if let speed = floorSpeeds[other] { playLanding(speed) }
+                if let hold, let held = blocks[hold.id]?.physicsBody, ObjectIdentifier(held) == other { continue }
+                playLanding(Double(event.floorSpeed * unitsPerVelocity))
             }
         }
         // Retire the visuals in this simulation pass, even during hitstop.

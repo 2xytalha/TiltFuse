@@ -26,23 +26,22 @@ enum TiltFuseColors {
         colors: [Color(red: 0.02, green: 0.48, blue: 0.88), rushBlue],
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
-    static let goldRamp = LinearGradient(
-        colors: [Color(red: 1, green: 0.83, blue: 0.33), gold],
-        startPoint: .topLeading, endPoint: .bottomTrailing
-    )
-    // Lighter block colors distinguish menu shortcuts from the three game modes.
-    static let springGreenRamp = LinearGradient(
-        colors: [Color(red: 0.74, green: 1, blue: 0.57), Color(red: 0.29, green: 0.88, blue: 0.49)],
-        startPoint: .topLeading, endPoint: .bottomTrailing
-    )
-    static let roseRamp = LinearGradient(
-        colors: [Color(red: 1, green: 0.79, blue: 0.88), Color(red: 1, green: 0.48, blue: 0.72)],
-        startPoint: .topLeading, endPoint: .bottomTrailing
-    )
-    static let turquoiseRamp = LinearGradient(
-        colors: [Color(red: 0.52, green: 0.98, blue: 0.94), Color(red: 0.11, green: 0.83, blue: 0.86)],
-        startPoint: .topLeading, endPoint: .bottomTrailing
-    )
+    private static func menuRamp(_ from: UInt32, _ to: UInt32) -> LinearGradient {
+        func color(_ rgb: UInt32) -> Color {
+            Color(red: Double(rgb >> 16) / 255, green: Double((rgb >> 8) & 255) / 255,
+                  blue: Double(rgb & 255) / 255)
+        }
+        return LinearGradient(colors: [color(from), color(to)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    static let endlessMenu = menuRamp(0x1764D0, 0x124BB2)
+    static let goldRamp = menuRamp(0xC54A06, 0xAB3606)
+    static let dailyMenu = menuRamp(0x8042DA, 0x612BBF)
+    static let springGreenRamp = menuRamp(0x087B60, 0x056650)
+    static let roseRamp = menuRamp(0xCA3069, 0xAB2058)
+    static let turquoiseRamp = menuRamp(0x08758D, 0x085D80)
+    static let settingsMenu = menuRamp(0x215BB8, 0x164596)
+
     static let canvas = LinearGradient(
         colors: [Color(red: 0.73, green: 0.93, blue: 1), sky, cream],
         startPoint: .topLeading, endPoint: .bottomTrailing
@@ -71,29 +70,52 @@ extension View {
 
 /// One scroll container per menu. It centers short pages and gives compact
 /// screens and large accessibility fonts enough scrollable room.
+extension EnvironmentValues {
+    @Entry var wideMenu: Bool = false
+}
+
 struct RushPage<Content: View>: View {
     let animated: Bool
     private let content: Content
 
-    init(animated: Bool = false, @ViewBuilder content: () -> Content) {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private let tapBackground: Bool
+    private let introFinished: Bool
+
+    init(animated: Bool = false, tapBackground: Bool = false, introFinished: Bool = true,
+         @ViewBuilder content: () -> Content) {
+        self.tapBackground = tapBackground
+        self.introFinished = introFinished
         self.animated = animated
         self.content = content()
     }
 
     var body: some View {
         GeometryReader { geometry in
+            let width = geometry.size.width
+            let wide = animated && width >= 760 && width > geometry.size.height
             ScrollView {
                 content
-                    .frame(maxWidth: 390)
-                    .padding(.horizontal, 22)
+                    .environment(\.wideMenu, wide)
+                    .dynamicTypeSize(width >= 600 && typeSize == .large ? .xLarge : typeSize)
+                    .frame(maxWidth: wide ? 900 : (width >= 600 ? 530 : 390))
+                    .padding(.horizontal, width < 360 ? 12 : 22)
                     .padding(.vertical, 18)
                     .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+                    .background {
+                        if tapBackground {
+                            Color.clear.contentShape(Rectangle())
+                                .onTapGesture { ArcadeFeedback.click() }
+                                .accessibilityHidden(true)
+                        }
+                    }
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
         }
         .background {
-            RushBackdrop(animated: animated).ignoresSafeArea()
+            RushBackdrop(animated: animated && introFinished).ignoresSafeArea()
+            if !introFinished { Color("LaunchSky").ignoresSafeArea().transition(.opacity) }
         }
     }
 }

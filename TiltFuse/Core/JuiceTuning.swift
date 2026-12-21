@@ -5,7 +5,7 @@ enum JuiceTuning {
     static let descentScale = 0.80
     static let gravity = -9.8 * descentScale
 
-    static let audioVoiceCapacity = 24
+    static let audioVoiceCapacity = 12
     static let particlePoolCapacity = 48
     static let particlesPerBlock = 8
     static let reducedParticlesPerBlock = 3

@@ -128,7 +128,7 @@ struct GameRoot: View {
         } else if showingSettings {
             settingsScreen
         } else {
-            MainMenu(savedEndless: savedEndless, start: selectMode,
+            MainMenu(introFinished: introFinished, savedEndless: savedEndless, start: selectMode,
                      resumeEndless: resumeSavedEndless, openSettings: { showingSettings = true },
                      openLeaderboards: { showingLeaderboards = true },
                      openCollection: { collectionPage = $0 })
@@ -179,10 +179,6 @@ struct GameRoot: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(ink)
             .background { pageBackdrop }
-            .contentShape(Rectangle())
-            .simultaneousGesture(TapGesture().onEnded {
-                if !showingGame { ArcadeFeedback.click() }
-            }, including: showingGame ? .subviews : .all)
             .disabled(dialog != nil || showingTutorial)
             .accessibilityHidden(dialog != nil || showingTutorial)
             .overlay { activeDialog }
@@ -275,25 +271,18 @@ struct GameRoot: View {
     private var gameplay: some View {
         ZStack {
             GeometryReader { geometry in
-                let width = max(0, geometry.size.width - 20)
-                let compact = geometry.size.height < 680
-                let gap: CGFloat = compact ? 6 : 8
-                let footerHeight: CGFloat = compact ? 84 : 90
-                let headerHeight: CGFloat = 48
-                let room = max(0, geometry.size.height - headerHeight - footerHeight - 2 * gap - 8)
-                let ratio = GameScene.boardSize.width / GameScene.boardSize.height
-                let boardWidth = min(width, room * ratio)
-                let panelWidth = min(width, max(340, boardWidth))
-                VStack(spacing: gap) {
-                    header
-                        .frame(width: panelWidth, height: headerHeight)
+                let layout = RoundLayout(size: geometry.size)
+                ZStack(alignment: .topLeading) {
+                    // Preserve SpriteView identity across rotation and window resizing.
                     playfield
-                        .frame(width: boardWidth, height: boardWidth / ratio)
-                        .frame(maxHeight: .infinity, alignment: .top)
-                    RoundFooter(manager: manager, theme: manager.collection.theme)
-                        .frame(width: panelWidth, height: footerHeight)
+                        .frame(width: layout.board.width, height: layout.board.height)
+                        .position(x: layout.board.midX, y: layout.board.midY)
+                        .onChange(of: geometry.size) { _, _ in scene?.viewportChanged() }
+                    header(stacked: layout.sidePanels)
+                        .roundPanel(layout.header, scale: layout.scale)
+                    RoundFooter(manager: manager, theme: manager.collection.theme, stacked: layout.sidePanels)
+                        .roundPanel(layout.footer, scale: layout.scale)
                 }
-                .padding(.vertical, 4)
                 .frame(width: geometry.size.width, height: geometry.size.height)
             }
             .accessibilityHidden(!isPlaying)
@@ -350,10 +339,11 @@ struct GameRoot: View {
 
     }
 
-    private var header: some View {
+    private func header(stacked: Bool) -> some View {
         let timed = manager.mode == .blitz
         let expiring = timed && manager.timeLeft <= 10
-        return HStack(spacing: 5) {
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 5))
+        return layout {
             VStack(spacing: 1) {
                 Label(language.caps(.score), systemImage: "trophy.fill")
                     .foregroundStyle(TiltFuseColors.rushBlue)
@@ -364,12 +354,13 @@ struct GameRoot: View {
             }
             .padding(.horizontal, 6)
             .hudCard(.white, accent: TiltFuseColors.electric)
+            .frame(height: stacked ? 72 : nil)
             .layoutPriority(1)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(language(.score) + " " + language.number(manager.score))
 
             modeIndicator
-                .frame(width: 78)
+                .frame(width: stacked ? nil : 78)
 
             VStack(spacing: 1) {
                 Label(timed ? language.caps(.left) : language.caps(.time), systemImage: timed ? "bolt.fill" : "clock")
@@ -383,7 +374,7 @@ struct GameRoot: View {
             .foregroundStyle(expiring ? TiltFuseColors.pink : ink)
             .hudCard(expiring ? TiltFuseColors.rose : .white,
                      accent: expiring ? TiltFuseColors.pink : TiltFuseColors.rim)
-            .frame(width: 72)
+            .frame(width: stacked ? nil : 72)
             .scaleEffect(clockPop ? 1.12 : 1.0)
             .task(id: manager.timeBonusSerial) {
                 guard timed, manager.timeBonusSerial > 0, !reduceMotion else { clockPop = false; return }
@@ -475,7 +466,7 @@ struct GameRoot: View {
     }
 
     private var settingsScreen: some View {
-        RushPage {
+        RushPage(tapBackground: true) {
             VStack(spacing: 10) {
                 RushHeader(title: language(.settings), symbol: "gearshape.fill", accent: TiltFuseColors.rushBlue)
                 SettingsRow(item: .language) { dialog = .language }
@@ -685,6 +676,12 @@ struct GameRoot: View {
 }
 
 private extension View {
+    func roundPanel(_ rect: CGRect, scale: CGFloat) -> some View {
+        frame(width: rect.width / scale, height: rect.height / scale)
+            .scaleEffect(scale)
+            .position(x: rect.midX, y: rect.midY)
+    }
+
     func hudCard(_ fill: Color, accent: Color = TiltFuseColors.rim) -> some View {
         frame(maxWidth: .infinity, maxHeight: .infinity)
             .arcadeCard(18, fill: fill, accent: accent)
@@ -696,14 +693,16 @@ private struct RoundFooter: View {
     @Environment(\.gameLanguage) private var language
     @ObservedObject var manager: GameManager
     let theme: BlockTheme
+    let stacked: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geometry in
-            let gap: CGFloat = 6
-            let side = min(76, geometry.size.height - 4)
-            let wing = max(0, (geometry.size.width - side) / 2 - gap)
-            HStack(spacing: gap) {
+            let gap: CGFloat = stacked ? 12 : 6
+            let side: CGFloat = stacked ? 92 : min(76, geometry.size.height - 4)
+            let wing = stacked ? geometry.size.width : max(0, (geometry.size.width - side) / 2 - gap)
+            let layout = stacked ? AnyLayout(VStackLayout(spacing: gap)) : AnyLayout(HStackLayout(spacing: gap))
+            layout {
                 VStack(spacing: 4) {
                     if let daily = manager.daily {
                         dailyProgress(daily)
@@ -716,7 +715,7 @@ private struct RoundFooter: View {
                         levelGoal
                     }
                 }
-                .frame(width: wing)
+                .frame(width: wing, height: stacked ? 92 : nil)
                 preview
                     .frame(width: side, height: side)
                 VStack(spacing: 4) {
@@ -728,7 +727,7 @@ private struct RoundFooter: View {
                         factorGoal
                     }
                 }
-                .frame(width: wing)
+                .frame(width: wing, height: stacked ? 92 : nil)
             }
             .font(.system(size: 11, weight: .bold, design: .rounded))
             .lineLimit(1)
@@ -829,7 +828,7 @@ private struct RoundFooter: View {
                     .font(.system(size: 10, weight: .heavy, design: .rounded))
                     .foregroundStyle(TiltFuseColors.rushBlue)
                 ThemedBlockFace(color: color, theme: theme)
-                    .frame(width: 39, height: 39)
+                    .frame(width: stacked ? 54 : 39, height: stacked ? 54 : 39)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .arcadeCard(24, fill: .white, accent: tint)

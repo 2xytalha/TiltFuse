@@ -1,5 +1,5 @@
 import CoreMotion
-import Foundation
+import UIKit
 
 @MainActor
 final class TiltController {
@@ -29,7 +29,9 @@ final class TiltController {
         gravityX = nil
     }
 
-    func update() {
+    private var axis = TiltAxis.upright
+
+    func update(in window: UIWindow?) {
         guard active, let motionSample = motion.deviceMotion,
               ProcessInfo.processInfo.systemUptime - motionSample.timestamp < 0.25 else {
             gravityX = nil
@@ -37,9 +39,29 @@ final class TiltController {
         }
         guard motionSample.timestamp != lastTimestamp else { return }
         lastTimestamp = motionSample.timestamp
+        if let scene = window?.windowScene {
+            let orientation: UIInterfaceOrientation
+            if #available(iOS 26.0, *) {
+                orientation = scene.effectiveGeometry.interfaceOrientation
+            } else {
+                orientation = scene.interfaceOrientation
+            }
+            let next: TiltAxis
+            switch orientation {
+            case .portrait: next = .upright
+            case .portraitUpsideDown: next = .inverted
+            case .landscapeLeft: next = .homeLeft
+            case .landscapeRight: next = .homeRight
+            default: next = axis
+            }
+            if next != axis {
+                axis = next
+                recenter()
+            }
+        }
         let a = motionSample.userAcceleration
         let magnitude = sqrt(a.x * a.x + a.y * a.y + a.z * a.z)
-        let x = motionSample.gravity.x
+        let x = axis.horizontal(x: motionSample.gravity.x, y: motionSample.gravity.y)
         guard magnitude.isFinite, x.isFinite else {
             gravityX = nil
             return

@@ -1,6 +1,20 @@
 import Foundation
 
-/// Portrait-oriented gravity: device +X is screen-right. Ignore roll noise
+/// Interface orientation follows the app window, even when rotation is locked.
+enum TiltAxis: Sendable {
+    case upright, inverted, homeLeft, homeRight
+
+    func horizontal(x: Double, y: Double) -> Double {
+        switch self {
+        case .upright: x
+        case .inverted: -x
+        case .homeLeft: y
+        case .homeRight: -y
+        }
+    }
+}
+
+/// Screen-relative gravity. Ignore roll noise
 /// around neutral, low-pass the remaining signal and retain downward pull
 /// even at the maximum sideways tilt.
 struct TiltPhysics: Sendable {

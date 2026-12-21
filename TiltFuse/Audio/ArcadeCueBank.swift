@@ -1,9 +1,8 @@
 import AVFoundation
 
-/// Prewarmed in-memory players on the main actor. Scheduled melodic accents
+/// Prewarmed in-memory players owned by the audio consumer. Scheduled melodic accents
 /// share a single lane; short tactile cues may overlap with the existing
 /// glass/combos without replacing their tails.
-@MainActor
 final class ArcadeCueBank {
     private var players: [ArcadeCue: AVAudioPlayer] = [:]
     private var ends: [ArcadeCue: TimeInterval] = [:]
@@ -15,17 +14,13 @@ final class ArcadeCueBank {
     init(interface: Bool = false) { self.interface = interface }
 
     func prepare() {
-        if !prepared {
-            prepared = true
-            for cue in ArcadeCue.allCases where cue.interface == interface {
-                guard let player = try? AVAudioPlayer(data: cue.waveform()) else { continue }
-                if cue == .toss { player.enableRate = true }
-                players[cue] = player
-            }
-        }
-        let now = ProcessInfo.processInfo.systemUptime
-        for (cue, player) in players where !player.isPlaying && (ends[cue] ?? 0) <= now {
+        guard !prepared else { return }
+        prepared = true
+        for cue in ArcadeCue.allCases where cue.interface == interface {
+            guard let player = try? AVAudioPlayer(data: cue.waveform()) else { continue }
+            if cue == .toss { player.enableRate = true }
             _ = player.prepareToPlay()
+            players[cue] = player
         }
     }
 
@@ -63,12 +58,13 @@ final class ArcadeCueBank {
         if clamped == 0 {
             stop()
         } else {
-            for (cue, player) in players { player.volume = cue.gain * clamped }
+            for (cue, player) in players where ends[cue] != nil { player.volume = cue.gain * clamped }
         }
     }
 
     func stop(keeping keep: Set<ArcadeCue> = []) {
-        for (cue, player) in players where !keep.contains(cue) {
+        for cue in ends.keys where !keep.contains(cue) {
+            guard let player = players[cue] else { continue }
             player.stop()
             player.currentTime = 0
         }

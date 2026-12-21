@@ -1,4 +1,4 @@
-struct MatchReward {
+struct MatchReward: Sendable {
     let boardClear: Bool
     let combo: Bool
 

@@ -13,7 +13,7 @@ enum CeilingLayout {
     static func touching(center: PlayVector, angle: Double, height: Double) -> Bool {
         let line = dangerY(height: height) - contactTolerance
         guard center.y + BlockLayout.radius >= line else { return false }
-        let top = ContactGeometry.corners(center: center, angle: angle).map(\.y).max() ?? center.y
+        let top = center.y + ContactGeometry.verticalExtent(angle: angle)
         return top >= line
     }
 }

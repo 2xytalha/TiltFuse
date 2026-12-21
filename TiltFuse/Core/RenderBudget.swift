@@ -23,3 +23,29 @@ enum RenderBudget: Equatable, Sendable {
         return self == .full ? JuiceTuning.particlesPerBlock : 4
     }
 }
+
+/// Constant-space local diagnostics. Only active frame deltas enter the sample.
+struct FrameTiming {
+    struct Report {
+        let fps: Int
+        let slow: Int
+        let worstMS: Int
+    }
+
+    private var total = 0.0
+    private var count = 0
+    private var slow = 0
+    private var worst = 0.0
+
+    mutating func observe(delta: Double) -> Report? {
+        guard delta.isFinite, delta > 0 else { return nil }
+        total += delta
+        count += 1
+        if delta > 0.025 { slow += 1 }
+        worst = max(worst, delta)
+        guard total >= 10 else { return nil }
+        defer { self = Self() }
+        return Report(fps: Int((Double(count) / total).rounded()), slow: slow,
+                      worstMS: Int((min(worst, 3600) * 1000).rounded()))
+    }
+}

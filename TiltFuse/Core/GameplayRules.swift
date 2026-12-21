@@ -34,6 +34,14 @@ struct ThrowModel {
 
 // Geometry follows the physical chamfered square, even when the face is enlarged.
 enum ContactGeometry {
+    // Projection of the same eight vertices as corners(), without an array.
+    static func verticalExtent(angle: Double) -> Double {
+        let h = BlockLayout.side * 0.5
+        let k = h - BlockLayout.side * BlockLayout.chamferFraction
+        let a = abs(sin(angle)), b = abs(cos(angle))
+        return h * max(a, b) + k * min(a, b)
+    }
+
     static func corners(center: PlayVector, angle: Double, side: Double = BlockLayout.side) -> [PlayVector] {
         let h = side / 2
         let k = h - side * BlockLayout.chamferFraction
