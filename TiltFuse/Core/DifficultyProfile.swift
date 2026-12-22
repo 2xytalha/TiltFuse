@@ -4,7 +4,8 @@ import Foundation
 struct DifficultyProfile: Equatable, Sendable, Codable {
     private static let unlockSteps = [2, 5, 10, 20, 32, 42, 56, 70]
     static let maximumLevel = 81
-    private static let secondsPerLevel = 20
+    private var legacyTiming: Bool?
+    var secondsPerLevel: Int { legacyTiming == true ? 20 : 15 }
 
     enum Stage: Equatable, Sendable, Codable {
         case opening, medium, hard
@@ -28,7 +29,7 @@ struct DifficultyProfile: Equatable, Sendable, Codable {
     var nextGoal: Goal? {
         guard !isDaily, level < Self.maximumLevel else { return nil }
         return Goal(level: level + 1,
-                    seconds: level * Self.secondsPerLevel)
+                    seconds: level * secondsPerLevel)
     }
 
     static let initial = Self(level: 1, colorCount: 3, paceStep: 0)
@@ -40,11 +41,11 @@ struct DifficultyProfile: Equatable, Sendable, Codable {
     // Fixed v1 drop speed and palette. No leveling or rescue weights.
     static let daily = Self(level: 1, colorCount: 4, paceStep: 6, isDaily: true)
 
-    static func at(elapsed: Double) -> Self {
+    static func at(elapsed: Double, legacy: Bool = false) -> Self {
         let seconds = elapsed.isFinite ? max(0, elapsed) : 0
-        let step = Int(min(Double(maximumLevel - 1), seconds / Double(secondsPerLevel)))
+        let step = Int(min(Double(maximumLevel - 1), seconds / (legacy ? 20 : 15)))
         let count = 3 + Self.unlockSteps.prefix { $0 <= step }.count
-        return Self(level: 1 + step, colorCount: count, paceStep: step)
+        return Self(level: 1 + step, colorCount: count, paceStep: step, legacyTiming: legacy ? true : nil)
     }
 
     // A short, capped ramp with no stage changes or passive score boosts.

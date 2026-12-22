@@ -121,8 +121,58 @@ enum GameText: CaseIterable, Sendable {
     case themeSelected, themeEquip, unlockAtStars
     case loginStreak, streakDays, loginBonus, streakHint, streakLock, themeAurora, themeWon, colorUnlocked
 
+    case starPickup, nearBest, toTheme, roundReward, notifyTitle, notifyBody
+
     fileprivate var translation: Translation {
         switch self {
+        case .starPickup:
+            Translation(en: "+1 star",
+                        tr: "+1 yıldız",
+                        es: "+1 estrella",
+                        de: "+1 Stern",
+                        fr: "+1 étoile",
+                        ja: "スター +1",
+                        pt: "+1 estrela")
+        case .nearBest:
+            Translation(en: "{0} points to a new best",
+                        tr: "Rekora {0} puan kaldı",
+                        es: "A {0} puntos del récord",
+                        de: "Noch {0} Punkte zum Rekord",
+                        fr: "Encore {0} points pour le record",
+                        ja: "新記録まであと{0}点",
+                        pt: "Faltam {0} pontos para o recorde")
+        case .toTheme:
+            Translation(en: "{0} more ★ for {1}",
+                        tr: "{1} için {0} ★ kaldı",
+                        es: "Faltan {0} ★ para {1}",
+                        de: "Noch {0} ★ für {1}",
+                        fr: "Encore {0} ★ pour {1}",
+                        ja: "{1}まであと{0} ★",
+                        pt: "Faltam {0} ★ para {1}")
+        case .roundReward:
+            Translation(en: "This round",
+                        tr: "Bu tur",
+                        es: "Esta partida",
+                        de: "Diese Runde",
+                        fr: "Cette partie",
+                        ja: "今回の報酬",
+                        pt: "Nesta partida")
+        case .notifyTitle:
+            Translation(en: "Daily reminders",
+                        tr: "Günlük hatırlatmalar",
+                        es: "Recordatorios diarios",
+                        de: "Tägliche Erinnerungen",
+                        fr: "Rappels quotidiens",
+                        ja: "毎日のお知らせ",
+                        pt: "Lembretes diários")
+        case .notifyBody:
+            Translation(en: "Get reminders for daily challenges, missions and saved games, including a silent late-night reminder.",
+                        tr: "Günlük meydan okuma, görevler ve kayıtlı turlar için hatırlatma al. Gece hatırlatması sessiz gelir.",
+                        es: "Recibe avisos de retos, misiones y partidas guardadas, con un aviso nocturno silencioso.",
+                        de: "Erinnerungen an Aufgaben, Herausforderungen und Spielstände. Nachts lautlos.",
+                        fr: "Rappels pour les défis, missions et parties sauvegardées. Silencieux la nuit.",
+                        ja: "デイリー、ミッション、セーブしたゲームをお知らせ。深夜の通知は無音です。",
+                        pt: "Receba avisos de desafios, missões e partidas salvas. À noite, sem som.")
         case .loginStreak:
             Translation(en: "Login streak",
                         tr: "Giriş serisi",
@@ -500,13 +550,13 @@ enum GameText: CaseIterable, Sendable {
                         ja: "スコア3倍！",
                         pt: "Frenesi ×3!")
         case .endlessBonusRules:
-            Translation(en: "From level 11, Color Bomb turns all blocks one color. Move one to match. From level 26, Freeze stops drops for 5 seconds.",
-                        tr: "11. seviyede Renk Bombası açılır. Tek renge dönen bloklardan birini hareket ettirip eşleştir. 26. seviyeden itibaren Dondurma, düşüşü 5 saniyeliğine durdurur.",
-                        es: "Desde el nivel 11, la bomba pinta todos los bloques del mismo color. Mueve uno para combinar. Desde el nivel 26, congela la caída 5 s.",
-                        de: "Ab Level 11 färbt die Farbbombe alle Blöcke gleich. Bewege einen zum Kombinieren. Ab Level 26 stoppt Frost den Fall für 5 s.",
-                        fr: "Dès le niveau 11, la bombe unifie la couleur des blocs. Déplace un bloc pour les associer. Dès le niveau 26, le gel arrête la chute pendant 5 s.",
-                        ja: "レベル11からカラーボムで全ブロックが同色に。1つ動かしてそろえよう。レベル26からフリーズで5秒間落下を停止。",
-                        pt: "A partir do nível 11, a bomba deixa os blocos da mesma cor. Mova um para combinar. A partir do nível 26, o gelo trava as quedas por 5 s.")
+            Translation(en: "From level 5, Color Bomb turns all blocks one color. Move one to match. From level 26, Freeze stops drops for 5 seconds.",
+                        tr: "5. seviyede Renk Bombası açılır. Tek renge dönen bloklardan birini hareket ettirip eşleştir. 26. seviyeden itibaren Dondurma, düşüşü 5 saniyeliğine durdurur.",
+                        es: "Desde el nivel 5, la bomba pinta todos los bloques del mismo color. Mueve uno para combinar. Desde el nivel 26, congela la caída 5 s.",
+                        de: "Ab Level 5 färbt die Farbbombe alle Blöcke gleich. Bewege einen zum Kombinieren. Ab Level 26 stoppt Frost den Fall für 5 s.",
+                        fr: "Dès le niveau 5, la bombe unifie la couleur des blocs. Déplace un bloc pour les associer. Dès le niveau 26, le gel arrête la chute pendant 5 s.",
+                        ja: "レベル5からカラーボムで全ブロックが同色に。1つ動かしてそろえよう。レベル26からフリーズで5秒間落下を停止。",
+                        pt: "A partir do nível 5, a bomba deixa os blocos da mesma cor. Mova um para combinar. A partir do nível 26, o gelo trava as quedas por 5 s.")
         case .blitzBonusRules:
             Translation(en: "Tap flying bonuses to add 5 seconds or triple your points for 7 seconds.",
                         tr: "Uçan bonuslara dokunarak 5 saniye ekle veya 7 saniye boyunca puanlarını üçe katla.",

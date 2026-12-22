@@ -41,6 +41,13 @@ final class CollectionStore: ObservableObject {
         if next.select(theme) { commit(next) }
     }
 
+    func collectStar() -> CollectionReward? {
+        var next = progress
+        guard next.collectStar(date: .now) else { return nil }
+        let reward = CollectionReward(previous: progress, current: next, login: false)
+        return commit(next) ? reward : nil
+    }
+
     func checkIn() -> CollectionReward? {
         var next = progress
         guard next.checkIn(date: .now) else { return nil }

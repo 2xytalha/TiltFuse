@@ -39,7 +39,28 @@ final class GameManager: ObservableObject {
     var durationText: String { Self.timeText(mode == .blitz ? timeLeft : seconds) }
 
     private var record = ModeRecord(.endless)
-    private var recordAtStart: Int64 = 0
+    private(set) var recordAtStart: Int64 = 0
+    private var legacyTiming = false
+    private(set) var roundStars = 0
+    private(set) var missionCompleted = false
+    var canCollectStar: Bool { mode == .endless && !legacyTiming && collection.progress.canCollectStar }
+    func collectStar() {
+        if canCollectStar, let reward = collection.collectStar() {
+            roundStars += reward.stars
+            audio.reward(reward)
+        }
+    }
+
+    private func grant(_ reward: CollectionReward) {
+        missionCompleted = true
+        roundStars += reward.stars
+        audio.reward(reward)
+    }
+
+    var recordFraction: Double {
+        guard mode != .daily, recordAtStart > 0 else { return 0 }
+        return min(1, Double(score) / Double(recordAtStart))
+    }
     var newRecord: Bool { score > recordAtStart && score > 0 && score >= highScore }
 
     var factor: ScoreFactor { ScoreFactor(level: difficulty.level, chain: multiplier) }
@@ -67,6 +88,9 @@ final class GameManager: ObservableObject {
     let collection = CollectionStore()
 
     func reset(mode: GameMode) {
+        legacyTiming = false
+        roundStars = 0
+        missionCompleted = false
         self.mode = mode
         daily = mode == .daily ? DailyRound(challenge: DailyChallenge(date: .now)) : nil
         dailyResult = nil
@@ -97,12 +121,15 @@ final class GameManager: ObservableObject {
     func endlessProgress() -> EndlessProgress? {
         guard mode == .endless, !isGameOver else { return nil }
         return EndlessProgress(scoring: scoring, health: health,
-                               preview: standardPreview.color, recordAtStart: recordAtStart, cues: cueSignals)
+                               preview: standardPreview.color, recordAtStart: recordAtStart, cues: cueSignals,
+                               accelerated: !legacyTiming, earnedStars: roundStars)
     }
 
     func restoreEndless(_ save: EndlessSave) {
         reset(mode: .endless)
         let progress = save.progress
+        legacyTiming = progress.legacyTiming
+        roundStars = max(0, progress.earnedStars ?? 0)
         scoring = progress.scoring
         health = progress.health
         lives = health.remaining
@@ -110,7 +137,7 @@ final class GameManager: ObservableObject {
         recordAtStart = progress.recordAtStart
         cueSignals = progress.cues
         seconds = Int(save.clock.elapsed)
-        difficulty = .at(elapsed: save.clock.elapsed)
+        difficulty = .at(elapsed: save.clock.elapsed, legacy: legacyTiming)
         score = scoring.score
         multiplier = scoring.multiplier
         bestCombo = scoring.bestCombo
@@ -172,7 +199,7 @@ final class GameManager: ObservableObject {
             audio.finishRound()
         }
         isGameOver = true
-        if score > 0, let reward = collection.record(.finished) { audio.reward(reward) }
+        if score > 0, let reward = collection.record(.finished) { grant(reward) }
         gameCenter.submitFinished(mode: mode, score: score, dayUTC: dailyResult?.challenge.dayUTC)
     }
 
@@ -199,7 +226,7 @@ final class GameManager: ObservableObject {
         if points > 0, let reward = collection.record(
             .resolution(sizes: sizes, extra: cleared, chain: scoring.multiplier)
         ) {
-            audio.reward(reward)
+            grant(reward)
         }
         publish()
         return points
@@ -236,7 +263,7 @@ final class GameManager: ObservableObject {
         // Profiles depend only on the published integer second and mode.
         // Score/chain updates remain immediate on every tick and resolution.
         if updateDifficulty {
-            let progress = mode.profile(at: Double(seconds))
+            let progress = legacyTiming ? DifficultyProfile.at(elapsed: Double(seconds), legacy: true) : mode.profile(at: Double(seconds))
             if difficulty != progress {
                 let cue = RoundCueSignals.progression(from: difficulty, to: progress, mode: mode)
                 let gainedColor = mode == .endless && progress.colorCount > difficulty.colorCount

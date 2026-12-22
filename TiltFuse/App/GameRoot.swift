@@ -1,10 +1,16 @@
 import SpriteKit
 import SwiftUI
 import Combine
+import StoreKit
 
 @MainActor
 struct GameRoot: View {
     let introFinished: Bool
+    @Environment(\.requestReview) private var requestReview
+    @AppStorage("droprush.review.last") private var lastReview = 0.0
+    @AppStorage("droprush.rounds") private var finishedRounds = 0
+    @AppStorage("droprush.reminders.explained") private var explained = false
+    @State private var offerReminders = false
     @State private var arrival: CollectionReward?
     @State private var clockPop = false
     @Environment(\.scenePhase) private var phase
@@ -246,8 +252,19 @@ struct GameRoot: View {
                 manager.audio.apply(newValue)
             }
             .onChange(of: manager.isGameOver) { _, finished in
-                if finished && phase == .active {
-                    Task { await GameReminders.requestIfNeeded() }
+                if finished { finishedRounds += 1 }
+                offerReminders = false
+            }
+            .task(id: showingGame && manager.isGameOver && phase == .active) {
+                guard showingGame, manager.isGameOver, phase == .active,
+                      manager.newRecord || manager.missionCompleted else { return }
+                do { try await Task.sleep(for: .seconds(1.25)) } catch { return }
+                if !explained, await GameReminders.canRequest(), !Task.isCancelled {
+                    offerReminders = true
+                } else if !Task.isCancelled, manager.newRecord, finishedRounds >= 8,
+                          Date.now.timeIntervalSince1970 - lastReview > 120 * 86_400 {
+                    lastReview = Date.now.timeIntervalSince1970
+                    requestReview()
                 }
             }
             .onChange(of: phase, initial: true) { _, next in
@@ -291,7 +308,7 @@ struct GameRoot: View {
             // accessibility regions and never restart a paused round.
             if manager.isGameOver {
                 if let result = manager.dailyResult {
-                    DailyResultsView(result: result, highScore: manager.highScore,
+                    DailyResultsView(manager: manager, result: result, highScore: manager.highScore,
                                      newRecord: manager.dailyRecordBeaten,
                                      restart: { restart() }, home: returnToMainMenu)
                         .disabled(phase != .active)
@@ -299,6 +316,25 @@ struct GameRoot: View {
                     gameOverOverlay
                 }
             } else if manuallyPaused || phase != .active { pauseOverlay }
+            if offerReminders && manager.isGameOver {
+                TiltFuseColors.sky.ignoresSafeArea()
+                RushPage {
+                    VStack(spacing: 18) {
+                        RushHeader(title: language(.notifyTitle), symbol: "bell.badge.fill", accent: TiltFuseColors.rushBlue)
+                        Text(language(.notifyBody)).multilineTextAlignment(.center).padding().arcadeCard()
+                        MenuAction(language(.continueStep), symbol: "bell.fill") {
+                            explained = true
+                            offerReminders = false
+                            Task { await GameReminders.requestIfNeeded() }
+                        }
+                        MenuAction(language(.skip), symbol: "xmark", primary: false) {
+                            explained = true
+                            offerReminders = false
+                        }
+                    }
+                }
+                .accessibilityAddTraits(.isModal)
+            }
         }
         .task(id: manager.isGameOver) {
             guard manager.isGameOver else { return }
@@ -345,15 +381,29 @@ struct GameRoot: View {
         let layout = stacked ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 5))
         return layout {
             VStack(spacing: 1) {
-                Label(language.caps(.score), systemImage: "trophy.fill")
-                    .foregroundStyle(TiltFuseColors.rushBlue)
+                if manager.mode != .daily && manager.recordAtStart > 0 {
+                    Label(manager.newRecord ? language(.newRecord) : language.number(manager.recordAtStart),
+                          systemImage: "trophy.fill")
+                        .foregroundStyle(manager.recordFraction >= 0.85 ? TiltFuseColors.rushOrange : TiltFuseColors.rushBlue)
+                        .symbolEffect(.bounce, options: .nonRepeating, value: manager.newRecord && !reduceMotion)
+                } else {
+                    Label(language.caps(.score), systemImage: "trophy.fill").foregroundStyle(TiltFuseColors.rushBlue)
+                }
                 Text(language.number(manager.score))
                     .font(.system(size: 19, weight: .black, design: .rounded))
                     .monospacedDigit()
                     .minimumScaleFactor(0.50)
             }
             .padding(.horizontal, 6)
-            .hudCard(.white, accent: TiltFuseColors.electric)
+            .hudCard(manager.recordFraction >= 0.85 ? TiltFuseColors.cream : .white,
+                     accent: manager.recordFraction >= 0.85 ? TiltFuseColors.gold : TiltFuseColors.electric)
+            .overlay(alignment: .bottom) {
+                if manager.recordFraction > 0 {
+                    GeometryReader { geo in
+                        Capsule().fill(TiltFuseColors.gold).frame(width: geo.size.width * manager.recordFraction)
+                    }.frame(height: 3).padding(.horizontal, 16).padding(.bottom, 2)
+                }
+            }
             .frame(height: stacked ? 72 : nil)
             .layoutPriority(1)
             .accessibilityElement(children: .ignore)
@@ -567,6 +617,7 @@ struct GameRoot: View {
                     resultMetric(language(.timeEarned), value: language.bonus(manager.blitz.bonusSeconds),
                                  symbol: "flame.fill", accent: TiltFuseColors.pink, fill: TiltFuseColors.rose)
                 }
+                RoundRewards(manager: manager)
                 MenuAction(language(.replay), symbol: "arrow.clockwise") { restart() }
                 MenuAction(language(.home), symbol: "house.fill", primary: false) { returnToMainMenu() }
             }

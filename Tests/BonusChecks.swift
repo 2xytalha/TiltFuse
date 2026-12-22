@@ -31,11 +31,22 @@ enum BonusChecks {
         var opening = FlyBySchedule()
         opening.update(at: 0, mode: .endless, profile: .initial, using: &random)
         precondition(opening.nextLaunch == nil && random.value == 42)
-        precondition(FlyByBonus.interval(in: .endless, profile: .at(elapsed: 199.99)) == nil)
+        var early = FlyBySchedule()
+        for t in 0...80 {
+            early.update(at: Double(t), mode: .endless, profile: .at(elapsed: Double(t)), offerStar: true, using: &random)
+            if let drop = early.flight {
+                precondition(drop.kind == .star && (60...76).contains(t))
+                precondition(early.claim(launchedAt: drop.launchedAt, at: Double(t)) == .star)
+                break
+            }
+            precondition(t < 80)
+        }
+        precondition(FlyByBonus.available(in: .endless, profile: .at(elapsed: 60)) == [.wipeout])
+        precondition(FlyByBonus.interval(in: .endless, profile: .at(elapsed: 59.99)) == nil)
         precondition(FlyByBonus.interval(in: .endless, profile: .at(elapsed: 200)) == (40.0...55.0))
-        precondition(FlyByBonus.available(in: .endless, profile: .at(elapsed: 499.99)) == [.wipeout])
-        precondition(FlyByBonus.interval(in: .endless, profile: .at(elapsed: 500)) == (35.0...48.0))
-        precondition(FlyByBonus.available(in: .endless, profile: .at(elapsed: 500)) == [.wipeout, .freeze])
+        precondition(FlyByBonus.available(in: .endless, profile: .at(elapsed: 374.99)) == [.wipeout])
+        precondition(FlyByBonus.interval(in: .endless, profile: .at(elapsed: 375)) == (35.0...48.0))
+        precondition(FlyByBonus.available(in: .endless, profile: .at(elapsed: 375)) == [.wipeout, .freeze])
         precondition(FlyByBonus.interval(in: .endless, profile: .at(elapsed: 800)) == (26.0...36.0))
         precondition(FlyByBonus.interval(in: .blitz, profile: .initial) == (30.0...45.0))
         schedule.update(at: 200, mode: .endless, profile: .at(elapsed: 200), using: &random)
@@ -71,11 +82,11 @@ enum BonusChecks {
         precondition(schedule.flight == nil && schedule.active == nil)
 
         var allEndless = FlyBySchedule()
-        allEndless.update(at: 0, mode: .endless, profile: .at(elapsed: 500), using: &random)
+        allEndless.update(at: 0, mode: .endless, profile: .at(elapsed: 375), using: &random)
         var powers = Set<FlyByBonus>()
         for _ in 0..<30 {
             let due = allEndless.nextLaunch!
-            allEndless.update(at: due, mode: .endless, profile: .at(elapsed: 500), using: &random)
+            allEndless.update(at: due, mode: .endless, profile: .at(elapsed: 375), using: &random)
             let power = allEndless.claim(launchedAt: due, at: due + 1)!
             powers.insert(power)
             let stop = power == .freeze

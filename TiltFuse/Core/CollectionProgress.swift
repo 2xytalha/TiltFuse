@@ -105,6 +105,16 @@ struct CollectionProgress: Codable, Equatable, Sendable {
     static let goal = 7
     var streak: Int { attendance?.count ?? 0 }
     private(set) var stars = 0
+    private var pickupDay: UInt64?
+    var canCollectStar: Bool { pickupDay != day }
+
+    mutating func collectStar(date: Date) -> Bool {
+        refresh(date: date)
+        guard canCollectStar, DailyChallenge(date: date).dayUTC == day else { return false }
+        pickupDay = day
+        stars = min(1_000_000, stars + 1)
+        return true
+    }
     private(set) var selected = BlockTheme.classic
     private(set) var counters: [MissionMetric: Int] = [:]
 

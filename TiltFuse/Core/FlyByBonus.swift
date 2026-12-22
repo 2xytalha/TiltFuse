@@ -1,14 +1,14 @@
 import Foundation
 
 enum FlyByBonus: String, CaseIterable, Hashable, Sendable, Codable {
-    case wipeout, freeze, extraTime, frenzy
+    case wipeout, freeze, extraTime, frenzy, star
 
     static func available(in mode: GameMode, profile: DifficultyProfile) -> [Self] {
         switch mode {
         case .endless:
             switch profile.level {
-            case ..<11: []
-            case 11..<26: [.wipeout]
+            case ..<5: []
+            case 5..<26: [.wipeout]
             default: [.wipeout, .freeze]
             }
         case .blitz: [.extraTime, .frenzy]
@@ -18,6 +18,7 @@ enum FlyByBonus: String, CaseIterable, Hashable, Sendable, Codable {
 
     var title: GameText {
         switch self {
+        case .star: .starPickup
         case .wipeout: .colorBomb
         case .freeze: .freezePower
         case .extraTime: .extraTimePower
@@ -29,7 +30,7 @@ enum FlyByBonus: String, CaseIterable, Hashable, Sendable, Codable {
         switch self {
         case .freeze: 5
         case .frenzy: 7
-        case .wipeout, .extraTime: 0
+        case .wipeout, .extraTime, .star: 0
         }
     }
 
@@ -41,8 +42,8 @@ enum FlyByBonus: String, CaseIterable, Hashable, Sendable, Codable {
         case .blitz: 30...45
         case .endless:
             switch profile.level {
-            case ..<11: nil
-            case 11..<26: 40...55
+            case ..<5: nil
+            case 5..<26: 40...55
             case 26..<41: 35...48
             default: 26...36
             }
@@ -83,10 +84,19 @@ struct FlyBySchedule: Sendable, Codable {
     private(set) var activeUntil = 0.0
     private(set) var nextLaunch: Double?
     private var lastKind: FlyByBonus?
+    private var starTime: Double?
+    private var starOffered: Bool?
 
     mutating func update<R: RandomNumberGenerator>(at time: Double, mode: GameMode,
                                                   profile: DifficultyProfile,
-                                                  using random: inout R) {
+                                                  offerStar: Bool = false, using random: inout R) {
+        if mode == .endless, offerStar, starOffered != true, time <= 80 {
+            if starTime == nil { starTime = Double.random(in: 60...76, using: &random) }
+            if let starTime, time >= starTime, flight == nil {
+                starOffered = true
+                flight = FlyByFlight(kind: .star, launchedAt: time, leftToRight: Bool.random(using: &random))
+            }
+        }
         guard let interval = FlyByBonus.interval(in: mode, profile: profile) else {
             if nextLaunch != nil || flight != nil || active != nil { self = Self() }
             return
@@ -134,11 +144,11 @@ struct FlyBySchedule: Sendable, Codable {
 
     /// Build 43 allowed early Freeze and up to seven seconds of frozen time.
     /// Keep the board and the round's active clock when applying the new rules.
-    mutating func reconcileSavedRound(clock: inout PlayClock) {
-        let profile = DifficultyProfile.at(elapsed: clock.elapsed)
+    mutating func reconcileSavedRound(clock: inout PlayClock, legacy: Bool = false) {
+        let profile = DifficultyProfile.at(elapsed: clock.elapsed, legacy: legacy)
         let eligible = FlyByBonus.available(in: .endless, profile: profile)
         if eligible.isEmpty { self = Self() }
-        if let kind = flight?.kind, !eligible.contains(kind) { flight = nil }
+        if let kind = flight?.kind, kind != .star, !eligible.contains(kind) { flight = nil }
         let allowed = eligible.contains(.freeze) && active == .freeze
         clock.limitSavedFreeze(to: allowed ? FlyByBonus.freeze.duration : 0)
         active = clock.progressFrozen ? .freeze : nil

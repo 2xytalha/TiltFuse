@@ -10,6 +10,7 @@ enum FlyByVisuals {
 
     static func color(_ kind: FlyByBonus) -> SKColor {
         switch kind {
+        case .star: SKColor(red: 0.98, green: 0.61, blue: 0.02, alpha: 1)
         case .wipeout: SKColor(red: 0.58, green: 0.25, blue: 0.88, alpha: 1)
         case .freeze: SKColor(red: 0.04, green: 0.52, blue: 0.91, alpha: 1)
         case .extraTime: SKColor(red: 0.90, green: 0.38, blue: 0.05, alpha: 1)
@@ -86,6 +87,7 @@ enum FlyByVisuals {
             node.addChild(label)
         } else {
             let symbol: String = switch kind {
+            case .star: "star.fill"
             case .wipeout: "paintpalette.fill"
             case .freeze: "snowflake"
             default: "star.fill"

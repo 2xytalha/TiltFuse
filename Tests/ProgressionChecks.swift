@@ -7,26 +7,18 @@ enum ProgressionChecks {
             cues.advance(.at(elapsed: t), elapsed: t)
         }
         precondition(event(0) == .intro)
-        precondition(event(19.999) == nil)
-        precondition(event(20) == nil)
-        precondition(event(199.99) == nil)
-        precondition(event(200) == .transition(.medium))
-        precondition(event(201) == nil)
-        precondition(event(799.99) == nil)
-        precondition(event(800) == .transition(.hard))
-        precondition(event(820) == nil)
-        precondition(event(824.99) == nil)
-        precondition(event(825) == .reminder)
-        precondition(event(825) == nil)
-        precondition(event(840) == nil)
-        precondition(event(850) == .reminder)
-        precondition(event(860) == nil)
-        precondition(event(875) == .reminder)
-        precondition(event(880) == nil)
-        precondition(event(900) == nil)
-        precondition(event(900.01) == nil)
-        precondition(event(920) == nil)
-        precondition(event(925) == .reminder)
+        precondition(event(14.999) == nil && event(15) == nil)
+        precondition(event(149.99) == nil && event(150) == .transition(.medium))
+        precondition(event(151) == nil && event(599.99) == nil)
+        precondition(event(600) == .transition(.hard))
+        for t in 601...675 {
+            let expected: StageSignals.Event? = [625, 650].contains(t) ? .reminder : nil
+            precondition(event(Double(t)) == expected)
+            precondition(event(Double(t)) == nil)
+        }
+        precondition(DifficultyProfile.at(elapsed: 190, legacy: true).stage == .opening)
+        precondition(DifficultyProfile.at(elapsed: 700, legacy: true).stage == .medium)
+        precondition(DifficultyProfile.at(elapsed: 800, legacy: true).stage == .hard)
 
         // Exercise all 81 levels twice on each boundary, including the
         // repeated timestamp while survival time is frozen in preparation.
@@ -37,13 +29,13 @@ enum ProgressionChecks {
             let level = DifficultyProfile.at(elapsed: time)
             let signal = run.advance(level, elapsed: time)
             if case .some(.transition(_)) = signal { transitions.append(second) }
-            if second > 0 && second <= 1_600 && second.isMultiple(of: 20)
-                && second != 200 && second != 800 {
+            if second > 0 && second <= 1_200 && second.isMultiple(of: 15)
+                && second != 150 && second != 600 {
                 precondition(signal == nil)
             }
             precondition(run.advance(level, elapsed: time) == nil)
         }
-        precondition(transitions == [200, 800])
+        precondition(transitions == [150, 600])
         print("PASS exactly two preparations per round and silent ordinary levels")
     }
 
@@ -69,13 +61,13 @@ enum ProgressionChecks {
         checkPreparation()
         let initial = DifficultyProfile.initial
         precondition(DifficultyProfile.at(elapsed: 0) == initial && initial.palette.count == 3)
-        precondition(DifficultyProfile.at(elapsed: 19.999).level == 1)
+        precondition(DifficultyProfile.at(elapsed: 14.999).level == 1)
         precondition(initial.spawnInterval == 1.28)
         var profile = initial
         for level in 2...DifficultyProfile.maximumLevel {
             guard let goal = profile.nextGoal else { preconditionFailure("Missing goal") }
             let time = Double(goal.seconds)
-            precondition(goal.level == level && goal.seconds == (level - 1) * 20)
+            precondition(goal.level == level && goal.seconds == (level - 1) * 15)
             precondition(goal.remaining(at: goal.seconds - 1) == 1 && goal.remaining(at: goal.seconds) == 0)
             precondition(DifficultyProfile.at(elapsed: time - 0.001) == profile)
             let next = DifficultyProfile.at(elapsed: time)
@@ -94,9 +86,9 @@ enum ProgressionChecks {
         precondition(highest == profile && highest.nextGoal == nil)
         precondition(abs(highest.spawnInterval - 0.36) < 0.000001)
         precondition(highest.maximumSpeed == 1285 && highest.startingSpeed == 610)
-        let late = DifficultyProfile.at(elapsed: 1200)
+        let late = DifficultyProfile.at(elapsed: 900)
         precondition(late.level == 61 && late.maximumIncoming == 3)
-        precondition(DifficultyProfile.at(elapsed: 799).maximumIncoming == 2)
+        precondition(DifficultyProfile.at(elapsed: 599).maximumIncoming == 2)
         precondition(DifficultyProfile.at(elapsed: 1080).spawnInterval < 0.70)
 
         var scoring = RoundScoring()
@@ -114,7 +106,7 @@ enum ProgressionChecks {
         precondition(highest.palette == [.mint, .coral, .violet, .honey, .blue, .rose, .green, .orange, .lime, .indigo, .ice])
         precondition(Set(highest.palette) == Set(BlockColor.allCases))
         for (index, step) in [2, 5, 10, 20, 32, 42, 56, 70].enumerated() {
-            let seconds = Double(step * 20)
+            let seconds = Double(step * 15)
             let unlocked = DifficultyProfile.at(elapsed: seconds).palette
             precondition(unlocked.count == index + 4)
             precondition(DifficultyProfile.at(elapsed: seconds - 1).palette == Array(unlocked.dropLast()))
@@ -143,7 +135,7 @@ enum ProgressionChecks {
 
         var clock = PlayClock()
         clock.advance(to: 100)
-        clock.advance(to: 119)
+        clock.advance(to: 114)
         clock.suspend()
         clock.resume()
         clock.advance(to: 1_000)

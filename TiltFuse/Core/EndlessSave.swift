@@ -8,6 +8,10 @@ struct EndlessProgress: Codable, Sendable {
     let preview: BlockColor
     let recordAtStart: Int64
     let cues: RoundCueSignals
+    // Missing in v1.0 saves. A resumed game keeps its own level clock until it ends.
+    var accelerated: Bool?
+    var earnedStars: Int?
+    var legacyTiming: Bool { accelerated != true }
 
     var valid: Bool {
         scoring.validEndlessState && (1...RoundLives.maximum).contains(health.remaining) &&

@@ -19,7 +19,7 @@ enum EndlessSaveChecks {
         var random = Seeded()
         var bonus = FlyBySchedule()
         clock.advance(to: 0)
-        bonus.update(at: 440, mode: .endless, profile: .at(elapsed: 440), using: &random)
+        bonus.update(at: 315, mode: .endless, profile: .at(elapsed: 315), using: &random)
         let first = bonus.nextLaunch!
         bonus.update(at: first, mode: .endless, profile: .at(elapsed: first), using: &random)
         precondition(bonus.claim(launchedAt: first, at: first) == .wipeout)

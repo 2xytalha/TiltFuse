@@ -24,6 +24,7 @@ struct DailyPauseDetails: View {
 }
 
 struct DailyResultsView: View {
+    let manager: GameManager
     @Environment(\.gameLanguage) private var language
     let result: DailyResult
     let highScore: Int64
@@ -51,6 +52,7 @@ struct DailyResultsView: View {
                 .arcadeCard(18, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
                 .accessibilityElement(children: .combine)
 
+                RoundRewards(manager: manager)
                 TimelineView(.everyMinute) { context in
                     let sameDay = DailyChallenge(date: context.date) == result.challenge
                     MenuAction(sameDay ? language(.retry) : language(.playToday),

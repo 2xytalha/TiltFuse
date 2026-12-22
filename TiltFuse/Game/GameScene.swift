@@ -313,7 +313,7 @@ final class GameScene: SKScene {
         clock = saved.clock
         stageSignals = saved.stages
         bonuses = saved.bonuses
-        bonuses.reconcileSavedRound(clock: &clock)
+        bonuses.reconcileSavedRound(clock: &clock, legacy: saved.progress.legacyTiming)
         recolorGate = saved.recolorGate
         clusterFuse = saved.clusterFuse
         rescue = saved.rescue
@@ -330,7 +330,7 @@ final class GameScene: SKScene {
                                 incoming: tile.incomingLevel != nil, restoredID: tile.id)
             node.zRotation = CGFloat(tile.rotation)
             if let level = tile.incomingLevel {
-                incoming[tile.id] = .at(elapsed: Double(level - 1) * 20)
+                incoming[tile.id] = .at(elapsed: Double(level - 1) * 15)
             }
             if tile.contacted { incomingContacts.insert(tile.id); stopTrail(node) }
             if tile.protected { spawnProtected.insert(tile.id) }
@@ -615,7 +615,7 @@ final class GameScene: SKScene {
     private func updateBonuses() {
         guard let manager, manager.mode != .daily else { return }
         bonuses.update(at: clock.activeTime, mode: manager.mode, profile: manager.difficulty,
-                       using: &bonusRandom)
+                       offerStar: manager.canCollectStar, using: &bonusRandom)
         if shownFlight != bonuses.flight?.launchedAt {
             bonusNode?.removeFromParent()
             bonusNode = nil
@@ -667,6 +667,8 @@ final class GameScene: SKScene {
         manager.haptics.pop(level: 1)
         showBonusBanner(kind)
         switch kind {
+        case .star:
+            manager.collectStar()
         case .freeze:
             manager.audio.cue(.freeze)
             clock.freezeProgress(seconds: kind.duration)

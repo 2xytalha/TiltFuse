@@ -131,9 +131,9 @@ enum AudioChecks {
         }
         precondition(progress(0, 20) == .levelUp)
         precondition(progress(20, 21) == nil)
-        precondition(progress(180, 200) == .stageUp)
+        precondition(progress(135, 150) == .stageUp)
         precondition(progress(200, 220) == .levelUp)
-        precondition(progress(780, 800) == .stageUp)
+        precondition(progress(585, 600) == .stageUp)
         precondition(progress(800, 820) == .levelUp)
         precondition(progress(800, 0) == nil)
         precondition(progress(0, 120, .blitz) == nil)

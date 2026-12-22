@@ -46,6 +46,8 @@ enum GameReminders {
         }
     }
 
+    static func canRequest() async -> Bool { await status() == .notDetermined }
+
     static func requestIfNeeded() async {
         guard await status() == .notDetermined else { return }
         _ = try? await center.requestAuthorization(options: [.alert, .sound])
