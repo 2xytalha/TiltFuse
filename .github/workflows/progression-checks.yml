@@ -1,0 +1,26 @@
+name: DropRush! · Progression checks
+'on':
+  push:
+    branches: ['release/1.3.0']
+permissions:
+  contents: read
+concurrency:
+  group: progression-checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Exercise gameplay, storage, localization and audio
+        run: bash ci/verify.sh
+      - name: Typecheck iOS views and services without packaging an app
+        if: ${{ !cancelled() }}
+        run: |
+          source ci/toolchain.sh
+          xcrun --sdk iphoneos swiftc -parse-as-library -typecheck -swift-version 6 \
+            -strict-concurrency=complete -warnings-as-errors -target arm64-apple-ios17.0 \
+            -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" TiltFuse/*/*.swift
