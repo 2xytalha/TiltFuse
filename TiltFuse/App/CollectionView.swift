@@ -200,7 +200,7 @@ struct CollectionView: View {
             }
             .padding(11)
             .arcadeCard(23, accent: TiltFuseColors.rushBlue)
-            let minimum: CGFloat = typeSize.isAccessibilitySize ? 260 : 124
+            let minimum: CGFloat = typeSize.isAccessibilitySize ? 260 : 126
             LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum), spacing: 8)], spacing: 8) {
                 ForEach(focused.category.items, id: \.self) { item in swatch(item) }
             }
@@ -208,17 +208,23 @@ struct CollectionView: View {
     }
 
     private var categories: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 145 : 120), spacing: 7)], spacing: 7) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 260 : 126), spacing: 7)], spacing: 7) {
             ForEach(CosmeticCategory.allCases, id: \.self) { category in
                 let selected = focused.category == category
                 Button {
                     ArcadeFeedback.click()
                     focused = store.progress.wearing(category)
                 } label: {
-                    Label(category.name(language), systemImage: category.symbol)
-                        .font(.system(.subheadline, design: .rounded, weight: .heavy))
-                        .minimumScaleFactor(0.75)
-                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 5) {
+                        Image(systemName: category.symbol)
+                            .font(.system(.footnote, design: .rounded, weight: .bold))
+                            .accessibilityHidden(true)
+                        Text(category.name(language))
+                            .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                            .minimumScaleFactor(0.75)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                         .padding(.horizontal, 6)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .foregroundStyle(selected ? Color.white : TiltFuseColors.rushBlue)

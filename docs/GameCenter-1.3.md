@@ -2,6 +2,20 @@
 
 [Apple kurulumuna dön](Apple-1.3.0-TR.md) · [JSON](gamecenter-1.3.json)
 
+## DropRush Weekly Event
+
+`droprush.weekly.v1` · Pazartesi 00.00 UTC · Her 7 günde bir · 7 gün · En yüksek puan
+
+| Language | Display Name | Description |
+| --- | --- | --- |
+| en-US | Weekly Event | Score as many points as you can in this week’s event. |
+| tr | Haftalık Etkinlik | Bu haftanın etkinliğinde en yüksek puanı al. |
+| es-ES | Evento semanal | Consigue la mayor puntuación en el evento semanal. |
+| de-DE | Wochenevent | Hole möglichst viele Punkte im Wochenevent. |
+| fr-FR | Événement hebdomadaire | Marque le plus de points possible pendant l’événement de la semaine. |
+| ja | 週間イベント | 今週のイベントでハイスコアを目指そう。 |
+| pt-BR | Evento semanal | Faça o máximo de pontos no evento da semana. |
+
 ## First Rush · 10 pt
 
 `droprush.achievement.firstRush.v1` · `droprush.achievement.firstRush.v1.png`

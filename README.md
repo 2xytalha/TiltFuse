@@ -1,17 +1,47 @@
 # DropRush!
 
-![Drop Rush logo](TiltFuse/Resources/Assets.xcassets/DropRushWordmark.imageset/DropRushWordmark.png)
+![DropRush!](TiltFuse/Resources/Assets.xcassets/DropRushWordmark.imageset/DropRushWordmark.png)
 
-iPhone için serbest fizik tabanlı Match-3+ oyunu. Drop Rush, Endless Flow, 2-Minute Blitz ve Daily Seed modlarını içerir. TiltFuse repo ve Xcode hedefinin eski teknik kod adıdır.
+DropRush! iPhone ve iPad için fizik tabanlı bir eşleştirme oyunudur. Bloğu tut, sürükle ve fırlat. Aynı renkten üç bloğu bir araya getir. Dörtlü eşleşmeyle artı şeklinde bir alanı, beşli veya daha büyük bir eşleşmeyle bütün tahtayı temizle. Cihazını eğerek yerçekimini yönlendirebilirsin.
 
-[Görsel kimlik](docs/DropRush-Brand.md)
+**1.3.0** · iOS 17 ve üzeri · Swift 6 · SwiftUI ve SpriteKit · `com.talhaates.droprush`
 
-[Modüler teknik brif](docs/TiltFuse-Modular-Tech-Spec.md) · [Dosya ağacı](docs/TiltFuse-Modular-Tech-Spec.md#repo) · [Dağıtım ayarları](docs/TiltFuse-Modular-Tech-Spec.md#ci) · [Kopyalanabilir komutlar](docs/TiltFuse-Modular-Tech-Spec.md#komut)
+[Değişiklikler](CHANGELOG.md) · [Geliştirme ve test durumu](DEVELOPMENT_STATUS.md) · [Apple hazırlığı](docs/Apple-1.3.0-TR.md) · [Gizlilik](docs/Privacy-Policy.md) · [Görsel kimlik](docs/DropRush-Brand.md)
 
-## TestFlight güncellemeleri
+## Oyun
 
-- Bildirim sistemi: günlük meydan okuma, görevler, kaydedilmiş Endless turu, isteğe bağlı gece hatırlatması ve geri dönüş hatırlatmaları. Yedi dil ve ayrı bildirim ayarları.
-- `main` dalına gönderilen güncellemeler TestFlight'a otomatik yüklenir. İmzasız IPA yalnızca manuel istek üzerine hazırlanır.
+| Mod | Hedef |
+| --- | --- |
+| Sınırsız Akış | Beş canla olabildiğince uzun oyna. Kaydettiğin tura aynı cihazda devam et. |
+| 2 Dakikalık Blitz | İki dakikada en yüksek puanı topla. Kombolar ve Fever ile süre kazan. |
+| Günlük Meydan Okuma | Herkes için aynı sıradaki 100 bloğu bitir. Arkadaşlarınla karşılaştır ve o günün mücadelesini paylaş. |
+
+**Haftalık etkinlik** her pazartesi 00.00 UTC’de değişir. Altı farklı etkinlik iki dakikalık turlardan oluşur. Ana menüden hedefi, haftanın rekorunu, ödülü ve kalan süreyi görebilirsin.
+
+**Koleksiyon** bölümünde blokları, kuyrukları, patlamaları ve oyun alanlarını ayrı ayrı seçebilirsin. Ömür boyu kazandığın yıldızlar, bakiyenden yıldız harcadığında azalmaz. Kozmetikler fiziği, puanlamayı veya gelecek blokları etkilemez.
+
+**Kariyer** bölümünde kalıcı seviyeni, 25 başarımı ve yalnızca bu cihazdaki oyun istatistiklerini görebilirsin. Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, Japonca ve Portekizce desteklenir. Reklam, gerçek parayla satın alma veya harici analiz SDK’sı yoktur.
+
+## Kayıtlar ve iCloud
+
+Oyun internet olmadan çalışır. **Kariyer → iCloud eşzamanlama** başlangıçta kapalıdır. İlerlemeyi JSON olarak dışa aktarabilirsin. iCloud’u açtığında yıldızlar, açılan kozmetikler, kariyer, başarımlar, görevler, seriler ve rekorlar aynı hesabın cihazları arasında birleştirilir. Yarım kalan Sınırsız Akış turu, etkin görünüm, ayarlar ve istatistikler cihazda kalır.
+
+İlk bağlantıdan önce yerel bakiyeni çevrimdışı harcayabilirsin. Bağlantı kurulduktan sonra harcamalar için aynı iCloud hesabı, açık eşzamanlama ve internet gerekir. Çevrimdışıyken oynamaya, yıldız kazanmaya ve sahip olduğun görünümleri kullanmaya devam edebilirsin. [Çakışmalar ve çevrimdışı kullanım](docs/Progress-1.3.0.md) iki bağımsız kaydın ilk birleşmesindeki sınırları açıklar.
+
+## Derleme ve test
+
+1. `TiltFuse.xcodeproj` dosyasını Xcode’da aç. Projenin ve şemanın teknik adı `TiltFuse` olarak korunur. Kaynak klasörü `TiltFuse/`, giriş ayarları `Config/` içindedir. Harici paket kurulumu gerekmez.
+2. macOS üzerinde Xcode 26.3, iOS 26.2 SDK ve Swift 6.2.x ile proje kökünde `RUNNER_TEMP="$(mktemp -d)" bash ci/verify.sh` çalıştır. Bu adım çekirdek testlerini, dağıtım betiklerinin sözdizimini, kimlikleri, ses dosyasını ve gizlilik bildirimini denetler.
+3. `release/1.3.0` dalındaki [Progression checks](.github/workflows/progression-checks.yml) ayrıca iOS hedefini katı eşzamanlılık kontrolleriyle derler, Release bağlantısını sınar ve Game Center görsellerini üretir. Simülatör adımı iPhone ve iPad’de geçici kaynak kopyasını kullanır. Test kodu dağıtım hedefine girmez.
+4. Fiziksel cihaz, iCloud ve Game Center kontrolleri için [test listesini](docs/Progress-1.3.0.md#cihaz-kontrolleri) kullan. Gerçek koşu sonuçları ve açık maddeler [durum dosyasında](DEVELOPMENT_STATUS.md) tutulur.
+
+## Dağıtım
+
+`main` dalına her gönderim [TestFlight iş akışını](.github/workflows/testflight.yml) otomatik başlatır. Bu dalı yalnızca sürüm kontrolleri ile [Apple ayarları](docs/Apple-1.3.0-TR.md) doğrulandıktan sonra güncelle. Sürüm dalının testleri uygulamayı imzalamaz, IPA üretmez ve Apple’a göndermez. Yapı numarası TestFlight iş akışının koşu numarasından otomatik hesaplanır. İmzalama anahtarlarını ve profilleri depoya ekleme.
+
+## Önceki sürümler
+
+Aşağıdaki kayıtlar ilgili sürümlerin yayımlandığı dönemdeki davranışı anlatır. [İlk teknik brif](docs/TiltFuse-Modular-Tech-Spec.md) projenin başlangıç tasarımını içerir.
 
 ## v1.0.0 · İlk final sürüm
 
@@ -74,24 +104,6 @@ Günün 100 bloğuyla en yüksek skoru hedefle. Günlük oyun çevrimdışı ça
 - **Skoru Paylaş**, ekran görüntüsü almadan tarih, skor, en iyi kombo, blok sayısı, sonuç ve kural sürümünden bir kart üretir. Paylaşım yalnızca oyuncunun seçimiyle yapılır.
 
 Cihaz kontrolü için Daily Seed’i iki kez açıp ilk renklerle açılış düzenini karşılaştır. Duraklatıp devam ettiğinde sıradaki renk ve sayaç korunmalı. Tur sonunda **Skoru Paylaş** ile kartı ve cihazın paylaşım ekranını kontrol et.
-
-## İlk doğrulama
-
-1. ZIP içeriğini, gizli `.github` klasörü dahil, repo köküne koy. `TiltFuse.xcodeproj`, `TiltFuse/`, `ci/` ve `.github/` aynı seviyede olmalı.
-2. İmzasız IPA yalnızca **Actions → DropRush! · Verify and unsigned IPA → Run workflow** üzerinden istek üzerine hazırlanır. Apple anahtarı gerekmez.
-3. Günlükte Xcode 26.3, iOS 26.2 SDK, Swift 6.2.x, BFS ve oyun kuralları kontrolleri ve iki iPhone derlemesini kontrol et. Çıktı **Artifacts** altında imzasız IPA ve SHA-256 özetidir. Telefonda açmadan önce IPA’yı uygun sertifikayla imzala.
-4. Ana menüden üç moddan birini seç. **Duraklat** konumları korur, **Yeniden Başlat** sahneyi sıfırlar.
-
-## Paketin sınırı
-
-- SwiftUI ve SpriteKit tabanlı üç oyun modu tamamlanmıştır. Saf Swift eşleşme çekirdeği cihaz derlemesinden önce test edilir.
-- `Tests/` yalnızca macOS komut satırı testleridir. Simülatör ve paket yöneticisi kullanılmaz.
-- TestFlight varsayılan güncelleme kanalıdır. Her `main` push’unda Swift testleri çalışır ve başarılıysa otomatik imzalı build Apple’a yüklenir. Build numarası workflow sıra numarasından otomatik artar (build 41 ve sonrası). Elle tekrar başlatmak için **Actions → DropRush! · Upload to TestFlight → Run workflow** kullanılabilir. İmzasız GitHub release yalnızca ayrı manuel workflow’da açıkça `publish_release` seçildiğinde yayınlanır.
-- Bu şablonun hazırlandığı ortamda Xcode yoktu. Gerçek iOS derlemesi, cihaz testi ve yükleme durumu ancak ilgili çalışma sonuçlarıyla doğrulanabilir.
-
-## Katkı ve dosya üyeliği
-
-Swift uygulama dosyalarını içteki `TiltFuse/` klasörüne ekle. Xcode bu klasörü hedefle eşleştirir. `Config/Info.plist` tek plist girdisidir. `Tests/` ve `ci/` betiklerini uygulama klasörünün dışında tut. Uygulamada paket bağımlılığı yoktur. Kimlik bilgileri veya imzalama dosyaları repoya girmez.
 
 ## v0.2.0 · Oynanış prototipi
 

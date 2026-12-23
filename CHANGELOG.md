@@ -1,0 +1,43 @@
+# DropRush! sürüm geçmişi
+
+## 1.3.0
+
+Sürümün test ve dağıtım durumu [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) dosyasında izlenir.
+
+### Bir tur daha
+
+- Sınırsız Akış ve Blitz’te kişisel rekora yaklaşırken ilerleme çubuğu renk değiştirir. Rekoru geçtiğinde kısa bir kutlama ve ses çalar. Oyun devam eder.
+- Tur sonunda skor, rekor ve en iyi kombo ile birlikte bir sonraki hedefi, kazanılan yıldızları, görev ilerlemesini ve yakınındaki kozmetik ödülü görebilirsin. **Yeniden oyna** düğmesi ilerleme kartlarının üstündedir.
+- Yeni Sınırsız Akış turlarında ilk bonus yaklaşık 60–80 saniyede gelir. Renk Bombası 5. seviyede açılır. Dondurma en erken 26. seviyede gelir. Orta aşama 150, zor aşama 600 saniyede başlar. Sıradan seviye artışları tahtayı kesintiye uğratmaz.
+- Eski sürümden devam eden tur kendi seviye süresini korur. Bildirim izni için anlamlı bir ödül, tamamlanan günlük mücadele veya mevcut rekorun geçilmesi beklenir. Gece hatırlatmaları ve uygulama içi yönlendirmeler korunur.
+
+### Koleksiyon ve yıldızlar
+
+| Kategori | Yeni görünümler |
+| --- | --- |
+| Bloklar | Obsidian, Pearl, Hologram |
+| Kuyruklar | Rainbow, Comet, Electric |
+| Patlamalar | Confetti, Supernova, Crystal |
+| Oyun alanları | Ocean, Sunset, Sakura |
+
+- Dört bölümde hareketli önizlemeler bulunur. Yeni görünümler 20, 35, 60 veya 100 yıldızdır. Daha önce açılan temalar ve kazanılan yıldızlar korunur.
+- Kolay, orta ve zor görevler 1, 2 ve 3 yıldız verir. Günlük giriş ve üç görevi birlikte tamamlama birer yıldız daha kazandırır. Standart toplam **8 yıldız**. Uçan yıldız ve tek seferlik seri ödülleri ayrıdır.
+- Üçüncü günde 5 yıldız, yedinci günde Aurora, 14. günde özel kuyruk, 30. günde özel blok, 60. günde özel patlama ve 100. günde dört parçalı set açılır. Ayda bir kez kaçırılan tek günü seri koruması karşılar.
+
+### Kariyer ve arkadaşlar
+
+- Geçici oyun seviyelerinden bağımsız 100 kariyer seviyesi, altı unvan ve 25 başarım eklendi. Başarımlar yerel olarak ilerler ve Game Center’a eşzamanlanabilir.
+- Günlük Meydan Okuma’da aynı 100 blokluk sıra korunur. Tamamlama serisi, arkadaş karşılaştırması, dünkü dünya sıralaması, paylaşım kartı ve aynı güne davet bağlantısı eklendi.
+- Profilde öğretici durumu, ortalama tur süresi, mod tercihleri, Sınırsız Akış kayıpları, tekrar oynama ve 1, 7, 30. gün dönüşleri görünür. Bu özet yalnızca o cihazdaki oyunları kapsar.
+
+### Haftalık etkinlikler ve kayıtlar
+
+- Pazartesi 00.00 UTC’de yenilenen altı etkinlik eklendi. Zero Gravity, Rainbow Rush, Combo Madness, One Life, Speed Storm ve Bomb Festival çevrimdışı da oynanabilir. Her etkinliğin bir kozmetik ödülü vardır. Haftalık global sıralama Game Center kullanır.
+- Sıfır yerçekimi yalnızca ilgili haftanın kuralıdır. Ana modların bonus havuzu ve Daily Seed dizisi korunur.
+- İsteğe bağlı özel iCloud eşzamanlaması, çakışma denetimli yıldız harcamaları ve JSON dışa aktarma eklendi.
+- Periyodik Sınırsız Akış kayıtlarının kodlanması ve yazılması oyun döngüsünden ayrıldı. Duraklatma, devam etme ve silme aynı sırayı izler. Parçacık ve kuyruk kullanımı sınırlandırıldı. Görev ilerlemesi her eşleşmede tüm geçmişi yeniden yazmaz.
+- Yeni ekranlar ve içerikler yedi dilde hazırlandı. Uygulama adı, simgesi, logo, Bundle ID ve üç ana mod korundu.
+
+## 1.0.0 ve öncesi
+
+[1.0.0 sürüm notları](docs/releases/v1.0.0.md) · [Önceki değişiklikler](README.md#önceki-sürümler)

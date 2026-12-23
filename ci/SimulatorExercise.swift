@@ -56,6 +56,14 @@ extension GameRoot {
             collectionPage = .themes
             await settle(700)
             capture(label)
+            if index == 0 {
+                for locale in [GameLanguage.es, .de] {
+                    language = locale
+                    await settle(400)
+                    capture("collection-" + locale.rawValue)
+                }
+                language = .tr
+            }
             collectionPage = nil
             await settle()
         }

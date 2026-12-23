@@ -1,5 +1,7 @@
 # Drop Rush — Game Center (Phase 2)
 
+> Historical setup for the original app. For the existing app and version 1.3.0, follow [the current Apple setup guide](Apple-1.3.0-TR.md). Keep the registered App ID and existing leaderboards.
+
 The application continues to play without Game Center. Signing in is optional.
 An unsigned IPA cannot verify Game Center authentication or production ranking
 access; a properly provisioned build and configured App Store Connect app are

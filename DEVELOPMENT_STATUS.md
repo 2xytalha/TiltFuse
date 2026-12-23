@@ -1,53 +1,46 @@
-# DropRush! 1.3.0
+# DropRush! 1.3.0 · Geliştirme durumu
 
-Development branch `release/1.3.0` • Bundle `com.talhaates.droprush` • iOS 17+ • iPhone and iPad
+**Dal** `release/1.3.0` · **Uygulama** `com.talhaates.droprush` · **Hedef** iOS 17 ve üzeri, iPhone ve iPad
 
-Use [branch history](https://github.com/2xytalha/TiltFuse/commits/release/1.3.0) for the current SHA and [progression checks](https://github.com/2xytalha/TiltFuse/actions/workflows/progression-checks.yml) for per-commit evidence. Pushing main uploads to TestFlight. Keep development here until Apple configuration and release checks are complete. No intermediate uploads or unsigned packages.
+[Güncel dal ve son commit](https://github.com/2xytalha/TiltFuse/commits/release/1.3.0) · [GitHub Actions](https://github.com/2xytalha/TiltFuse/actions/workflows/progression-checks.yml) · [Sürüm notları](CHANGELOG.md) · [Apple kurulum rehberi](docs/Apple-1.3.0-TR.md)
 
-## Recovered work
+## Şu anki durum
 
-- Base `f537d59` on main and release/drop-rush-1.3.0. Verification branch workflow `157a48b` runs Swift 6 core checks and the iOS type checker without signing.
-- Phase 1 commit `27ab536` added round rewards, the record HUD, reminder timing, earlier fly-bys and faster new rounds. Preserve the original 20-second clock on v1.0 Endless saves.
-- Run 51194108316 failed at DifficultyProfile.swift due to Swift memberwise argument order. Fixed in `b1e453d`. macOS run [51295980113](https://github.com/2xytalha/TiltFuse/actions/runs/51295980113) passed 65 Swift checks and strict iOS type checking. Endless replays also receive an opening power after the once-daily star.
+Dört fazın oyun kodu sürüm dalında. Son doğrulanmış kaynak `757cffb`. En son commit kimliğini ve doğrulamasını yukarıdaki dal geçmişinden kontrol et. `git rev-parse HEAD` yalnızca GitHub’dan alınmış gerçek klonda kullanılmalı. `main` kontrol edildiğinde `f537d59` üzerindeydi. Bu dalın her güncellemesi otomatik TestFlight yüklemesini tetikler. 1.3.0 ana dala aktarılmadı. İmzalama, TestFlight yüklemesi, bağımsız IPA veya GitHub Release başlatılmadı.
 
-## Next work
+## Tamamlanan işler
 
-The branch now checks the real Release target and its bundled assets without signing, archiving, exporting or distributing. The identity and required-reason checks passed locally. The source entitlements now specify Game Center and `iCloud.com.talhaates.droprush` with CloudKit. The distribution export requests Production. Neither the signed profile nor the remote schema has been verified.
+| Faz | Uygulama | Doğrulama |
+| --- | --- | --- |
+| 1 | Canlı rekor, tur hedefi, erken bonus, 150 ve 600 saniye geçişleri, ödül sonrası hatırlatma | `27ab536` içindeki parametre sırası `b1e453d` ile düzeldi. [51295980113](https://github.com/2xytalha/TiltFuse/actions/runs/51295980113) geçti. |
+| 2 | Dört kozmetik kategorisi, eski kayıtların taşınması, harcanabilir bakiye, 8 günlük yıldız ve seri koruması | `f4173a0` için [51298013738](https://github.com/2xytalha/TiltFuse/actions/runs/51298013738) geçti. |
+| 3 | Kariyer, 25 başarım, arkadaşlar, önceki günün sıralaması, günlük seri, davet ve paylaşım | `1850366` için [51352202546](https://github.com/2xytalha/TiltFuse/actions/runs/51352202546) geçti. Haftalık kurallar ve cihaz istatistikleri de bu aşamada bağlandı. |
+| 4 | Altı etkinlik, kişisel rekorlar, CloudKit, cihaz özeti, sahne kaynakları ve sıralı kayıt işlemleri | `b07b398` ile [51353305807](https://github.com/2xytalha/TiltFuse/actions/runs/51353305807) geçti. Ayrıntılı son koşu aşağıda. |
 
-Next checkpoint is collection migration, star spending, mission tiers and the four equipment categories. Career, Daily Seed social features, weekly rotation, CloudKit and local statistics are in development. Confirm Game Center achievements, weekly recurring leaderboard, iCloud container, schema and signing. Physical iPhone/iPad sessions and Apple account configuration have not been verified.
+## Mimari kararlar
 
-## Phase 2 · Collection checkpoint
+- [Kayıt ve ekonomi](docs/Progress-1.3.0.md) eski yıldızları ve kilitleri korur. Sınırsız Akış kaydı aynı şemada kalır. Periyodik yazma ayrı kuyruktadır. Duraklatma ve silme aynı sırayı bekler.
+- Uçan yıldız ile üç gün ödülü normal 8 yıldızdan ayrıdır. Her görevin günlük ödeme kaydı vardır. Sıfır yerçekimi yalnızca haftalık etkinliktedir. Ana menüde üç ana mod kalır.
+- CloudKit isteğe bağlıdır. `RushProgress` türünde `progress-v1` kaydının `payload` alanı Bytes türündedir. İlk bağlantıdan sonra harcama, aynı hesaptaki güncel sunucu kaydına bağlıdır. Çevrimdışı oyun ve kazanım devam eder. Önceden ayrı harcanmış iki yerel bakiye birleşirse edinilmiş kozmetikler korunur ve aşım sonraki kazanımlardan düşer.
+- Mod, kurulum ve sıra numarası biten turların ikinci kez XP vermesini önler. Devam kaydı, ham sensör verisi, Game Center hesap kimliği ve cihaz istatistikleri bulut ilerlemesine eklenmez.
 
-The preceding release configuration `06befbf` passed Swift, iOS type checks and the unexported iPhone/iPad Release build in [51297593446](https://github.com/2xytalha/TiltFuse/actions/runs/51297593446). No signing or upload was attempted.
+## Test kanıtı
 
-- The original collection key stays intact. New progress stores UTC reward receipts, earned and available stars, permanent purchases, best streak and four equipped cosmetics. Merge receipts by union and use the maximum for legacy balances. Keep equipment choices local.
-- Three tiers of missions grant 1, 2 and 3 stars. Attendance and completion each grant one more. The optional pickup and one-time streak bonus are separate. The week rotation defines reward names for the collection. Event play follows in the next checkpoint.
-- A real personal improvement, mission, collected star or completed Daily Seed can prompt for reminders. A first incidental score alone cannot. Live celebration never captures input.
-- Run the new migration, mission, streak and purchase checks. Next wire career, Game Center and weekly play. iCloud production schema, Apple metadata and device testing are outstanding.
+`c676d90` sonrasında Swift 6.2.4 derleyicisinin Release optimizasyonunda ürettiği hata açık SwiftUI bağlama ifadeleriyle giderildi. Simülatör desteği geçici bir kaynak kopyasıyla sınırlı tutuldu. `72bec4c` koşusunda iki test hatası saptandı. Değişmez ikinci kayıt örneği kuruldu. Ayarlar’a geçiş sırasında yeni bir eşleşme olabildiği için test artık kaydedilen değerleri tam duraklama anındaki skor, can ve süreyle karşılaştırıyor.
 
-## Phase 3 · Career and social features
+[757cffb için üç iş de geçti](https://github.com/2xytalha/TiltFuse/actions/runs/51355880740). Toplam 76 doğrulama iletisi, Swift 6 katı eşzamanlılık kontrolü, iOS 17 hedefli optimize Release derlemesi ve paket içeriği doğrulandı. 45 dakikalık benzetim oyun saati ve durağan tahta taramasına aittir.
 
-- Phase 2 commit `f4173a0` passed all 70 checks, Swift 6 iOS type checking and the iPhone/iPad Release build in [51298013738](https://github.com/2xytalha/TiltFuse/actions/runs/51298013738).
-- Added career progression and 25 Game Center achievements. Accumulate counters by installation and mode, de-duplicate completed rounds and preserve the pending career tally in Endless saves. Daily invitations only accept the current dated ruleset. Friends, yesterday's global standings and sharing use the existing Daily Seed.
-- Weekly Game Center scoring needs a captured week, so this checkpoint includes the six event rules, UTC rollover tests and guarded score submission. The profile includes the private on-device statistics page. A separate macOS job generates the Apple artwork and catalog without uploading to Apple.
-- Next verify this commit, finish private CloudKit sync and conflict tests, update release guidance, verify simulator behavior, and review Apple account requirements.
+- iOS 26.2 ile iPhone 16 Pro ve iPad Pro 11 simülatörlerinde menüler, dört kozmetik kategorisi, profil, Ayarlar’a gidip dönme, otomatik ve elle duraklatma, kayıttan devam, üç mod ve etkinlik tur sonları, yeniden başlatma ve sahne bırakma geçti.
+- [Ekran görüntüleri](https://github.com/2xytalha/TiltFuse/actions/runs/51355880740/artifacts/17673145767) incelendi. iPad’de uzun kategori adı sözcük ortasından bölündüğü için başlıklar ve düğme aralıkları ayarlandı. İspanyolca ve Almanca koleksiyon ekranları ek test kapsamına alındı. Bu düzeltmenin sonucunu [son dal koşusundan](https://github.com/2xytalha/TiltFuse/actions/workflows/progression-checks.yml?query=branch%3Arelease%2F1.3.0) kontrol et.
+- [Game Center paketi](https://github.com/2xytalha/TiltFuse/actions/runs/51355880740/artifacts/17671737677) indirildi. 25 farklı 1024 × 1024 RGB PNG, 890 puan ve yedi dilde toplam 175 başarım kaydı doğrulandı. Çıktıların saklama süreleri sınırlı. Daha yeni koşuda aynı isimli çıktılar üretilir.
 
-## Phase 4 · Sync, validation and performance
+## Doğrulanmamış işler
 
-The career, social, rotation and statistics checkpoint `1850366` passed [51352202546](https://github.com/2xytalha/TiltFuse/actions/runs/51352202546) with 73 verification messages, Release build and 25 generated RGB images. The time and geometry tests simulate 45 minutes of a stationary board. They cannot measure real iPhone battery or frame pacing.
+- iPhone 16’da fiziksel 30–45 dakikalık tur, kare süreleri, ısı, pil ve Instruments bellek ölçümü. Fiziksel eğim, haptik, bildirim teslimi, gerçek eski beta üzerinden güncelleme ve iPad çoklu pencere davranışı [cihaz listesinde](docs/Progress-1.3.0.md#cihaz-kontrolleri).
+- Apple Developer üzerindeki App ID ve `iCloud.com.talhaates.droprush` ataması, Production şeması, yeni imzalama yetkileri ve gerçek iki cihazdaki bulut çakışması.
+- Game Center’da `droprush.weekly.v1` ve [25 kalıcı başarım kimliği](docs/GameCenter-1.3.md), imzalı hesaplarla arkadaşlar, dünkü tablo ve başarımların geri alınması. Mevcut üç tablo ve sertifikalar korunmalı.
+- [Gizlilik metni](docs/Privacy-Policy.md) depoda güncellendi. `my-webpage/droprush/privacy` kaynaklarında kontrol sırasında 19 Aralık sürümü vardı. Yayımlanan sayfanın içeriği, App Privacy ve `PRIVACY_POLICY_URL` birlikte doğrulanmalı.
 
-- Opt in under Career → iCloud. The private database uses `RushProgress`, one record `progress-v1`, one Bytes field `payload`. Refetch and recompute on a stale change tag. A signed-in wallet requires an online, confirmed purchase. Merging separately used pre-link local wallets preserves acquired items and offsets any excess against future credits.
-- Stats, in-progress Endless rounds, raw sensor data, local preferences and authentication identifiers do not enter this payload. All merges are outside active play. Privacy copy and local export are included.
-- Next run the cloud conflict tests and iOS build. The disposable simulator job exercises navigation, the localized menu, pause/resume and finished rounds. Apple-side service, signing and physical device checks remain open. Do not merge or upload yet.
+## Sıradaki işlem
 
-### Verification follow-up
-
-`c676d90` passed the core checks (75 PASS messages, including entitlement preflight) and iOS type checking. [51352794567](https://github.com/2xytalha/TiltFuse/actions/runs/51352794567) then hit a Swift 6.2.4 IR-generation crash for a Bool / isolated-actor closure during optimization. The simulator could not resolve a destination with the project's device-only platform list. Use explicit SwiftUI binding closures and enable both platforms in the temporary simulator source copy. Recheck both jobs, keeping Release optimization and strict concurrency enabled.
-
-See [the Apple setup guide](docs/Apple-1.3.0-TR.md) for the private schema, weekly leaderboard, 25 permanent IDs, artwork and signing instructions. Apple setup remains unconfirmed.
-
-### Device-build and simulator checkpoint
-
-Source `b07b398` passed all three jobs in [51353305807](https://github.com/2xytalha/TiltFuse/actions/runs/51353305807). Swift 6 strict type checking and the optimized iOS build now pass. The seven localized menus, career, results, pause and resume were rendered on iPhone 16 Pro and iPad Pro 11 simulators. Reviewing the images found that the test harness reused the mission tab when capturing the catalog. Reopen the screen from the menu for each category, capture live gameplay and explicitly background the simulator app via Settings. Periodic Endless JSON writes now use an ordered queue, with synchronous pause, read and delete barriers. Next verify the expanded tests, review the new screenshots, then finalize documentation. Apple service verification and the physical-device session remain open.
-
-`72bec4c` passed strict iOS type checking. [51354603955](https://github.com/2xytalha/TiltFuse/actions/runs/51354603955) found two test issues. The checkpoint test must construct a second immutable fixture. The iPhone switched to Settings and returned paused, but another match raised the score between requesting the switch and entering the background. Compare the persisted score, remaining lives and elapsed time with the actual paused game and then verify restore. The four different catalog captures were visually checked on iPhone. Re-run both jobs before release.
+Mevcut DropRush! kaydını aynı Apple takımıyla aç. [Kurulum rehberindeki](docs/Apple-1.3.0-TR.md) öğeleri tek tek kontrol et ve yalnızca eksikleri tamamla. Apple hesabında yapıldığı teyit edilmiş bir değişiklik yok. Yeniden plan onayı gerekmiyor. İmza ve hesap doğrulamasında gizli anahtarları kaydetme. Sürüm dalındaki son kontroller ve zorunlu Apple ayarları tamamlandığında `main` dalını tekrar karşılaştır. Yalnızca bir kez güncelle, otomatik TestFlight iş akışını ve ardından App Store Connect’te işlem durumunu doğrula. İkinci bir elle yükleme başlatma.

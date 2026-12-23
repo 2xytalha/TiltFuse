@@ -1,6 +1,6 @@
 # DropRush! 1.3.0 · Apple hazırlığı
 
-Bu sürüm mevcut **DropRush!** uygulamasına güncelleme olarak gider. Yeni uygulama, Bundle ID, sertifika veya App Store sürüm kaydı oluşturmaya gerek yok. Uygulama kimliği `com.talhaates.droprush`. Aşağıdaki adımlarda aynı takımı kullan. Daha önce oluşturulmuş bir öğe varsa önce kimliği ve ayarları karşılaştır.
+Bu sürüm mevcut **DropRush!** uygulamasına güncelleme olarak gider. Bu belge kurulum rehberidir. Tamamlanmış hesap işlemleri için [geliştirme durumuna](../DEVELOPMENT_STATUS.md) bak. Yeni uygulama, Bundle ID, sertifika veya App Store sürüm kaydı oluşturmaya gerek yok. Uygulama kimliği `com.talhaates.droprush`. Aşağıdaki adımlarda aynı takımı kullan. Daha önce oluşturulmuş bir öğe varsa önce kimliği ve ayarları karşılaştır.
 
 ## 1 · Apple Developer
 
@@ -82,7 +82,7 @@ Bu sürüm mevcut **DropRush!** uygulamasına güncelleme olarak gider. Yeni uyg
 
 1. Otomatik imzalamayı koru. Yetki değişikliği sonrası Xcode yeni profili oluşturabilir. Mevcut sertifikaları iptal etme. Mevcut P8, takım kimliği veya diğer gizli değerleri sohbete ya da repoya ekleme.
 2. Yalnızca manuel imzalama kullanılırsa **Developer → Profiles → + → App Store Connect** ile aynı App ID ve geçerli dağıtım sertifikası için yeni profil al. **GitHub → Settings → Environments → testflight** içinde `APPSTORE_PROFILE_BASE64` değerini yeni profille güncelle. Otomatik yöntemde bu adım gerekmez.
-3. [Gizlilik metnini](Privacy-Policy.md) uygulamanın mevcut herkese açık HTTPS gizlilik sayfasında güncelle. **App Store Connect → App Privacy** ve **GitHub → Settings → Environments → testflight → PRIVACY_POLICY_URL** aynı sayfayı göstermeli. Özel repo bağlantısı kullanma. Apple’ın veri açıklamaları formunu gerçek yapılandırmaya göre gözden geçir. Yerel özetler sadece cihazdadır. İsteğe bağlı iCloud ve Game Center kullanımı sayfada açıklanır.
+3. [Gizlilik metnini](Privacy-Policy.md) uygulamanın mevcut herkese açık HTTPS gizlilik sayfasında güncelle. Sayfanın [kaynak klasörü](https://github.com/2xytalha/my-webpage/tree/main/droprush/privacy) içinde `index.html` ve `README.md` birbiriyle uyumlu olmalı. Yayımlanan sayfanın giriş gerekmeden erişilebildiğini kontrol et. **App Store Connect → App Privacy** ve **GitHub → Settings → Environments → testflight → PRIVACY_POLICY_URL** aynı sayfayı göstermeli. Özel repo bağlantısı kullanma. Apple’ın veri açıklamaları formunu gerçek yapılandırmaya göre gözden geçir. Yerel özetler sadece cihazdadır. İsteğe bağlı iCloud ve Game Center kullanımı sayfada açıklanır.
 4. Otomatik hattın önce kaynak manifestini ve sürümü, sonra imzalı arşivde Game Center, CloudKit ve doğru konteyneri doğrulaması gerekir. Dağıtım ortamı **Production**. Mevcut TestFlight iş akışı build numarasını otomatik atar.
 
 ## 6 · Gönderim sırası

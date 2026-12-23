@@ -1,5 +1,7 @@
 # DropRush! 1.0.0 — Apple release checklist
 
+> Historical setup for the original app. For the existing app and version 1.3.0, follow [the current Apple setup guide](Apple-1.3.0-TR.md). Keep the registered App ID and existing leaderboards.
+
 The unsigned release is separate from Apple distribution. The Apple account owner must complete these steps. Do not commit certificates, API keys, provisioning profiles or secret values.
 
 1. In [Apple Developer Identifiers](https://developer.apple.com/account/resources/identifiers/list), register an explicit App ID described as DropRush! with bundle ID `com.talhaates.droprush`. Enable Game Center. Do not enable unrelated capabilities.
