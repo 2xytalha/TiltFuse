@@ -29,7 +29,7 @@ struct GameRoot: View {
     @State private var showingTutorial = false
     @State private var pendingMode: GameMode?
     @State private var showingSettings = false
-    private enum Section { case profile, stats, event, eventRanking }
+    private enum Section { case profile, stats, cloud, event, eventRanking }
     @State private var section: Section?
     @State private var showingLeaderboards = false
     @State private var collectionPage: CollectionPage?
@@ -99,6 +99,9 @@ struct GameRoot: View {
                 if !manuallyPaused { manager.audio.reward(reward) }
                 if !showingGame { arrival = reward }
             }
+            if !showingGame {
+                manager.cloud.refresh()
+            }
             // Also handles uninterrupted play across the same UTC reset as missions.
             let tomorrow = LeaderboardRules.utcStart(of: .now).addingTimeInterval(86_400)
             do { try await Task.sleep(for: .seconds(max(1, tomorrow.timeIntervalSinceNow))) }
@@ -152,10 +155,12 @@ struct GameRoot: View {
     private func extras(_ page: Section) -> some View {
         switch page {
         case .profile:
-            CareerView(store: manager.career, stats: { section = .stats },
+            CareerView(store: manager.career, stats: { section = .stats }, cloud: { section = .cloud },
                        close: { section = nil })
         case .stats:
             LocalStatsView(close: { section = .profile })
+        case .cloud:
+            CloudSettings(cloud: manager.cloud) { section = .profile }
         case .event:
             WeeklyView(collection: manager.collection, start: {
                 section = nil
@@ -252,6 +257,7 @@ struct GameRoot: View {
         preferencesContent
             .onAppear {
                 savedEndless = EndlessSaveStore.device?.read()
+                manager.cloud.attach(collection: manager.collection, career: manager.career)
                 manager.career.attach(to: manager.gameCenter, collection: manager.collection)
                 manager.gameCenter.start()
                 manager.collection.refresh()
@@ -286,6 +292,7 @@ struct GameRoot: View {
             .onChange(of: manager.isGameOver) { _, finished in
                 if finished {
                     finishedRounds += 1
+                    manager.cloud.setPlaying(false)
                 }
                 offerReminders = false
             }
@@ -733,6 +740,7 @@ struct GameRoot: View {
         manager.haptics.suspend()
         manager.tilt.suspend()
         if !manager.isGameOver { manager.career.abandon() }
+        manager.cloud.setPlaying(false)
         showingGame = false
         scene = nil
         savedEndless = EndlessSaveStore.device?.read()
@@ -746,6 +754,7 @@ struct GameRoot: View {
             startGame(.endless)
             return
         }
+        manager.cloud.setPlaying(true)
         manager.restoreEndless(saved)
         let replacement = GameScene.makeDemo(manager: manager, language: language,
                                              saved: saved, theme: manager.collection.theme)
@@ -762,6 +771,7 @@ struct GameRoot: View {
         scene?.dispose()
         if mode == nil, manager.isGameOver { LocalStatsStore.shared.replay() }
         let selected = mode ?? manager.mode
+        manager.cloud.setPlaying(true)
         if selected == .endless {
             EndlessSaveStore.device?.clear()
             savedEndless = nil

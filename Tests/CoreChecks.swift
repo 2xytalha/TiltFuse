@@ -52,6 +52,7 @@ enum CoreChecks {
         CareerChecks.run()
         WeeklyChecks.run()
         LocalStatsChecks.run()
+        CloudChecks.run()
         PerformanceChecks.run()
     }
 }

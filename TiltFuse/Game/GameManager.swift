@@ -97,6 +97,7 @@ final class GameManager: ObservableObject {
     let gameCenter = GameCenterService()
     let collection = CollectionStore()
     let career = CareerStore()
+    let cloud = ProgressCloud()
 
     func reset(mode: GameMode) {
         legacyTiming = false

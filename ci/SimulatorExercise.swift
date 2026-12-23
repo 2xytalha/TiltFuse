@@ -1,0 +1,121 @@
+
+// Appended only in a disposable simulator source copy. The normal target never
+// compiles the harness or exposes a route for setting scores or issuing rewards.
+#if targetEnvironment(simulator) && DEBUG
+extension GameRoot {
+    @MainActor
+    func exerciseSimulator() async {
+        let destination = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        var steps: [String] = []
+        func checkpoint(_ title: String) {
+            steps.append(title)
+            try! steps.joined(separator: "\n").write(to: destination.appendingPathComponent("checks.txt"),
+                                                     atomically: true, encoding: .utf8)
+        }
+        func settle(_ delay: Int = 300) async {
+            try? await Task.sleep(for: .milliseconds(delay))
+        }
+        func capture(_ name: String) {
+            let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+            guard let window = windows.first(where: \.isKeyWindow) else { preconditionFailure("No window") }
+            let size = window.bounds.size
+            precondition(size.width > 300 && size.height > 300)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            format.opaque = true
+            let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+                window.layer.render(in: context.cgContext)
+            }
+            let data = image.pngData()!
+            precondition(data.count > 4000)
+            try! data.write(to: destination.appendingPathComponent(name + ".png"))
+            checkpoint("Rendered " + name + " " + String(Int(size.width)) + "×" + String(Int(size.height)))
+        }
+
+        await settle(4500)
+        explained = true
+        tutorialSeen = true
+        tiltEnabled = false
+        hapticsEnabled = false
+        musicVolume = 0
+        effectsVolume = 0
+        checkpoint("Launch")
+        for locale in GameLanguage.allCases {
+            language = locale
+            await settle(320)
+            capture("menu-" + locale.rawValue)
+        }
+        language = .tr
+        for item in [CollectionPage.missions, .themes] {
+            collectionPage = item
+            await settle(520)
+            capture(item == .themes ? "collection" : "missions")
+        }
+        collectionPage = nil
+        for (page, label) in [(Section.profile, "career"), (.stats, "stats"), (.cloud, "icloud"), (.event, "event")] {
+            section = page
+            await settle(550)
+            capture(label)
+        }
+        section = nil
+        await settle()
+        startGame(.endless)
+        await settle(1100)
+        precondition(scene?.view != nil && !manager.isGameOver)
+        manager.resolve(sizes: [4], cleared: 2, at: 1.0, elapsed: 1.0)
+        let score = manager.score
+        precondition(score > 0)
+        manuallyPaused = true
+        await settle(450)
+        let before = scene?.elapsed
+        capture("paused")
+        await settle(350)
+        precondition(scene?.elapsed == before)
+        precondition(EndlessSaveStore.device?.read()?.progress.scoring.score == score)
+        returnToMainMenu()
+        await settle(400)
+        resumeSavedEndless()
+        precondition(manager.score == score && manager.mode == .endless)
+        checkpoint("Endless pause, persistence and resume")
+        await settle(400)
+        for _ in 0..<RoundLives.maximum { manager.damage() }
+        await settle(600)
+        precondition(manager.isGameOver && EndlessSaveStore.device?.read() == nil)
+        capture("result")
+        restart()
+        precondition(!manager.isGameOver && manager.score == 0)
+        returnToMainMenu()
+        await settle(400)
+        for mode in [GameMode.blitz, .weekly, .daily] {
+            startGame(mode)
+            await settle(500)
+            precondition(scene?.view != nil && manager.mode == mode)
+            manager.resolve(sizes: [3], cleared: 0, at: 1.0, elapsed: 1.0)
+            if mode.timed {
+                precondition(manager.expireTimedRound(at: 120))
+            } else {
+                manager.updateOverflow(0, at: 1.0)
+                precondition(manager.dailyResult?.outcome == .overflow)
+            }
+            precondition(manager.isGameOver)
+            await settle(420)
+            capture("result-" + mode.leaderboardID)
+            returnToMainMenu()
+            await settle(300)
+        }
+        weak var retired: GameScene?
+        autoreleasepool {
+            for _ in 0..<8 {
+                manager.reset(mode: .endless)
+                let probe = GameScene.makeDemo(manager: manager, language: .en)
+                retired = probe
+                probe.dispose()
+                precondition(probe.children.isEmpty && probe.physicsWorld.contactDelegate == nil)
+            }
+        }
+        await settle(350)
+        precondition(retired == nil)
+        checkpoint("PASS simulated navigation, four round lifecycles and scene disposal")
+    }
+}
+#endif

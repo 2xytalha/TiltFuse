@@ -31,3 +31,11 @@ The preceding release configuration `06befbf` passed Swift, iOS type checks and 
 - Added career progression and 25 Game Center achievements. Accumulate counters by installation and mode, de-duplicate completed rounds and preserve the pending career tally in Endless saves. Daily invitations only accept the current dated ruleset. Friends, yesterday's global standings and sharing use the existing Daily Seed.
 - Weekly Game Center scoring needs a captured week, so this checkpoint includes the six event rules, UTC rollover tests and guarded score submission. The profile includes the private on-device statistics page. A separate macOS job generates the Apple artwork and catalog without uploading to Apple.
 - Next verify this commit, finish private CloudKit sync and conflict tests, update release guidance, verify simulator behavior, and review Apple account requirements.
+
+## Phase 4 · Sync, validation and performance
+
+The career, social, rotation and statistics checkpoint `1850366` passed [51352202546](https://github.com/2xytalha/TiltFuse/actions/runs/51352202546) with 73 verification messages, Release build and 25 generated RGB images. The time and geometry tests simulate 45 minutes of a stationary board. They cannot measure real iPhone battery or frame pacing.
+
+- Opt in under Career → iCloud. The private database uses `RushProgress`, one record `progress-v1`, one Bytes field `payload`. Refetch and recompute on a stale change tag. A signed-in wallet requires an online, confirmed purchase. Merging separately used pre-link local wallets preserves acquired items and offsets any excess against future credits.
+- Stats, in-progress Endless rounds, raw sensor data, local preferences and authentication identifiers do not enter this payload. All merges are outside active play. Privacy copy and local export are included.
+- Next run the cloud conflict tests and iOS build. The disposable simulator job exercises navigation, the localized menu, pause/resume and finished rounds. Apple-side service, signing and physical device checks remain open. Do not merge or upload yet.

@@ -39,6 +39,7 @@ struct CareerView: View {
     @Environment(\.gameLanguage) private var language
     @ObservedObject var store: CareerStore
     let stats: () -> Void
+    let cloud: () -> Void
     let close: () -> Void
 
     var body: some View {
@@ -93,6 +94,7 @@ struct CareerView: View {
     @ViewBuilder
     private var tools: some View {
         MenuAction(LocalStatsCopy.title.text(language), symbol: "chart.bar.fill", primary: false, action: stats)
+        MenuAction(CloudCopy.title.text(language), symbol: "icloud.fill", primary: false, action: cloud)
     }
 
     private var profile: some View {
