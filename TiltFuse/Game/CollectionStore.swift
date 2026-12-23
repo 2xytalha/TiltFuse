@@ -3,28 +3,42 @@ import Foundation
 
 struct CollectionReward: Equatable {
     let stars: Int
-    let unlocked: BlockTheme?
+    let unlocked: Cosmetic?
     let streak: Int?
 
     init(previous: CollectionProgress, current: CollectionProgress, login: Bool) {
         stars = current.stars - previous.stars
-        unlocked = BlockTheme.allCases.reversed().first { !previous.isUnlocked($0) && current.isUnlocked($0) }
+        unlocked = Cosmetic.all.reversed().first { !previous.owns($0) && current.owns($0) }
         streak = login ? current.streak : nil
     }
 }
 
 @MainActor
 final class CollectionStore: ObservableObject {
-    private static let key = "tiltfuse.collection.v1"
+    private static let legacyKey = "tiltfuse.collection.v1"
+    private static let key = "tiltfuse.collection.v2"
+    private static let partialKey = key + ".partial"
     @Published private(set) var progress: CollectionProgress
+    @Published private(set) var purchasing: Cosmetic?
+    var purchaseHandler: (@MainActor (Cosmetic) async -> Bool)?
 
     init() {
-        let saved = UserDefaults.standard.data(forKey: Self.key)
-        let restored = CollectionProgress.decode(saved, date: .now)
+        let defaults = UserDefaults.standard
+        let saved = defaults.data(forKey: Self.key)
+        let current = saved.flatMap { try? JSONDecoder().decode(CollectionProgress.self, from: $0) }
+        if current == nil, let saved, defaults.data(forKey: Self.key + ".recovery") == nil {
+            defaults.set(saved, forKey: Self.key + ".recovery")
+        }
+        // Leave the original v1 record intact as a migration fallback.
+        var restored = current ?? CollectionProgress.decode(defaults.data(forKey: Self.legacyKey), date: .now)
+        restored.refresh(date: .now)
+        if let data = defaults.data(forKey: Self.partialKey),
+           let partial = try? JSONDecoder().decode(CollectionProgress.Partial.self, from: data) {
+            restored.restorePartial(partial)
+        }
         progress = restored
-        // Persist today's rollover even if no scored action occurs before closing.
-        if let data = try? JSONEncoder().encode(restored), data != saved {
-            UserDefaults.standard.set(data, forKey: Self.key)
+        if current != restored, let data = try? JSONEncoder().encode(restored) {
+            defaults.set(data, forKey: Self.key)
         }
     }
 
@@ -36,9 +50,37 @@ final class CollectionStore: ObservableObject {
         commit(next)
     }
 
-    func select(_ theme: BlockTheme) {
+    func merge(_ other: CollectionProgress) {
         var next = progress
-        if next.select(theme) { commit(next) }
+        next.merge(other)
+        commit(next)
+    }
+
+    func equip(_ item: Cosmetic) {
+        var next = progress
+        if next.equip(item) { commit(next) }
+    }
+
+    @discardableResult
+    func awardWeekly(_ index: Int) -> Bool {
+        var next = progress
+        return next.awardWeekly(index) && commit(next)
+    }
+
+    func buy(_ item: Cosmetic) async -> Bool {
+        guard purchasing == nil, case .price = item.gate else { return false }
+        purchasing = item
+        defer { purchasing = nil }
+        if let purchaseHandler {
+            // Always use the confirmed server snapshot. A stale pre-await
+            // balance must never replace a reward earned during the request.
+            guard await purchaseHandler(item), progress.owns(item) else { return false }
+            equip(item)
+            return true
+        }
+        var next = progress
+        guard next.purchase(item), next.equip(item) else { return false }
+        return commit(next) || progress.owns(item)
     }
 
     func collectStar() -> CollectionReward? {
@@ -59,14 +101,21 @@ final class CollectionStore: ObservableObject {
         var next = progress
         let earned = next.record(event, date: .now)
         let previous = progress
-        guard commit(next), earned > 0 else { return nil }
+        guard commit(next, countersOnly: earned == 0 && previous.day == next.day), earned > 0 else { return nil }
         return CollectionReward(previous: previous, current: next, login: false)
     }
 
     @discardableResult
-    private func commit(_ next: CollectionProgress) -> Bool {
-        guard next != progress, let data = try? JSONEncoder().encode(next) else { return false }
-        UserDefaults.standard.set(data, forKey: Self.key)
+    private func commit(_ next: CollectionProgress, countersOnly: Bool = false) -> Bool {
+        guard next != progress else { return false }
+        if countersOnly {
+            guard let data = try? JSONEncoder().encode(next.partial) else { return false }
+            UserDefaults.standard.set(data, forKey: Self.partialKey)
+        } else {
+            guard let data = try? JSONEncoder().encode(next) else { return false }
+            UserDefaults.standard.set(data, forKey: Self.key)
+            UserDefaults.standard.removeObject(forKey: Self.partialKey)
+        }
         progress = next
         return true
     }

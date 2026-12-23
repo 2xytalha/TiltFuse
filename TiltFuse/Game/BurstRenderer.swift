@@ -11,9 +11,25 @@ final class BurstRenderer {
     private var available: [SKEmitterNode] = []
     private var active: [Active] = []
     private var time = 0.0
+    private let classic = BurstRenderer.makeShardTexture()
+    var style = BurstStyle.classic {
+        didSet {
+            guard style != oldValue else { return }
+            let texture = style == .classic ? classic : CosmeticArt.particle(style).texture
+            // Style is captured at scene creation. A burst never allocates
+            // an extra emitter or changes the particle count or cleanup time.
+            for emitter in available {
+                emitter.particleTexture = texture
+                emitter.particleColorBlendFactor = style == .classic ? 1 : 0
+                emitter.particleRotationSpeed = style == .confetti ? 13 : (style == .lotus ? 3 : 7)
+                emitter.yAcceleration = style == .confetti ? -410 : (style == .supernova ? -55 : -280)
+                emitter.particleScale = style == .corona ? 0.67 : 0.52
+            }
+        }
+    }
 
     init() {
-        let texture = Self.makeShardTexture()
+        let texture = classic
         for _ in 0..<JuiceTuning.particlePoolCapacity {
             let emitter = SKEmitterNode()
             emitter.particleTexture = texture
@@ -46,6 +62,13 @@ final class BurstRenderer {
         emitter.emissionAngle = speed > 45 ? atan2(velocity.dy, velocity.dx) : 0
         emitter.emissionAngleRange = speed > 45 ? .pi * 1.65 : .pi * 2
         emitter.particleSpeed = reduceMotion ? 38 : 86 + CGFloat(level) * 9 + min(24, speed * 0.05)
+        if !reduceMotion {
+            switch style {
+            case .supernova, .fireworks: emitter.particleSpeed *= 1.45
+            case .lotus, .confetti: emitter.particleSpeed *= 0.82
+            default: break
+            }
+        }
         emitter.particleSpeedRange = reduceMotion ? 20 : 52
         emitter.resetSimulation()
         parent.addChild(emitter)

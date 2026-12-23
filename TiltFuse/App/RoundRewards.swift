@@ -8,37 +8,81 @@ struct RoundRewards: View {
 
     var body: some View {
         let progress = manager.collection.progress
-        let remaining = manager.highScore - manager.score
+        let best = manager.highScore
         VStack(alignment: .leading, spacing: 7) {
             HStack {
                 Text(language(.roundReward))
                 Spacer()
-                Label("+\(manager.roundStars)", systemImage: "star.fill")
+                Label("+" + language.number(Int64(manager.roundStars)), systemImage: "star.fill")
                     .foregroundStyle(TiltFuseColors.rushOrange)
             }.font(.system(.headline, design: .rounded, weight: .heavy))
-            if manager.highScore > 0 && remaining >= 0 && remaining <= manager.highScore / 5 {
-                Label(language(.nearBest, language.number(remaining + 1)), systemImage: "flag.fill")
-            } else if let goal = progress.missions.first(where: { progress.progress(for: $0) < $0.target }) {
+            if !manager.newRecord && best > 0 && best >= manager.score {
+                let deficit = best - manager.score
+                let required = deficit == Int64.max ? deficit : deficit + 1
+                Label(language(.nearBest, language.number(required)), systemImage: "flag.fill")
+            }
+            if let goal = nearestMission(progress) {
                 let count = progress.progress(for: goal)
-                HStack {
-                    Text(language(goal.metric.title))
-                    Spacer()
-                    Text("\(count)/\(goal.target)").monospacedDigit()
+                HStack(spacing: 6) {
+                    Text(goal.title(language))
+                    Spacer(minLength: 2)
+                    Text("\(language.number(Int64(count)))/\(language.number(Int64(goal.target)))").monospacedDigit()
                 }
                 ProgressView(value: shown ? Double(count) : 0, total: Double(goal.target))
                     .tint(TiltFuseColors.mint).accessibilityHidden(true)
             } else {
                 Label(language(.allMissionsDone), systemImage: "checkmark.seal.fill")
             }
-            if let next = BlockTheme.allCases.first(where: { ($0.starsRequired ?? 0) > progress.stars }),
-               let cost = next.starsRequired {
-                Text(language(.toTheme, String(cost - progress.stars), language(next.title)))
+            if let next = nextReward(progress) {
+                Text(next)
+                    .font(.system(.caption, design: .rounded, weight: .semibold))
                     .foregroundStyle(TiltFuseColors.mutedInk)
             }
         }
         .font(.system(.subheadline, design: .rounded, weight: .bold))
+        .fixedSize(horizontal: false, vertical: true)
         .padding(14).arcadeCard(19, fill: TiltFuseColors.mintWash, accent: TiltFuseColors.mint)
         .accessibilityElement(children: .combine)
         .onAppear { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.55)) { shown = true } }
+    }
+
+    private func nearestMission(_ progress: CollectionProgress) -> DailyMission? {
+        var best: DailyMission?
+        var ratio = -1.0
+        for mission in progress.missions {
+            let count = progress.progress(for: mission)
+            let fraction = Double(count) / Double(mission.target)
+            if count < mission.target && fraction > ratio {
+                best = mission
+                ratio = fraction
+            }
+        }
+        return best
+    }
+
+    private func nextReward(_ progress: CollectionProgress) -> String? {
+        var target: Cosmetic?
+        var remaining = Int.max
+        var streakTarget: Int?
+        for item in Cosmetic.all where !progress.owns(item) {
+            let gap: Int
+            switch item.gate {
+            case .earned(let cost): gap = cost - progress.stars
+            case .price(let cost): gap = max(0, cost - progress.balance)
+            case .streak(let days):
+                streakTarget = min(streakTarget ?? days, days)
+                continue
+            case .event: continue
+            }
+            if gap < remaining { remaining = gap; target = item }
+        }
+        if let target {
+            if remaining == 0 { return CollectionCopy.available.text(language) + " · " + target.name(language) }
+            return language(.toTheme, language.number(Int64(remaining)), target.name(language))
+        }
+        if let days = streakTarget, let item = Cosmetic.all.first(where: { $0.gate == .streak(days) }) {
+            return item.name(language) + " · " + language(.loginStreak) + " \(progress.streak)/\(days)"
+        }
+        return nil
     }
 }

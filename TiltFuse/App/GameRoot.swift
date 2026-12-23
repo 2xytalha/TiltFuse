@@ -13,6 +13,7 @@ struct GameRoot: View {
     @State private var offerReminders = false
     @State private var arrival: CollectionReward?
     @State private var clockPop = false
+    @State private var celebrating = false
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(GameLanguage.storageKey) private var language = GameLanguage.preferred(Locale.preferredLanguages)
@@ -104,9 +105,9 @@ struct GameRoot: View {
 
     private func arrivalNotice(_ reward: CollectionReward) -> some View {
         HStack(spacing: 9) {
-            if let theme = reward.unlocked {
-                ThemedBlockFace(color: .violet, theme: theme).frame(width: 34, height: 34)
-                Text(language(.themeWon, language(theme.title)))
+            if let item = reward.unlocked {
+                Image(systemName: item.category.symbol).foregroundStyle(TiltFuseColors.rushBlue)
+                Text(language(.themeWon, item.name(language))).lineLimit(2).minimumScaleFactor(0.8)
             } else {
                 Text(language(.loginBonus))
                 Text(language(.streakDays, language.number(Int64(reward.streak ?? 1))))
@@ -257,7 +258,7 @@ struct GameRoot: View {
             }
             .task(id: showingGame && manager.isGameOver && phase == .active) {
                 guard showingGame, manager.isGameOver, phase == .active,
-                      manager.newRecord || manager.missionCompleted else { return }
+                      manager.reminderMilestone else { return }
                 do { try await Task.sleep(for: .seconds(1.25)) } catch { return }
                 if !explained, await GameReminders.canRequest(), !Task.isCancelled {
                     offerReminders = true
@@ -354,6 +355,13 @@ struct GameRoot: View {
                     .id(ObjectIdentifier(scene))
                     .allowsHitTesting(isPlaying)
             }
+            if isPlaying, celebrating, manager.dangerSeconds == nil {
+                RecordCelebration(title: language(.newRecord))
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .padding(.top, 10)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
             if isPlaying, let remaining = manager.dangerSeconds {
                 Label(language(.overflow, String(remaining)), systemImage: "exclamationmark.triangle.fill")
                     .font(.system(.subheadline, design: .rounded, weight: .heavy))
@@ -367,6 +375,15 @@ struct GameRoot: View {
             frame.fill(danger.opacity(flashOpacity))
                 .overlay(frame.strokeBorder(danger.opacity(min(1, flashOpacity * 2)), lineWidth: 5))
                 .allowsHitTesting(false)
+        }
+        .onChange(of: manager.newRecord) { _, reached in
+            celebrating = reached && isPlaying && manager.recordAtStart > 0 &&
+                (manager.mode == .endless || manager.mode == .blitz)
+        }
+        .task(id: celebrating) {
+            guard celebrating else { return }
+            do { try await Task.sleep(for: .seconds(1.05)) } catch { return }
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) { celebrating = false }
         }
         .background(.white.opacity(0.24), in: frame)
         .clipShape(frame)
@@ -617,8 +634,8 @@ struct GameRoot: View {
                     resultMetric(language(.timeEarned), value: language.bonus(manager.blitz.bonusSeconds),
                                  symbol: "flame.fill", accent: TiltFuseColors.pink, fill: TiltFuseColors.rose)
                 }
-                RoundRewards(manager: manager)
                 MenuAction(language(.replay), symbol: "arrow.clockwise") { restart() }
+                RoundRewards(manager: manager)
                 MenuAction(language(.home), symbol: "house.fill", primary: false) { returnToMainMenu() }
             }
         }
@@ -692,6 +709,7 @@ struct GameRoot: View {
     }
 
     private func restart(mode: GameMode? = nil) {
+        celebrating = false
         scene?.dispose()
         let selected = mode ?? manager.mode
         if selected == .endless {

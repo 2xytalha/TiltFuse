@@ -15,3 +15,12 @@ Use [branch history](https://github.com/2xytalha/TiltFuse/commits/release/1.3.0)
 The branch now checks the real Release target and its bundled assets without signing, archiving, exporting or distributing. The identity and required-reason checks passed locally. The source entitlements now specify Game Center and `iCloud.com.talhaates.droprush` with CloudKit. The distribution export requests Production. Neither the signed profile nor the remote schema has been verified.
 
 Next checkpoint is collection migration, star spending, mission tiers and the four equipment categories. Career, Daily Seed social features, weekly rotation, CloudKit and local statistics are in development. Confirm Game Center achievements, weekly recurring leaderboard, iCloud container, schema and signing. Physical iPhone/iPad sessions and Apple account configuration have not been verified.
+
+## Phase 2 · Collection checkpoint
+
+The preceding release configuration `06befbf` passed Swift, iOS type checks and the unexported iPhone/iPad Release build in [51297593446](https://github.com/2xytalha/TiltFuse/actions/runs/51297593446). No signing or upload was attempted.
+
+- The original collection key stays intact. New progress stores UTC reward receipts, earned and available stars, permanent purchases, best streak and four equipped cosmetics. Merge receipts by union and use the maximum for legacy balances. Keep equipment choices local.
+- Three tiers of missions grant 1, 2 and 3 stars. Attendance and completion each grant one more. The optional pickup and one-time streak bonus are separate. The week rotation defines reward names for the collection. Event play follows in the next checkpoint.
+- A real personal improvement, mission, collected star or completed Daily Seed can prompt for reminders. A first incidental score alone cannot. Live celebration never captures input.
+- Run the new migration, mission, streak and purchase checks. Next wire career, Game Center and weekly play. iCloud production schema, Apple metadata and device testing are outstanding.

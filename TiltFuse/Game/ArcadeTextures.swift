@@ -20,9 +20,9 @@ enum ArcadeTextures {
         let texture: SKTexture
         let image: UIImage
     }
-    // At most six themes × eleven colors. Preview and scene share the same raster.
+    // Bounded by the catalog × eleven colors. Preview and scene share the same raster.
     private static var tiles: [TileKey: TileArt] = [:]
-    private static var backdrop: (size: CGSize, texture: SKTexture)?
+    private static var backdrop: (size: CGSize, style: FieldStyle, texture: SKTexture)?
 
     static func tile(_ color: BlockColor, theme: BlockTheme) -> SKTexture {
         artwork(color, theme: theme).texture
@@ -102,9 +102,9 @@ enum ArcadeTextures {
         let radius: CGFloat
         switch theme {
         case .classic, .satin, .aurora: radius = 12
-        case .crystal: radius = 7
-        case .neon: radius = 11
-        case .jelly: radius = 17
+        case .crystal, .obsidian, .prism: radius = 7
+        case .neon, .hologram, .crown: radius = 11
+        case .jelly, .pearl, .opal: radius = 17
         }
         let rim = rounded(tileRect, radius: radius)
         context.saveGState()
@@ -119,6 +119,8 @@ enum ArcadeTextures {
         context.clip()
         switch theme {
         case .classic: break
+        case .obsidian, .pearl, .hologram, .opal, .prism, .crown:
+            drawGem(context, in: tileRect, material: theme, tint: tint)
         case .aurora:
             drawAurora(context, in: tileRect)
         case .satin:
@@ -168,6 +170,87 @@ enum ArcadeTextures {
         }
         context.restoreGState()
         stroke(context, rim, color: .white.withAlphaComponent(0.54), width: 0.9)
+    }
+
+    private static func drawGem(_ c: CGContext, in rect: CGRect, material: BlockTheme, tint: SKColor) {
+        // Keep the center hue readable even in the most reflective finishes.
+        c.saveGState()
+        defer { c.restoreGState() }
+        c.translateBy(x: rect.minX, y: rect.minY)
+        c.scaleBy(x: rect.width / 50, y: rect.height / 50)
+        let bounds = CGRect(x: 0, y: 0, width: 50, height: 50)
+        let white = SKColor.white, black = SKColor.black
+        let brass = SKColor(red: 0.80, green: 0.43, blue: 0.04, alpha: 1)
+        let gold = SKColor(red: 1, green: 0.85, blue: 0.34, alpha: 1)
+        let rose = SKColor(red: 1, green: 0.48, blue: 0.76, alpha: 1)
+        let spectrum: [SKColor] = [.cyan, .systemMint, .yellow, rose, .white, .cyan]
+        switch material {
+        case .obsidian:
+            // A dark, sharply cut edge and one long silver reflection.
+            shade(c, in: bounds, colors: [black.withAlphaComponent(0.48), .clear, black.withAlphaComponent(0.32)])
+            stroke(c, rounded(bounds.insetBy(dx: 2.5, dy: 2.5), radius: 5), color: black.withAlphaComponent(0.76), width: 5)
+            stroke(c, rounded(bounds.insetBy(dx: 5, dy: 5), radius: 3), color: white.withAlphaComponent(0.76), width: 0.8)
+            fillPolygon(c, points: [.init(x: 0, y: 25), .init(x: 24, y: 50), .init(x: 34, y: 50), .init(x: 0, y: 18)],
+                        color: white.withAlphaComponent(0.25))
+            fillPolygon(c, points: [.init(x: 44, y: 29), .init(x: 44, y: 6), .init(x: 10, y: 6)],
+                        color: black.withAlphaComponent(0.16))
+        case .pearl, .opal:
+            let pearly = material == .pearl
+            let luster = pearly ? white : SKColor.cyan
+            if let light = gradient([white.withAlphaComponent(0.84), luster.withAlphaComponent(0.20), .clear,
+                                     black.withAlphaComponent(0.17), white.withAlphaComponent(0.55)]) {
+                let source = CGPoint(x: 15, y: 38)
+                c.drawRadialGradient(light, startCenter: source, startRadius: 0, endCenter: source,
+                                     endRadius: 41, options: [.drawsAfterEndLocation])
+            }
+            let bevel = rounded(bounds.insetBy(dx: 3, dy: 3), radius: 15)
+            stroke(c, bevel, color: luster.withAlphaComponent(0.62), width: pearly ? 2.3 : 1.1)
+            if !pearly {
+                c.setBlendMode(.screen)
+                for index in 0..<5 {
+                    let inset = CGFloat(index) * 4
+                    c.setFillColor(spectrum[index].withAlphaComponent(0.22).cgColor)
+                    c.fillEllipse(in: CGRect(x: inset - 2, y: 36 - 2 * inset, width: 14, height: 9))
+                }
+            }
+            c.setFillColor(white.withAlphaComponent(0.80).cgColor)
+            c.fillEllipse(in: CGRect(x: 11, y: 35, width: 9, height: 4))
+        case .hologram:
+            shade(c, in: bounds, colors: [white.withAlphaComponent(0.24), .clear, black.withAlphaComponent(0.18)])
+            stroke(c, rounded(bounds.insetBy(dx: 3, dy: 3), radius: 8), color: white.withAlphaComponent(0.65), width: 1.1)
+            c.setFillColor(white.withAlphaComponent(0.18).cgColor)
+            for line in 0..<17 { c.fill(CGRect(x: 0, y: CGFloat(line) * 3, width: 50, height: 0.65)) }
+            c.setBlendMode(.screen)
+            for index in spectrum.indices {
+                let x = CGFloat(index) * 2.5
+                fillPolygon(c, points: [.init(x: x, y: 0), .init(x: 40 + x, y: 50),
+                                        .init(x: 42.5 + x, y: 50), .init(x: x + 2.5, y: 0)],
+                            color: spectrum[index].withAlphaComponent(0.45))
+            }
+        case .prism:
+            for side in 0..<4 {
+                let color: SKColor = side == 0 ? black.withAlphaComponent(0.29) : white.withAlphaComponent(0.27)
+                fillPolygon(c, points: [.zero, .init(x: 50, y: 0), .init(x: 39, y: 10), .init(x: 11, y: 10)], color: color)
+                fillPolygon(c, points: [.zero, .init(x: 17, y: 0), .init(x: 11, y: 10)],
+                            color: spectrum[side].withAlphaComponent(0.58))
+                c.translateBy(x: 50, y: 0)
+                c.rotate(by: .pi / 2)
+            }
+            stroke(c, rounded(bounds.insetBy(dx: 9, dy: 9), radius: 3), color: white.withAlphaComponent(0.85), width: 1)
+        case .crown:
+            shade(c, in: bounds, colors: [white, gold, brass, gold, brass])
+            let face = bounds.insetBy(dx: 5.5, dy: 5.5)
+            let inner = rounded(face, radius: 6)
+            c.addPath(inner)
+            c.setFillColor(tint.cgColor)
+            c.fillPath()
+            stroke(c, inner, color: white, width: 0.9)
+            stroke(c, rounded(bounds.insetBy(dx: 2, dy: 2), radius: 9), color: brass, width: 0.7)
+            c.addPath(inner)
+            c.clip()
+            shade(c, in: face, colors: [white.withAlphaComponent(0.44), .clear, black.withAlphaComponent(0.14)])
+        default: break
+        }
     }
 
     /// Two curved interference bands in the bevel. Preserve the base hue in the
@@ -243,6 +326,10 @@ enum ArcadeTextures {
         return SKTexture(image: image)
     }()
 
+    static func ribbon(_ style: TrailStyle) -> SKTexture {
+        style == .classic ? ribbon : CosmeticArt.ribbon(style).texture
+    }
+
     static let sparkle = render(size: CGSize(width: 16, height: 16), scale: 2) { context in
         context.setFillColor(SKColor.white.cgColor)
         context.move(to: CGPoint(x: 8, y: 0))
@@ -254,9 +341,10 @@ enum ArcadeTextures {
         context.fillPath()
     }
 
-    static func board(size: CGSize) -> SKTexture {
-        if let backdrop, backdrop.size == size { return backdrop.texture }
+    static func board(size: CGSize, style: FieldStyle = .classic) -> SKTexture {
+        if let backdrop, backdrop.size == size, backdrop.style == style { return backdrop.texture }
         let texture = render(size: size, scale: 2) { context in
+            if style != .classic { CosmeticArt.drawField(style, context: context, size: size) }
             let pitch = CGFloat(BlockLayout.side) * 0.5
             let lines = CGMutablePath()
             for x in stride(from: size.width.truncatingRemainder(dividingBy: pitch) / 2,
@@ -270,7 +358,7 @@ enum ArcadeTextures {
             }
             stroke(context, lines, color: SKColor(red: 0.18, green: 0.49, blue: 0.82, alpha: 0.12), width: 0.65)
         }
-        backdrop = (size, texture)
+        backdrop = (size, style, texture)
         return texture
     }
 

@@ -159,6 +159,8 @@ final class GameScene: SKScene {
     }
 
     private var theme = BlockTheme.classic
+    private var trailStyle = TrailStyle.classic
+    private var trailPool: [SKEmitterNode] = []
 
     static func makeDemo(manager: GameManager, language: GameLanguage, size: CGSize = boardSize,
                          saved: EndlessSave? = nil, theme: BlockTheme = .classic) -> GameScene {
@@ -166,6 +168,8 @@ final class GameScene: SKScene {
         scene.manager = manager
         scene.language = language
         scene.theme = theme
+        scene.trailStyle = manager.collection.progress.trail
+        scene.burstRenderer.style = manager.collection.progress.burst
         scene.scaleMode = .aspectFit
         scene.backgroundColor = .clear
         scene.physicsWorld.gravity = CGVector(dx: 0, dy: CGFloat(JuiceTuning.gravity))
@@ -173,7 +177,7 @@ final class GameScene: SKScene {
         scene.addChild(scene.boardCamera)
         scene.camera = scene.boardCamera
         // Anchor the background to the camera so shake never exposes empty edges.
-        let backdrop = SKSpriteNode(texture: ArcadeTextures.board(size: size), color: .white, size: size)
+        let backdrop = SKSpriteNode(texture: ArcadeTextures.board(size: size, style: manager.collection.progress.field), color: .white, size: size)
         backdrop.zPosition = -10
         scene.boardCamera.addChild(backdrop)
         scene.physicsWorld.contactDelegate = scene.recorder
@@ -367,10 +371,10 @@ final class GameScene: SKScene {
     private func startTrail(_ block: BlockNode) {
         guard block.childNode(withName: "descent") == nil else { return }
         let tint = BlockNode.tint(block.blockColor)
-        let ribbon = SKSpriteNode(texture: ArcadeTextures.ribbon, color: tint,
+        let ribbon = SKSpriteNode(texture: ArcadeTextures.ribbon(trailStyle), color: tint,
                                   size: CGSize(width: BlockNode.side * 0.46, height: BlockNode.side * 4.5))
         ribbon.name = "descent"
-        ribbon.colorBlendFactor = 1
+        ribbon.colorBlendFactor = trailStyle == .classic ? 1 : 0
         // The pivot stays in the center even when the phone tilts. The tile
         // face occludes the first half-block of the stripe.
         ribbon.anchorPoint = CGPoint(x: 0.5, y: 0)
@@ -378,7 +382,7 @@ final class GameScene: SKScene {
         ribbon.zPosition = -2
         block.addChild(ribbon)
 
-        let stars = SKEmitterNode()
+        let stars = trailPool.popLast() ?? SKEmitterNode()
         stars.particleTexture = ArcadeTextures.sparkle
         stars.particleColor = tint
         stars.particleColorBlendFactor = 1
@@ -395,6 +399,7 @@ final class GameScene: SKScene {
         stars.particleSpeed = 350
         stars.particleRotationSpeed = 3
         stars.zPosition = 0.5
+        stars.resetSimulation()
         ribbon.addChild(stars)
     }
 
@@ -404,6 +409,9 @@ final class GameScene: SKScene {
         for case let stars as SKEmitterNode in ribbon.children {
             stars.particleBirthRate = 0
             stars.resetSimulation()
+        }
+        if trailPool.count < 3, let stars = ribbon.children.first as? SKEmitterNode {
+            trailPool.append(stars)
         }
         ribbon.removeAllChildren()
         ribbon.removeFromParent()
@@ -494,6 +502,7 @@ final class GameScene: SKScene {
         manager = nil
         clearBonusVisuals()
         burstRenderer.clear()
+        trailPool.removeAll()
         fragments.removeAll()
         labels.removeAll()
         inputs.removeAll()
@@ -1497,11 +1506,18 @@ final class GameScene: SKScene {
         }
         let reward = MatchReward(sizes: sizes, multiplier: manager.multiplier)
         let matched = Set(valid.flatMap { $0.map(\.id) })
-        let poses = blocks.mapValues {
-            BlastPose(center: PlayVector(x: Double($0.position.x), y: Double($0.position.y)),
-                      angle: Double($0.zRotation))
+        let extra: Set<BlockID>
+        if reward.boardClear {
+            extra = Set(blocks.keys).subtracting(matched)
+        } else if crosses.isEmpty {
+            extra = []
+        } else {
+            let poses = blocks.mapValues {
+                BlastPose(center: PlayVector(x: Double($0.position.x), y: Double($0.position.y)),
+                          angle: Double($0.zRotation))
+            }
+            extra = reward.extraBlocks(poses: poses, matched: matched, crosses: crosses)
         }
-        let extra = reward.extraBlocks(poses: poses, matched: matched, crosses: crosses)
         let retired = matched.union(extra)
         let previousBonus = manager.blitz.bonusSeconds
         let frenzy = bonuses.isActive(.frenzy, at: clock.activeTime)

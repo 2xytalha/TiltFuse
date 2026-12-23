@@ -69,7 +69,7 @@ fileprivate struct Translation {
 }
 
 enum GameText: CaseIterable, Sendable {
-    case settings, language, endless, blitz, daily, endlessInfo
+    case settings, language, endless, blitz, daily, endlessInfo, weekly, weeklyBest
     case blitzInfo, dailyInfo, highScore, blitzBest, dailyBest, startHint
     case audio, music, effects, tilt, tiltControl, sensitivity
     case low, normal, high, enabled, disabled, hideOptions
@@ -246,13 +246,13 @@ enum GameText: CaseIterable, Sendable {
                         ja: "デイリーミッション",
                         pt: "Missões diárias")
         case .blockThemes:
-            Translation(en: "Block themes",
-                        tr: "Blok temaları",
-                        es: "Temas de bloques",
-                        de: "Blockdesigns",
-                        fr: "Thèmes des blocs",
-                        ja: "ブロックテーマ",
-                        pt: "Temas de blocos")
+            Translation(en: "Collection",
+                        tr: "Koleksiyon",
+                        es: "Colección",
+                        de: "Sammlung",
+                        fr: "Collection",
+                        ja: "コレクション",
+                        pt: "Coleção")
         case .missionStars:
             Translation(en: "Reward stars",
                         tr: "Ödül yıldızları",
@@ -262,13 +262,13 @@ enum GameText: CaseIterable, Sendable {
                         ja: "報酬スター",
                         pt: "Estrelas de recompensa")
         case .starsHint:
-            Translation(en: "Earn stars from visits and missions to unlock themes.",
-                        tr: "Her gün giriş yap, görevleri tamamla. Yıldızlarla temaları aç.",
-                        es: "Entra a diario y completa misiones para ganar estrellas y desbloquear temas.",
-                        de: "Sammle Sterne durch tägliche Besuche und Missionen, um Designs freizuschalten.",
-                        fr: "Gagne des étoiles en te connectant et en terminant des missions pour débloquer des thèmes.",
-                        ja: "毎日のログインとミッションで星を集めて、テーマを解放しよう。",
-                        pt: "Entre diariamente e complete missões para ganhar estrelas e liberar temas.")
+            Translation(en: "Spend stars on cosmetics. Your lifetime total always stays intact.",
+                        tr: "Yıldızlarını kozmetikler için harca. Kazandığın toplam yıldız sayısı değişmez.",
+                        es: "Gasta estrellas en cosméticos sin reducir tu total histórico.",
+                        de: "Gib Sterne für Designs aus. Deine Gesamtzahl bleibt erhalten.",
+                        fr: "Dépense des étoiles pour personnaliser le jeu. Ton total cumulé est conservé.",
+                        ja: "星を使って見た目を変えよう。獲得した星の合計は減りません。",
+                        pt: "Use estrelas em itens visuais. Seu total acumulado permanece igual.")
         case .missionMatches:
             Translation(en: "Create matches",
                         tr: "Eşleşme yap",
@@ -767,6 +767,22 @@ enum GameText: CaseIterable, Sendable {
                         fr: "Blitz de 2 minutes",
                         ja: "2分間ブリッツ",
                         pt: "Blitz de 2 minutos")
+        case .weekly:
+            Translation(en: "Weekly event",
+                        tr: "Haftalık etkinlik",
+                        es: "Evento semanal",
+                        de: "Wochenevent",
+                        fr: "Événement hebdo",
+                        ja: "週間イベント",
+                        pt: "Evento semanal")
+        case .weeklyBest:
+            Translation(en: "Weekly best",
+                        tr: "Haftanın rekoru",
+                        es: "Récord semanal",
+                        de: "Wochenrekord",
+                        fr: "Record de la semaine",
+                        ja: "今週のベスト",
+                        pt: "Recorde semanal")
         case .daily:
             Translation(en: "Daily Seed",
                         tr: "Günlük Meydan Okuma",

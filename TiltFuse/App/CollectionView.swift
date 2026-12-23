@@ -4,7 +4,6 @@ enum CollectionPage: Hashable {
     case missions, themes
 }
 
-/// Render the very same cached raster used by SpriteKit. No glyph layers.
 @MainActor
 struct ThemedBlockFace: View {
     let color: BlockColor
@@ -21,14 +20,20 @@ struct ThemedBlockFace: View {
 @MainActor
 struct CollectionView: View {
     @Environment(\.gameLanguage) private var language
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject var store: CollectionStore
     let close: () -> Void
     @State private var page: CollectionPage
+    @State private var focused: Cosmetic
+    @State private var confirm = false
+    @State private var failed = false
 
     init(store: CollectionStore, initialPage: CollectionPage, close: @escaping () -> Void) {
         self.store = store
         self.close = close
         _page = State(initialValue: initialPage)
+        _focused = State(initialValue: .block(store.theme))
     }
 
     var body: some View {
@@ -45,221 +50,309 @@ struct CollectionView: View {
                         page = .themes
                     }
                 }
-                if page == .missions { streakCard }
-                starCard
+                wallet
                 if page == .missions {
                     missions
+                    streak
                 } else {
-                    themes
+                    catalog
                 }
                 MenuAction(language(.home), symbol: "house.fill", primary: false, action: close)
             }
         }
-        .task {
-            store.refresh()
-            while !Task.isCancelled {
-                do { try await Task.sleep(for: .seconds(15)) } catch { return }
-                store.refresh()
-            }
+        .onAppear { store.refresh() }
+        .alert(CollectionCopy.error.text(language), isPresented: $failed) {
+            Button(language(.close), role: .cancel) {}
         }
     }
 
-    private var streakCard: some View {
-        let count = store.progress.streak
-        let earned = store.progress.isUnlocked(.aurora)
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                Text(language(.loginStreak))
-                    .font(.system(.headline, design: .rounded, weight: .heavy))
-                Spacer(minLength: 2)
-                Text(language(.streakDays, language.number(Int64(count))))
-                    .font(.system(.subheadline, design: .rounded, weight: .bold))
-                    .foregroundStyle(TiltFuseColors.rushBlue)
-                    .monospacedDigit()
-            }
-            HStack(spacing: 4) {
-                ForEach(1...CollectionProgress.goal, id: \.self) { day in
-                    let checked = day <= count
-                    VStack(spacing: 5) {
-                        ZStack {
-                            if day == CollectionProgress.goal {
-                                ThemedBlockFace(color: .violet, theme: .aurora)
-                                    .frame(width: 31, height: 31)
-                            } else if checked {
-                                Image(systemName: "star.fill")
-                                    .foregroundStyle(TiltFuseColors.gold)
-                            } else {
-                                Text(language.number(Int64(day)))
-                                    .font(.system(.caption, design: .rounded, weight: .bold))
-                                    .foregroundStyle(TiltFuseColors.mutedInk)
-                            }
-                        }
-                        .frame(height: 32)
-                        Capsule().fill(checked ? TiltFuseColors.rushBlue : TiltFuseColors.sky)
-                            .frame(height: 6)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            .accessibilityHidden(true)
-            Text(earned ? language(.themeWon, language(.themeAurora)) : language(.streakHint))
+    private var wallet: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            starCount(.balance, amount: store.progress.balance, color: TiltFuseColors.rushOrange)
+            starCount(.lifetime, amount: store.progress.stars, color: TiltFuseColors.ink)
+        }
+        .padding(12)
+        .arcadeCard(21, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
+    }
+
+    private func starCount(_ title: CollectionCopy, amount: Int, color: Color) -> some View {
+        VStack(spacing: 3) {
+            Text(title.text(language))
                 .font(.system(.caption, design: .rounded, weight: .semibold))
-                .foregroundStyle(earned ? TiltFuseColors.mint : TiltFuseColors.mutedInk)
+                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+            Label(language.number(Int64(amount)), systemImage: "star.fill")
+                .font(.system(.title3, design: .rounded, weight: .black))
+                .monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.65)
+                .foregroundStyle(color)
+                .contentTransition(.numericText())
         }
-        .padding(15)
-        .arcadeCard(22, accent: TiltFuseColors.rim)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var starCard: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "star.fill")
-                .font(.system(size: 25, weight: .black))
-                .foregroundStyle(TiltFuseColors.rushOrange)
-                .frame(width: 42, height: 42)
-                .background(.white, in: RoundedRectangle(cornerRadius: 15))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(language(.missionStars))
-                    .font(.system(.subheadline, design: .rounded, weight: .heavy))
-                Text(language(.starsHint))
-                    .font(.system(.caption, design: .rounded, weight: .semibold))
-                    .foregroundStyle(TiltFuseColors.mutedInk)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 4)
-            Text(language.number(Int64(store.progress.stars)))
-                .font(.system(.title, design: .rounded, weight: .black))
-                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
-        }
-        .padding(14)
-        .arcadeCard(22, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
     }
 
     private var missions: some View {
-        VStack(spacing: 9) {
+        let completed = store.progress.completedMissions == 3
+        return VStack(spacing: 12) {
             Text(language(.gcDailyUTC))
                 .font(.system(.caption, design: .rounded, weight: .bold))
                 .foregroundStyle(TiltFuseColors.mutedInk)
+                .multilineTextAlignment(.center)
             ForEach(store.progress.missions) { mission in
                 missionRow(mission)
+                Divider()
             }
-            if store.progress.missions.allSatisfy({ store.progress.progress(for: $0) == $0.target }) {
-                Label(language(.allMissionsDone), systemImage: "checkmark.circle.fill")
-                    .font(.system(.subheadline, design: .rounded, weight: .heavy))
-                    .foregroundStyle(TiltFuseColors.mint)
-                    .multilineTextAlignment(.center)
-                    .padding(10)
-                    .frame(maxWidth: .infinity)
-                    .arcadeCard(18, fill: TiltFuseColors.mintWash, accent: TiltFuseColors.mint)
+            HStack(spacing: 8) {
+                Label(completed ? language(.allMissionsDone) : CollectionCopy.setBonus.text(language),
+                      systemImage: completed ? "checkmark.seal.fill" : "gift.fill")
+                Spacer(minLength: 2)
+                Label("+1", systemImage: "star.fill").fixedSize()
             }
+            .font(.system(.subheadline, design: .rounded, weight: .heavy))
+            .foregroundStyle(completed ? TiltFuseColors.mint : TiltFuseColors.rushOrange)
+            .accessibilityElement(children: .combine)
         }
+        .padding(15)
+        .arcadeCard(23)
     }
 
     private func missionRow(_ mission: DailyMission) -> some View {
         let value = store.progress.progress(for: mission)
         let done = value == mission.target
+        let tier: CollectionCopy = mission.reward == 1 ? .easy : (mission.reward == 2 ? .medium : .hard)
         let accent = done ? TiltFuseColors.mint : TiltFuseColors.rushBlue
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: done ? "checkmark.circle.fill" : missionIcon(mission.metric))
-                    .font(.system(size: 20, weight: .heavy))
-                    .foregroundStyle(accent)
-                    .frame(width: 35, height: 35)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 12))
-                    .accessibilityHidden(true)
-                Text(language(mission.metric.title))
-                    .font(.system(.subheadline, design: .rounded, weight: .heavy))
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 5)
-                Label(done ? language(.missionDone) : "+1", systemImage: done ? "checkmark" : "star.fill")
-                    .font(.system(.caption, design: .rounded, weight: .black))
-                    .foregroundStyle(done ? TiltFuseColors.mint : TiltFuseColors.rushOrange)
-                    .lineLimit(1).minimumScaleFactor(0.65)
+        return VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Text(tier.text(language)).foregroundStyle(accent)
+                Spacer(minLength: 3)
+                Label("+\(mission.reward)", systemImage: "star.fill")
+                    .foregroundStyle(TiltFuseColors.rushOrange)
+                if done { Image(systemName: "checkmark.circle.fill").foregroundStyle(TiltFuseColors.mint) }
             }
+            .font(.system(.caption, design: .rounded, weight: .heavy))
+            Text(mission.title(language))
+                .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
                 ProgressView(value: Double(value), total: Double(mission.target))
-                    .tint(accent)
-                    .accessibilityHidden(true)
+                    .tint(accent).accessibilityHidden(true)
                 Text("\(language.number(Int64(value))) / \(language.number(Int64(mission.target)))")
                     .font(.system(.caption, design: .rounded, weight: .heavy))
-                    .monospacedDigit()
-                    .foregroundStyle(accent)
+                    .monospacedDigit().foregroundStyle(accent)
             }
         }
-        .padding(13)
-        .arcadeCard(20, fill: done ? TiltFuseColors.mintWash : .white, accent: accent)
         .accessibilityElement(children: .combine)
     }
 
-    private func missionIcon(_ metric: MissionMetric) -> String {
-        switch metric {
-        case .matches: "square.grid.3x3.fill"
-        case .blocks: "cube.fill"
-        case .specials: "sparkles"
-        case .combos: "bolt.fill"
-        case .rounds: "flag.checkered"
-        }
-    }
-
-    private var themes: some View {
-        VStack(spacing: 9) {
-            ForEach(BlockTheme.allCases, id: \.self) { theme in
-                themeRow(theme)
-            }
-        }
-    }
-
-    private func themeRow(_ theme: BlockTheme) -> some View {
-        let unlocked = store.progress.isUnlocked(theme)
-        let selected = store.theme == theme
-        let accent = selected ? TiltFuseColors.mint : TiltFuseColors.rushBlue
-        return VStack(alignment: .leading, spacing: 6) {
+    private var streak: some View {
+        let progress = store.progress
+        return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(language(theme.title))
-                    .font(.system(.headline, design: .rounded, weight: .black))
+                Text(language(.loginStreak))
                 Spacer(minLength: 4)
-                if theme == .aurora {
-                    Label(language(.streakLock), systemImage: unlocked ? "checkmark.seal.fill" : "lock.fill")
-                        .font(.system(.caption, design: .rounded, weight: .heavy))
-                        .foregroundStyle(TiltFuseColors.dailyInk)
-                        .multilineTextAlignment(.trailing)
-                } else if !unlocked, let threshold = theme.starsRequired {
-                    Label(language(.unlockAtStars, language.number(Int64(threshold))),
-                          systemImage: "lock.fill")
-                        .font(.system(.caption, design: .rounded, weight: .heavy))
-                        .foregroundStyle(TiltFuseColors.mutedInk)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.trailing)
-                }
+                Text(language(.streakDays, language.number(Int64(progress.streak))))
+                    .foregroundStyle(TiltFuseColors.rushBlue)
             }
-            HStack(spacing: 1) {
-                ForEach([BlockColor.coral, .honey, .mint, .blue, .violet], id: \.self) { color in
-                    ThemedBlockFace(color: color, theme: theme)
-                        .frame(maxWidth: .infinity)
-                        .aspectRatio(1, contentMode: .fit)
-                }
+            .font(.system(.headline, design: .rounded, weight: .heavy))
+            Label((progress.hasShield ? CollectionCopy.shield : .spentShield).text(language),
+                  systemImage: progress.hasShield ? "shield.fill" : "shield")
+                .foregroundStyle(TiltFuseColors.mutedInk)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach([3, 7, 14, 30, 60, 100], id: \.self) { days in
+                milestone(days)
             }
-            if unlocked {
+        }
+        .font(.system(.subheadline, design: .rounded, weight: .semibold))
+        .padding(15)
+        .arcadeCard(23, fill: TiltFuseColors.mintWash, accent: TiltFuseColors.mint)
+    }
+
+    private func milestone(_ days: Int) -> some View {
+        let earned = store.progress.bestStreak >= days
+        let item = Cosmetic.all.first { $0.gate == .streak(days) }
+        let reward = days == 100 ? CollectionCopy.legend.text(language) : (item?.name(language) ?? "+5 ★")
+        return HStack(spacing: 8) {
+            Image(systemName: earned ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(earned ? TiltFuseColors.mint : TiltFuseColors.mutedInk)
+                .accessibilityLabel(earned ? language(.missionDone) : language(.pending))
+            Text(language(.streakDays, language.number(Int64(days)))).monospacedDigit()
+            Spacer(minLength: 2)
+            Text(reward).multilineTextAlignment(.trailing)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var catalog: some View {
+        VStack(spacing: 10) {
+            categories
+            VStack(spacing: 10) {
+                CosmeticPreview(item: focused, theme: store.theme)
+                    .id(focused)
+                    .frame(height: 112)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                Text(focused.name(language))
+                    .font(.system(.headline, design: .rounded, weight: .black))
+                    .multilineTextAlignment(.center)
+                action(for: focused)
+            }
+            .padding(11)
+            .arcadeCard(23, accent: TiltFuseColors.rushBlue)
+            let minimum: CGFloat = typeSize.isAccessibilitySize ? 260 : 124
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum), spacing: 8)], spacing: 8) {
+                ForEach(focused.category.items, id: \.self) { item in swatch(item) }
+            }
+        }
+    }
+
+    private var categories: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 145 : 120), spacing: 7)], spacing: 7) {
+            ForEach(CosmeticCategory.allCases, id: \.self) { category in
+                let selected = focused.category == category
                 Button {
                     ArcadeFeedback.click()
-                    store.select(theme)
+                    focused = store.progress.wearing(category)
                 } label: {
-                    Label(language(selected ? .themeSelected : .themeEquip),
-                          systemImage: selected ? "checkmark.circle.fill" : "checkmark.circle")
+                    Label(category.name(language), systemImage: category.symbol)
                         .font(.system(.subheadline, design: .rounded, weight: .heavy))
-                        .foregroundStyle(selected ? TiltFuseColors.mint : .white)
+                        .minimumScaleFactor(0.75)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 6)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(selected ? TiltFuseColors.mintWash : TiltFuseColors.rushBlue,
-                                    in: RoundedRectangle(cornerRadius: 14))
+                        .foregroundStyle(selected ? Color.white : TiltFuseColors.rushBlue)
+                        .background(selected ? TiltFuseColors.rushBlue : .white, in: RoundedRectangle(cornerRadius: 14))
                 }
                 .buttonStyle(ArcadePressStyle(cornerRadius: 14))
-                .disabled(selected)
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .padding(12)
-        .arcadeCard(21, fill: .white, accent: accent)
+    }
+
+    @ViewBuilder
+    private func action(for item: Cosmetic) -> some View {
+        let selected = item == store.progress.wearing(item.category)
+        if store.progress.owns(item) {
+            Button {
+                ArcadeFeedback.click()
+                store.equip(item)
+            } label: {
+                Label(language(selected ? .themeSelected : .themeEquip),
+                      systemImage: selected ? "checkmark.circle.fill" : "checkmark.circle")
+                    .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                    .foregroundStyle(selected ? TiltFuseColors.mint : .white)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(selected ? TiltFuseColors.mintWash : TiltFuseColors.rushBlue,
+                                in: RoundedRectangle(cornerRadius: 14))
+            }
+            .buttonStyle(ArcadePressStyle(cornerRadius: 14))
+            .disabled(selected || store.purchasing != nil)
+        } else {
+            switch item.gate {
+            case .price(let cost):
+                let enough = store.progress.balance >= cost
+                let price = language.number(Int64(cost)) + " ★"
+                if store.purchasing == item {
+                    ProgressView().frame(minHeight: 44)
+                } else if enough {
+                    Button {
+                        ArcadeFeedback.click()
+                        confirm = true
+                    } label: {
+                        Text(CollectionCopy.spend.text(language) + " · " + price)
+                            .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                            .foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 44)
+                            .background(TiltFuseColors.springGreenRamp, in: RoundedRectangle(cornerRadius: 14))
+                    }
+                    .buttonStyle(ArcadePressStyle(cornerRadius: 14))
+                    .disabled(store.purchasing != nil)
+                    .confirmationDialog(item.name(language) + " · " + price, isPresented: $confirm, titleVisibility: .visible) {
+                        Button(CollectionCopy.spend.text(language)) {
+                            Task {
+                                let success = await store.buy(item)
+                                if !success { failed = true }
+                            }
+                        }
+                        Button(language(.close), role: .cancel) {}
+                    } message: { Text(CollectionCopy.confirmation.text(language)) }
+                } else {
+                    requirement(language(.toTheme, String(cost - store.progress.balance), item.name(language)))
+                }
+            case .earned(let stars):
+                requirement(language(.unlockAtStars, language.number(Int64(stars))))
+            case .streak(let days):
+                requirement(language(.loginStreak) + " · " + language(.streakDays, language.number(Int64(days))))
+            case .event(let index):
+                requirement(CollectionCopy.event.text(language) + " · " + (WeeklyEvent(rawValue: index)?.title(in: language) ?? ""))
+            }
+        }
+    }
+
+    private func requirement(_ text: String) -> some View {
+        Label(text, systemImage: "lock.fill")
+            .font(.system(.subheadline, design: .rounded, weight: .bold))
+            .foregroundStyle(TiltFuseColors.mutedInk)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(minHeight: 44)
+    }
+
+    private func swatch(_ item: Cosmetic) -> some View {
+        let active = item == focused
+        let worn = item == store.progress.wearing(item.category)
+        let owned = store.progress.owns(item)
+        return Button {
+            ArcadeFeedback.click()
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.14)) { focused = item }
+        } label: {
+            HStack(spacing: 5) {
+                thumbnail(item)
+                    .frame(width: 31, height: 31)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.name(language))
+                        .font(.system(.caption, design: .rounded, weight: .heavy))
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !owned {
+                        Label(lockText(item), systemImage: "lock.fill")
+                            .font(.system(.caption2, design: .rounded, weight: .bold))
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if worn {
+                        Image(systemName: "checkmark.circle.fill").accessibilityLabel(language(.themeSelected))
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(7).frame(minHeight: 54)
+            .foregroundStyle(active ? Color.white : TiltFuseColors.ink)
+            .background(active ? TiltFuseColors.rushBlue : .white, in: RoundedRectangle(cornerRadius: 15))
+        }
+        .buttonStyle(ArcadePressStyle(cornerRadius: 15))
+        .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private func thumbnail(_ item: Cosmetic) -> some View {
+        switch item {
+        case .block(let theme):
+            ThemedBlockFace(color: .violet, theme: theme)
+        case .trail(let style):
+            Image(uiImage: CosmeticArt.ribbon(style).image).resizable().frame(width: 11, height: 34).rotationEffect(.degrees(36))
+        case .burst(let style):
+            Image(uiImage: CosmeticArt.particle(style).image).resizable().frame(width: 21, height: 21)
+        case .field(let style):
+            Image(uiImage: CosmeticArt.fieldPreview(style)).resizable()
+                .background(TiltFuseColors.sky).clipShape(RoundedRectangle(cornerRadius: 7))
+        }
+    }
+
+    private func lockText(_ item: Cosmetic) -> String {
+        switch item.gate {
+        case .price(let cost), .earned(let cost): language.number(Int64(cost)) + " ★"
+        case .streak(let days): language(.streakDays, language.number(Int64(days)))
+        case .event: CollectionCopy.event.text(language)
+        }
     }
 }

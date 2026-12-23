@@ -57,6 +57,13 @@ final class GameManager: ObservableObject {
         audio.reward(reward)
     }
 
+    // A first score sets a baseline. A real improvement or an earned reward can
+    // introduce reminders. Abandoning a round never triggers the prompt.
+    var reminderMilestone: Bool {
+        missionCompleted || roundStars > 0 || (recordAtStart > 0 && newRecord) ||
+            dailyResult?.outcome == .complete
+    }
+
     var recordFraction: Double {
         guard mode != .daily, recordAtStart > 0 else { return 0 }
         return min(1, Double(score) / Double(recordAtStart))
@@ -224,7 +231,7 @@ final class GameManager: ObservableObject {
             updateTimeLeft(at: elapsed)
         }
         if points > 0, let reward = collection.record(
-            .resolution(sizes: sizes, extra: cleared, chain: scoring.multiplier)
+            .resolution(sizes: sizes, extra: cleared, chain: scoring.multiplier, mode: mode)
         ) {
             grant(reward)
         }
