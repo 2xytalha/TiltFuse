@@ -131,7 +131,7 @@ enum GameText: CaseIterable, Sendable {
     case themeSelected, themeEquip, unlockAtStars
     case loginStreak, streakDays, loginBonus, streakHint, streakLock, themeAurora, themeWon, colorUnlocked
 
-    case starPickup, nearBest, toTheme, roundReward, notifyTitle, notifyBody
+    case starPickup, nearBest, toTheme, roundReward, notifyTitle, notifyBody, notifyStreakBody
 
     fileprivate var translation: Translation {
         switch self {
@@ -176,13 +176,21 @@ enum GameText: CaseIterable, Sendable {
                         ja: "毎日のお知らせ",
                         pt: "Lembretes diários")
         case .notifyBody:
-            Translation(en: "Get reminders for daily challenges, missions and saved games, including a silent late-night reminder.",
-                        tr: "Günlük meydan okuma, görevler ve kayıtlı turlar için hatırlatma al. Gece hatırlatması sessiz gelir.",
-                        es: "Recibe avisos de retos, misiones y partidas guardadas, con un aviso nocturno silencioso.",
-                        de: "Erinnerungen an Aufgaben, Herausforderungen und Spielstände. Nachts lautlos.",
-                        fr: "Rappels pour les défis, missions et parties sauvegardées. Silencieux la nuit.",
-                        ja: "デイリー、ミッション、セーブしたゲームをお知らせ。深夜の通知は無音です。",
-                        pt: "Receba avisos de desafios, missões e partidas salvas. À noite, sem som.")
+            Translation(en: "Get reminders to protect your streak, catch daily challenges, missions and saved games.",
+                        tr: "Serini korumak, günlük meydan okuma, görevler ve kayıtlı turlar için hatırlatma al.",
+                        es: "Recibe avisos para proteger tu racha, retos diarios, misiones y partidas guardadas.",
+                        de: "Erinnerungen zum Schutz deiner Serie sowie für Herausforderungen, Missionen und Spielstände.",
+                        fr: "Reçois des rappels pour protéger ta série, tes défis du jour, missions et parties sauvegardées.",
+                        ja: "連続記録の保護、デイリー、ミッション、セーブしたゲームのお知らせを受け取ろう。",
+                        pt: "Receba avisos para proteger sua sequência, desafios diários, missões e partidas salvas.")
+        case .notifyStreakBody:
+            Translation(en: "You built an impressive 7-day streak! Turn on reminders so an evening nudge keeps it safe.",
+                        tr: "Harika bir 7 günlük seri yakaladın! Akşam hatırlatmasıyla serini güvende tutmak için bildirimleri aç.",
+                        es: "¡Lograste una gran racha de 7 días! Activa los avisos para protegerla cada tarde.",
+                        de: "Starke 7-Tage-Serie! Aktiviere Erinnerungen, damit dich ein Abendhinweis schützt.",
+                        fr: "Superbe série de 7 jours ! Active les rappels pour recevoir un rappel le soir et la garder intacte.",
+                        ja: "7日連続記録を達成！夕方の通知をオンにして連続記録を守ろう。",
+                        pt: "Você alcançou uma ótima sequência de 7 dias! Ative os lembretes para protegê-la à noite.")
         case .loginStreak:
             Translation(en: "Login streak",
                         tr: "Giriş serisi",

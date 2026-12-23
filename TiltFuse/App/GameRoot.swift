@@ -10,7 +10,10 @@ struct GameRoot: View {
     @AppStorage("droprush.review.last") private var lastReview = 0.0
     @AppStorage("droprush.rounds") private var finishedRounds = 0
     @AppStorage("droprush.reminders.explained") private var explained = false
+    @AppStorage("droprush.reminders.promptCount") private var reminderPromptCount = 0
+    @AppStorage("droprush.reminders.accepted") private var reminderAccepted = false
     @State private var offerReminders = false
+    @State private var reminderPromptStage = ReminderPromptPolicy.Stage.none
     @State private var arrival: CollectionReward?
     @State private var clockPop = false
     @State private var celebrating = false
@@ -83,6 +86,7 @@ struct GameRoot: View {
                 guard arrival != nil else { return }
                 do { try await Task.sleep(for: .seconds(2.25)) } catch { return }
                 withAnimation(.easeOut(duration: 0.18)) { arrival = nil }
+                await checkSecondReminderPromptOnMenu()
             }
             .task(id: manager.damageSerial) {
                 guard showingGame, manager.damageSerial > 0 else { return }
@@ -97,8 +101,14 @@ struct GameRoot: View {
         while !Task.isCancelled, phase == .active {
             LocalStatsStore.shared.visit()
             if let reward = manager.collection.checkIn() {
+                GameReminders.recordVisit(date: .now)
                 if !manuallyPaused { manager.audio.reward(reward) }
                 if !showingGame { arrival = reward }
+            } else {
+                GameReminders.recordVisit(date: .now)
+                if !showingGame && arrival == nil {
+                    await checkSecondReminderPromptOnMenu()
+                }
             }
             if !showingGame {
                 manager.cloud.refresh()
@@ -107,6 +117,23 @@ struct GameRoot: View {
             let tomorrow = LeaderboardRules.utcStart(of: .now).addingTimeInterval(86_400)
             do { try await Task.sleep(for: .seconds(max(1, tomorrow.timeIntervalSinceNow))) }
             catch { return }
+        }
+    }
+
+    private func checkSecondReminderPromptOnMenu() async {
+        guard !showingGame, phase == .active, introFinished, !showingTutorial, dialog == nil,
+              !offerReminders else { return }
+        let canRequest = await GameReminders.canRequest()
+        guard !Task.isCancelled else { return }
+        let stage = ReminderPromptPolicy.stage(
+            explained: explained, promptCount: reminderPromptCount, accepted: reminderAccepted,
+            canRequestSystemPermission: canRequest, milestone: false,
+            loginStreak: manager.collection.progress.streak,
+            dailyStreak: manager.career.progress.dailyStreak(at: .now)
+        )
+        if stage == .secondFinal {
+            reminderPromptStage = stage
+            offerReminders = true
         }
     }
 
@@ -197,6 +224,10 @@ struct GameRoot: View {
         }
     }
 
+    private var showingReminderPrompt: Bool {
+        offerReminders && (!showingGame || manager.isGameOver)
+    }
+
     @ViewBuilder
     private var activeDialog: some View {
         if dialog == .language {
@@ -212,6 +243,38 @@ struct GameRoot: View {
                     startGame(mode)
                 }
             }
+        } else if showingReminderPrompt {
+            reminderPromptOverlay
+        }
+    }
+
+    private var reminderPromptOverlay: some View {
+        ZStack {
+            TiltFuseColors.sky.ignoresSafeArea()
+            RushPage {
+                VStack(spacing: 18) {
+                    RushHeader(title: language(.notifyTitle), symbol: "bell.badge.fill", accent: TiltFuseColors.rushBlue)
+                    Text(language(reminderPromptStage == .secondFinal ? .notifyStreakBody : .notifyBody))
+                        .multilineTextAlignment(.center)
+                        .padding()
+                        .arcadeCard()
+                    MenuAction(language(.continueStep), symbol: "bell.fill") {
+                        explained = true
+                        reminderPromptCount = 2
+                        reminderAccepted = true
+                        reminderPromptStage = .none
+                        offerReminders = false
+                        Task { await GameReminders.requestIfNeeded() }
+                    }
+                    MenuAction(language(.skip), symbol: "xmark", primary: false) {
+                        explained = true
+                        reminderPromptCount = reminderPromptStage == .secondFinal ? 2 : 1
+                        reminderPromptStage = .none
+                        offerReminders = false
+                    }
+                }
+            }
+            .accessibilityAddTraits(.isModal)
         }
     }
 
@@ -220,8 +283,8 @@ struct GameRoot: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(ink)
             .background { pageBackdrop }
-            .disabled(dialog != nil || showingTutorial)
-            .accessibilityHidden(dialog != nil || showingTutorial)
+            .disabled(dialog != nil || showingTutorial || showingReminderPrompt)
+            .accessibilityHidden(dialog != nil || showingTutorial || showingReminderPrompt)
             .overlay { activeDialog }
     }
 
@@ -249,6 +312,8 @@ struct GameRoot: View {
                 .receive(on: RunLoop.main)) { _ in refreshRenderBudget() }
             .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
                 .receive(on: RunLoop.main)) { _ in refreshRenderBudget() }
+            .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)
+                .receive(on: RunLoop.main)) { _ in GameReminders.clear() }
     }
 
     private func refreshRenderBudget() {
@@ -324,14 +389,28 @@ struct GameRoot: View {
                     manager.cloud.setPlaying(false)
                 }
                 offerReminders = false
+                reminderPromptStage = .none
             }
             .task(id: showingGame && manager.isGameOver && phase == .active) {
-                guard showingGame, manager.isGameOver, phase == .active,
-                      manager.reminderMilestone else { return }
+                guard showingGame, manager.isGameOver, phase == .active else { return }
+                let loginStreak = manager.collection.progress.streak
+                let dailyStreak = manager.career.progress.dailyStreak(at: .now)
+                let streakEligible = reminderPromptCount == 1 &&
+                    (loginStreak >= ReminderPromptPolicy.secondPromptStreak ||
+                     dailyStreak >= ReminderPromptPolicy.secondPromptStreak)
+                guard manager.reminderMilestone || streakEligible else { return }
                 do { try await Task.sleep(for: .seconds(1.25)) } catch { return }
-                if !explained, await GameReminders.canRequest(), !Task.isCancelled {
+                let canRequest = await GameReminders.canRequest()
+                guard !Task.isCancelled else { return }
+                let stage = ReminderPromptPolicy.stage(
+                    explained: explained, promptCount: reminderPromptCount, accepted: reminderAccepted,
+                    canRequestSystemPermission: canRequest, milestone: manager.reminderMilestone,
+                    loginStreak: loginStreak, dailyStreak: dailyStreak
+                )
+                if stage != .none {
+                    reminderPromptStage = stage
                     offerReminders = true
-                } else if !Task.isCancelled, manager.newRecord, finishedRounds >= 8,
+                } else if manager.newRecord, finishedRounds >= 8,
                           Date.now.timeIntervalSince1970 - lastReview > 120 * 86_400 {
                     lastReview = Date.now.timeIntervalSince1970
                     requestReview()
@@ -386,25 +465,6 @@ struct GameRoot: View {
                     gameOverOverlay
                 }
             } else if manuallyPaused || phase != .active { pauseOverlay }
-            if offerReminders && manager.isGameOver {
-                TiltFuseColors.sky.ignoresSafeArea()
-                RushPage {
-                    VStack(spacing: 18) {
-                        RushHeader(title: language(.notifyTitle), symbol: "bell.badge.fill", accent: TiltFuseColors.rushBlue)
-                        Text(language(.notifyBody)).multilineTextAlignment(.center).padding().arcadeCard()
-                        MenuAction(language(.continueStep), symbol: "bell.fill") {
-                            explained = true
-                            offerReminders = false
-                            Task { await GameReminders.requestIfNeeded() }
-                        }
-                        MenuAction(language(.skip), symbol: "xmark", primary: false) {
-                            explained = true
-                            offerReminders = false
-                        }
-                    }
-                }
-                .accessibilityAddTraits(.isModal)
-            }
         }
         .task(id: manager.isGameOver) {
             guard manager.isGameOver else { return }

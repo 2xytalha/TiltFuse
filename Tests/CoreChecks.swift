@@ -54,6 +54,7 @@ enum CoreChecks {
         LocalStatsChecks.run()
         CloudChecks.run()
         MenuUXChecks.run()
+        ReminderChecks.run()
         PerformanceChecks.run()
     }
 }

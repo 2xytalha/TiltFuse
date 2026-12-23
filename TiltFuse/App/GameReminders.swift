@@ -2,19 +2,28 @@ import Foundation
 import UserNotifications
 
 private enum ReminderText {
-    case dailyBody, missionBody, resumeBody, nightBody, comebackBody
+    case streakBody, dailyBody, missionBody, resumeBody, comebackBody
 
-    func localized(_ language: GameLanguage) -> String {
+    func localized(_ language: GameLanguage, streak: Int = 0) -> String {
+        let days = language.number(Int64(streak))
         let copy: (String, String, String, String, String, String, String)
         switch self {
+        case .streakBody:
+            copy = (
+                "Keep your \(days)-day streak alive! Drop in for a quick check-in before the day ends.",
+                "\(days) günlük serin tehlikede! Gün bitmeden kısa bir giriş yap ve serini koru.",
+                "¡Mantén viva tu racha de \(days) días! Entra antes de que termine el día.",
+                "Halte deine \(days)-Tage-Serie am Leben! Schau kurz vorbei, bevor der Tag endet.",
+                "Garde ta série de \(days) jours intacte ! Passe faire un tour avant la fin de la journée.",
+                "\(days)日連続記録を守ろう！今日が終わる前にログインしよう。",
+                "Mantenha sua sequência de \(days) dias! Entre rapidinho antes que o dia acabe."
+            )
         case .dailyBody:
             copy = ("Same blocks for everyone. What can you score today?","Bugün herkes aynı bloklarla oynuyor. Sen kaç puan yapacaksın?","Todos tienen los mismos bloques. ¿Cuántos puntos lograrás?","Alle haben dieselben Blöcke. Wie viele Punkte schaffst du?","Les mêmes blocs pour tous. Quel sera ton score ?","今日はみんな同じブロック。何点取れるかな？","Os blocos são iguais para todos. Quantos pontos você consegue?")
         case .missionBody:
             copy = ("Finish a mission to earn stars.","Bir görev tamamla, yıldız kazan!","Completa una misión para ganar estrellas.","Schließe eine Mission ab und sammle Sterne.","Termine une mission pour gagner des étoiles.","ミッションを達成して星を集めよう！","Complete uma missão e ganhe estrelas.")
         case .resumeBody:
             copy = ("Your Endless Flow run is saved. Pick up where you left off.","Sınırsız Akış turun kayıtlı. Kaldığın yerden devam et!","Tu partida está guardada. ¡Sigue jugando!","Deine Runde ist gespeichert. Spiel weiter!","Ta partie est sauvegardée. Reprends-la !","前回の続きからプレイしよう！","Sua partida está salva. Continue de onde parou!")
-        case .nightBody:
-            copy = ("Still up? Try a quick Blitz round.","Hâlâ ayakta mısın? Bir tur Blitz'e ne dersin?","¿Sigues despierto? ¡Prueba Blitz!","Noch wach? Lust auf eine Runde Blitz?","Encore debout ? Une partie de Blitz ?","まだ起きてる？ブリッツで遊ぼう！","Ainda acordado? Que tal uma rodada de Blitz?")
         case .comebackBody:
             copy = ("Ready to beat your personal best?","Kendi rekorunu geçmeye hazır mısın?","¿Listo para superar tu récord?","Bereit für einen neuen Rekord?","Prêt à battre ton record ?","自己ベストに挑戦しよう！","Vamos superar seu recorde?")
         }
@@ -36,6 +45,11 @@ enum GameReminders {
     static let center = UNUserNotificationCenter.current()
     static let defaults = UserDefaults.standard
 
+    // Keep "night" in the cancellation list so any legacy 00:30 Blitz request
+    // scheduled by earlier builds is always removed on launch.
+    private static let allIdentifiers = ["streak", "daily", "missions", "night", "resume", "away"]
+        .map { prefix + $0 }
+
     private static var scheduling: Task<Void, Never>?
 
     private static func status() async -> UNAuthorizationStatus {
@@ -46,11 +60,18 @@ enum GameReminders {
         }
     }
 
+    /// Only true when the system has never asked yet; denied and authorized
+    /// users are never shown the pre-prompt or system dialog again.
     static func canRequest() async -> Bool { await status() == .notDetermined }
 
     static func requestIfNeeded() async {
         guard await status() == .notDetermined else { return }
         _ = try? await center.requestAuthorization(options: [.alert, .sound])
+    }
+
+    static func recordVisit(date: Date = .now) {
+        defaults.set(String(DailyChallenge(date: date).dayUTC), forKey: prefix + "visited")
+        clear()
     }
 
     static func clear() {
@@ -63,13 +84,12 @@ enum GameReminders {
         for (key, date) in dates where date <= now { sent[key] = date }
         defaults.set(sent, forKey: prefix + "sent")
         defaults.removeObject(forKey: prefix + "pending")
-        center.removePendingNotificationRequests(withIdentifiers:
-            ["daily", "missions", "night", "resume", "away"].map { prefix + $0 })
+        center.removePendingNotificationRequests(withIdentifiers: allIdentifiers)
+        center.removeDeliveredNotifications(withIdentifiers: allIdentifiers)
     }
 
     static func schedule(language: GameLanguage, progress: CollectionProgress) {
         clear()
-        // iOS authorization applies to every reminder type, including silent nights.
         // A rapid return to the app cancels this request before it can enqueue alerts.
         scheduling = Task {
             let permission = await status()
@@ -84,53 +104,59 @@ enum GameReminders {
         let now = Date()
         let calendar = Calendar.current
         let sent = defaults.dictionary(forKey: prefix + "sent") as? [String: Date] ?? [:]
-        var planned = Array(sent.values)
+        let visitedUTC = defaults.string(forKey: prefix + "visited").flatMap(UInt64.init)
+            ?? (progress.streak > 0 ? progress.day : nil)
+        let playedUTC = defaults.string(forKey: prefix + "played").flatMap(UInt64.init)
+        let savedEndless = EndlessSaveStore.device?.read()
+        let resumableScore = savedEndless?.progress.scoring.score ?? 0
+        let incompleteMissions = progress.missions.contains { progress.progress(for: $0) < $0.target }
+
+        let planned = ReminderPlanner.plan(.init(
+            now: now,
+            calendar: calendar,
+            sent: sent,
+            streak: progress.streak,
+            lastVisitDayUTC: visitedUTC,
+            dailyPlayedDayUTC: playedUTC,
+            dailyBestForDay: { ModeRecord(.daily, on: $0).best() },
+            collectionDayUTC: progress.day,
+            hasIncompleteMissions: incompleteMissions,
+            hasResumableEndless: resumableScore > 0
+        ))
+
         var pending: [String: Date] = [:]
-        func slot(_ hour: Int, _ minute: Int = 0) -> Date? {
-            calendar.nextDate(after: now, matching: DateComponents(hour: hour, minute: minute),
-                              matchingPolicy: .nextTime)
-        }
-        func add(_ key: String, _ date: Date, _ title: String, _ body: ReminderText) {
-            guard date.timeIntervalSince(now) >= 60,
-                  planned.filter({ calendar.isDate($0, inSameDayAs: date) }).count < 4,
-                  planned.allSatisfy({ abs($0.timeIntervalSince(date)) >= 3600 }) else { return }
-            if let prior = sent[key], calendar.isDate(prior, inSameDayAs: date) { return }
-            pending[key] = date
-            planned.append(date)
+        for item in planned {
+            let title: String
+            let body: String
+            switch item.kind {
+            case .streak:
+                title = language(.loginStreak)
+                body = ReminderText.streakBody.localized(language, streak: progress.streak)
+            case .resume:
+                title = language(.endless) + " · " + language.number(resumableScore)
+                body = ReminderText.resumeBody.localized(language)
+            case .daily:
+                title = language(.daily)
+                body = ReminderText.dailyBody.localized(language)
+            case .missions:
+                title = language(.dailyMissions)
+                body = ReminderText.missionBody.localized(language)
+            case .away:
+                title = "DropRush!"
+                body = ReminderText.comebackBody.localized(language)
+            }
+            pending[item.kind.rawValue] = item.date
             let content = UNMutableNotificationContent()
             content.title = title
-            content.body = body.localized(language)
-            if key == "night" { content.interruptionLevel = .passive }
-            else { content.sound = .default }
+            content.body = body
+            content.sound = .default
             // Default iOS tap opens the app. Never push a controller or replace a live scene.
-            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: date.timeIntervalSince(now), repeats: false)
-            center.add(UNNotificationRequest(identifier: prefix + key, content: content, trigger: trigger)) { error in
+            let interval = max(1, item.date.timeIntervalSince(now))
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
+            center.add(UNNotificationRequest(identifier: prefix + item.kind.rawValue,
+                                             content: content, trigger: trigger)) { error in
                 if let error { print("Reminder scheduling failed: \((error as NSError).code)") }
             }
-        }
-        if let date = slot(12) {
-            let challenge = DailyChallenge(date: date)
-            if defaults.string(forKey: prefix + "played") != String(challenge.dayUTC),
-               ModeRecord(.daily, on: challenge).best() == 0 {
-                add("daily", date, language(.daily), .dailyBody)
-            }
-        }
-        if let date = slot(19), progress.day != DailyChallenge(date: date).dayUTC ||
-            progress.missions.contains(where: { progress.progress(for: $0) < $0.target }) {
-            add("missions", date, language(.dailyMissions), .missionBody)
-        }
-        if let date = slot(0, 30) {
-            add("night", date, language(.blitz), .nightBody)
-        }
-        if let save = EndlessSaveStore.device?.read(), save.progress.scoring.score > 0 {
-            let date = now.addingTimeInterval(10800)
-            if (10..<22).contains(calendar.component(.hour, from: date)) {
-                add("resume", date, language(.endless) + " · " + language.number(save.progress.scoring.score), .resumeBody)
-            }
-        }
-        if let date = calendar.date(byAdding: .day, value: 3, to: now),
-           let evening = calendar.nextDate(after: date, matching: DateComponents(hour: 18, minute: 0), matchingPolicy: .nextTime) {
-            add("away", evening, "DropRush!", .comebackBody)
         }
         defaults.set(pending, forKey: prefix + "pending")
     }
