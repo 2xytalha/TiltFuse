@@ -86,3 +86,77 @@ struct MenuBadges: Equatable, Sendable {
     static let none = Self(missions: false, collection: false, weekly: false, career: false)
     var any: Bool { missions || collection || weekly || career }
 }
+
+enum MenuFeature: String, CaseIterable, Codable, Hashable, Sendable {
+    case collection, career, weekly
+}
+
+/// Sticky progressive unlock state for main menu sections.
+/// Once unlocked, a feature never re-locks, and existing pre-1.4.0 players keep
+/// all previously open systems immediately unlocked.
+struct MenuUnlockRecord: Codable, Equatable, Sendable {
+    static let roundsForCareerAndWeekly = 3
+
+    var initialized = false
+    var unlocked: Set<MenuFeature> = []
+    var announced: Set<MenuFeature> = []
+
+    func isUnlocked(_ feature: MenuFeature) -> Bool {
+        unlocked.contains(feature)
+    }
+
+    func hasNewPill(_ feature: MenuFeature) -> Bool {
+        unlocked.contains(feature) && !announced.contains(feature)
+    }
+
+    var pendingAnnouncements: [MenuFeature] {
+        [MenuFeature.collection, .career, .weekly].filter { hasNewPill($0) }
+    }
+
+    mutating func bootstrapIfNeeded(existingPlayer: Bool, completedRounds: Int,
+                                    collection: CollectionProgress) {
+        guard !initialized else {
+            evaluate(completedRounds: completedRounds, collection: collection)
+            return
+        }
+        initialized = true
+        if existingPlayer {
+            unlocked = Set(MenuFeature.allCases)
+            announced = Set(MenuFeature.allCases)
+            return
+        }
+        evaluate(completedRounds: completedRounds, collection: collection)
+    }
+
+    mutating func evaluate(completedRounds: Int, collection: CollectionProgress) {
+        // Collection unlocks after earning the first star; never depend solely
+        // on current spendable balance because spent stars still count.
+        if collection.stars > 0 || collection.balance > 0 || collection.ownedCount > 0 ||
+            collection.missionCount > 0 || collection.bestStreak > 0 {
+            unlocked.insert(.collection)
+        }
+        // Career and Weekly Event unlock after 3 completed rounds.
+        if completedRounds >= Self.roundsForCareerAndWeekly {
+            unlocked.insert(.career)
+            unlocked.insert(.weekly)
+        }
+    }
+
+    mutating func unlockFromCloud(collection: CollectionProgress, career: CareerSummary) {
+        if collection.stars > 0 || collection.ownedCount > 0 || collection.bestStreak > 0 {
+            unlocked.insert(.collection)
+            announced.insert(.collection)
+        }
+        if career.xp > 0 || !career.earned.isEmpty {
+            unlocked.insert(.career)
+            unlocked.insert(.weekly)
+            announced.insert(.career)
+            announced.insert(.weekly)
+        }
+    }
+
+    mutating func markAnnounced(_ features: [MenuFeature]) {
+        announced.formUnion(features)
+    }
+}
+

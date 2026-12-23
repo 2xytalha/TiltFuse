@@ -100,6 +100,10 @@ struct MainMenu: View {
                 VStack(spacing: 14) {
                     topBar(large: large, badges: badges)
 
+                    if introFinished, !menuUX.pendingAnnouncements.isEmpty {
+                        unlockAnnouncement(menuUX.pendingAnnouncements)
+                    }
+
                     layout {
                         modes.frame(maxWidth: .infinity)
                         shortcuts(badges: badges).frame(maxWidth: .infinity)
@@ -116,10 +120,59 @@ struct MainMenu: View {
         }
     }
 
+    @ViewBuilder
+    private func unlockAnnouncement(_ pending: [MenuFeature]) -> some View {
+        let showingCollection = pending.contains(.collection)
+        let features: [MenuFeature] = showingCollection ? [.collection] : pending
+        let title = showingCollection
+            ? language(.newBadge) + " · " + language(.blockThemes)
+            : language(.newBadge) + " · " + CareerCopy.career.text(language) + " & " + WeeklyCopy.short.text(language)
+        let detail = language(showingCollection ? .unlockCollectionIntro : .unlockCareerWeeklyIntro)
+        let symbol = showingCollection ? "sparkles" : "star.circle.fill"
+        let accent = showingCollection ? TiltFuseColors.pink : TiltFuseColors.dailyInk
+        let fill = showingCollection ? TiltFuseColors.rose : TiltFuseColors.iris
+
+        HStack(alignment: .center, spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 18, weight: .black))
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(.subheadline, design: .rounded, weight: .black))
+                    .foregroundStyle(accent)
+                Text(detail)
+                    .font(.system(.caption, design: .rounded, weight: .semibold))
+                    .foregroundStyle(TiltFuseColors.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                ArcadeFeedback.click()
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
+                    menuUX.markAnnounced(features)
+                }
+            } label: {
+                Text(language(.done))
+                    .font(.system(.caption, design: .rounded, weight: .black))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 36)
+                    .background(accent, in: Capsule())
+            }
+            .buttonStyle(ArcadePressStyle(cornerRadius: 18))
+        }
+        .padding(12)
+        .arcadeCard(20, fill: fill, accent: accent)
+        .accessibilityElement(children: .contain)
+    }
+
     private func topBar(large: Bool, badges: MenuBadges) -> some View {
         VStack(spacing: 6) {
             HStack(spacing: 8) {
-                if collection.progress.stars > 0 {
+                if menuUX.isUnlocked(.collection) {
                     Button {
                         ArcadeFeedback.click()
                         openCollection(.themes)
@@ -198,28 +251,52 @@ struct MainMenu: View {
     }
 
     private func shortcuts(badges: MenuBadges) -> some View {
-        VStack(spacing: 9) {
-            HStack(spacing: 8) {
-                CareerButton(store: career, badge: badges.career, open: openCareer)
-                WeeklyEntryButton(badge: badges.weekly, open: openEvent)
-            }
-            HStack(spacing: 8) {
-                shortcut(.dailyMissions, symbol: "checklist", ramp: TiltFuseColors.springGreenRamp,
-                         ink: TiltFuseColors.ink, badge: badges.missions) {
-                    openCollection(.missions)
+        let collectionOpen = menuUX.isUnlocked(.collection)
+        let careerOpen = menuUX.isUnlocked(.career)
+        let weeklyOpen = menuUX.isUnlocked(.weekly)
+        return VStack(spacing: 9) {
+            if careerOpen || weeklyOpen {
+                HStack(spacing: 8) {
+                    if careerOpen {
+                        CareerButton(store: career, badge: badges.career,
+                                     isNew: menuUX.hasNewPill(.career), open: openCareer)
+                    }
+                    if weeklyOpen {
+                        WeeklyEntryButton(badge: badges.weekly,
+                                          isNew: menuUX.hasNewPill(.weekly), open: openEvent)
+                    }
                 }
-                shortcut(.blockThemes, symbol: "square.grid.2x2.fill", ramp: TiltFuseColors.roseRamp,
-                         ink: TiltFuseColors.ink, badge: badges.collection) {
-                    openCollection(.themes)
+            }
+            if collectionOpen {
+                HStack(spacing: 8) {
+                    shortcut(.dailyMissions, symbol: "checklist", ramp: TiltFuseColors.springGreenRamp,
+                             ink: TiltFuseColors.ink, badge: badges.missions) {
+                        openCollection(.missions)
+                    }
+                    shortcut(.blockThemes, symbol: "square.grid.2x2.fill", ramp: TiltFuseColors.roseRamp,
+                             ink: TiltFuseColors.ink, badge: badges.collection,
+                             isNew: menuUX.hasNewPill(.collection)) {
+                        openCollection(.themes)
+                    }
+                }
+                shortcut(.leaderboards, symbol: "trophy.fill", ramp: TiltFuseColors.turquoiseRamp,
+                         ink: TiltFuseColors.ink, badge: false, action: openLeaderboards)
+            } else {
+                HStack(spacing: 8) {
+                    shortcut(.dailyMissions, symbol: "checklist", ramp: TiltFuseColors.springGreenRamp,
+                             ink: TiltFuseColors.ink, badge: badges.missions) {
+                        openCollection(.missions)
+                    }
+                    shortcut(.leaderboards, symbol: "trophy.fill", ramp: TiltFuseColors.turquoiseRamp,
+                             ink: TiltFuseColors.ink, badge: false, action: openLeaderboards)
                 }
             }
-            shortcut(.leaderboards, symbol: "trophy.fill", ramp: TiltFuseColors.turquoiseRamp,
-                     ink: TiltFuseColors.ink, badge: false, action: openLeaderboards)
         }
     }
 
     private func shortcut(_ title: GameText, symbol: String, ramp: LinearGradient,
-                          ink: Color, badge: Bool, action: @escaping () -> Void) -> some View {
+                          ink: Color, badge: Bool, isNew: Bool = false,
+                          action: @escaping () -> Void) -> some View {
         let radius: CGFloat = 19
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return Button {
@@ -246,7 +323,8 @@ struct MainMenu: View {
             .arcadeGloss(cornerRadius: radius)
         }
         .buttonStyle(ArcadePressStyle(cornerRadius: radius))
-        .menuBadgeDot(badge, label: language(.newBadge))
+        .menuBadgeDot(badge && !isNew, label: language(.newBadge))
+        .menuNewPill(isNew, label: language(.newBadge))
     }
 }
 

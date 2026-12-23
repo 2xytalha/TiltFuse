@@ -96,6 +96,24 @@ extension View {
         }
         .accessibilityHint(visible ? label : "")
     }
+
+    /// Compact one-time "New!" pill for a freshly unlocked menu section.
+    func menuNewPill(_ visible: Bool, label: String) -> some View {
+        overlay(alignment: .topTrailing) {
+            if visible {
+                Text(label)
+                    .font(.system(size: 10, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(TiltFuseColors.pink, in: Capsule())
+                    .overlay(Capsule().strokeBorder(.white, lineWidth: 1.5))
+                    .offset(x: -4, y: -7)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
 }
 
 /// One scroll container per menu. It centers short pages and gives compact

@@ -160,7 +160,7 @@ struct GameRoot: View {
             CareerView(store: manager.career, stats: { section = .stats }, cloud: { section = .cloud },
                        close: { section = nil })
                 .onAppear { menuUX.markCareerSeen(career: manager.career.summary) }
-                .onChange(of: manager.career.summary) { _, summary in menuUX.markCareerSeen(career: summary) }
+                .onReceive(manager.career.$summary) { summary in menuUX.markCareerSeen(career: summary) }
         case .stats:
             LocalStatsView(close: { section = .profile })
         case .cloud:
@@ -266,7 +266,19 @@ struct GameRoot: View {
                 manager.career.attach(to: manager.gameCenter, collection: manager.collection)
                 manager.gameCenter.start()
                 manager.collection.refresh()
-                menuUX.bootstrap(collection: manager.collection.progress, career: manager.career.summary)
+                let totalRounds = max(finishedRounds, LocalStatsStore.shared.summary.rounds)
+                let existingPlayer = tutorialSeen ||
+                    totalRounds > 0 ||
+                    manager.career.summary.xp > 0 ||
+                    !manager.career.summary.earned.isEmpty ||
+                    manager.collection.progress.stars > 0 ||
+                    manager.collection.progress.bestStreak > 0 ||
+                    manager.collection.progress.ownedCount > 0 ||
+                    ModeRecord(.endless).best() > 0 ||
+                    ModeRecord(.blitz).best() > 0 ||
+                    savedEndless != nil
+                menuUX.bootstrap(existingPlayer: existingPlayer, completedRounds: totalRounds,
+                                 collection: manager.collection.progress, career: manager.career.summary)
                 refreshRenderBudget()
                 manager.haptics.enabled = hapticsEnabled
                 MenuTap.prepare()
@@ -295,9 +307,20 @@ struct GameRoot: View {
             .onChange(of: playback) { _, newValue in
                 manager.audio.apply(newValue)
             }
+            .onReceive(manager.collection.$progress) { progress in
+                menuUX.evaluateUnlocks(completedRounds: max(finishedRounds, LocalStatsStore.shared.summary.rounds),
+                                       collection: progress)
+            }
+            .onReceive(manager.cloud.$status) { status in
+                if status == .synced {
+                    menuUX.unlockFromCloud(collection: manager.collection.progress, career: manager.career.summary)
+                }
+            }
             .onChange(of: manager.isGameOver) { _, finished in
                 if finished {
                     finishedRounds += 1
+                    menuUX.evaluateUnlocks(completedRounds: max(finishedRounds, LocalStatsStore.shared.summary.rounds),
+                                           collection: manager.collection.progress)
                     manager.cloud.setPlaying(false)
                 }
                 offerReminders = false

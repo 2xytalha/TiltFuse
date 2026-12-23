@@ -4,6 +4,7 @@ struct CareerButton: View {
     @Environment(\.gameLanguage) private var language
     @ObservedObject var store: CareerStore
     var badge = false
+    var isNew = false
     let open: () -> Void
 
     var body: some View {
@@ -32,7 +33,8 @@ struct CareerButton: View {
             .arcadeGloss(cornerRadius: 19)
         }
         .buttonStyle(ArcadePressStyle(cornerRadius: 19))
-        .menuBadgeDot(badge, label: language(.newBadge))
+        .menuBadgeDot(badge && !isNew, label: language(.newBadge))
+        .menuNewPill(isNew, label: language(.newBadge))
         .accessibilityValue(store.summary.title.text(language))
     }
 }

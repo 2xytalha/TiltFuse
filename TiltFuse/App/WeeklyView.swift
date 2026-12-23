@@ -4,6 +4,7 @@ import SwiftUI
 struct WeeklyEntryButton: View {
     @Environment(\.gameLanguage) private var language
     var badge = false
+    var isNew = false
     let open: () -> Void
 
     var body: some View {
@@ -39,7 +40,8 @@ struct WeeklyEntryButton: View {
                 .arcadeGloss(cornerRadius: 19)
             }
             .buttonStyle(ArcadePressStyle(cornerRadius: 19))
-            .menuBadgeDot(badge, label: language(.newBadge))
+            .menuBadgeDot(badge && !isNew, label: language(.newBadge))
+            .menuNewPill(isNew, label: language(.newBadge))
             .accessibilityLabel(WeeklyCopy.title.text(language))
             .accessibilityValue(event.title(in: language))
         }

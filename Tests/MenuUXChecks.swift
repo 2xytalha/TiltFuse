@@ -3,6 +3,7 @@ import Foundation
 enum MenuUXChecks {
     static func run() {
         checkBadges()
+        checkProgressiveUnlocks()
     }
 
     private static func checkBadges() {
@@ -60,5 +61,52 @@ enum MenuUXChecks {
         precondition(!upgraded.badges(collection: wallet35, career: career.summary, now: day).career)
 
         print("PASS menu notification badges, clearing, non-nagging and upgrade seeding")
+    }
+
+    private static func checkProgressiveUnlocks() {
+        let day = Date(timeIntervalSince1970: 1_797_897_600)
+        var fresh = CollectionProgress(date: day)
+
+        // Brand-new player starts with Collection, Career and Weekly locked.
+        var record = MenuUnlockRecord()
+        record.bootstrapIfNeeded(existingPlayer: false, completedRounds: 0, collection: fresh)
+        precondition(!record.isUnlocked(.collection) && !record.isUnlocked(.career) && !record.isUnlocked(.weekly))
+        precondition(record.pendingAnnouncements.isEmpty)
+
+        // Completing 1 or 2 rounds must not unlock Career or Weekly yet.
+        record.evaluate(completedRounds: 2, collection: fresh)
+        precondition(!record.isUnlocked(.career) && !record.isUnlocked(.weekly))
+
+        // Earning the first star unlocks Collection with a one-time New! announcement.
+        _ = fresh.collectStar(date: day)
+        record.evaluate(completedRounds: 2, collection: fresh)
+        precondition(record.isUnlocked(.collection) && record.hasNewPill(.collection))
+        precondition(record.pendingAnnouncements == [.collection])
+        record.markAnnounced([.collection])
+        precondition(!record.hasNewPill(.collection) && record.pendingAnnouncements.isEmpty)
+
+        // Completing the 3rd round unlocks Career and Weekly with one-time New! announcements.
+        record.evaluate(completedRounds: 3, collection: fresh)
+        precondition(record.isUnlocked(.career) && record.isUnlocked(.weekly))
+        precondition(record.hasNewPill(.career) && record.hasNewPill(.weekly))
+        record.markAnnounced([.career, .weekly])
+        precondition(record.pendingAnnouncements.isEmpty)
+
+        // Spent balance of zero still unlocks Collection via lifetime stars and owned items.
+        let legacy20 = Data(#"{"day":20261221,"stars":20,"selected":"classic","counters":[]}"#.utf8)
+        var spent = CollectionProgress.decode(legacy20, date: day)
+        precondition(spent.purchase(.trail(.rainbow)))
+        precondition(spent.balance == 0 && spent.stars == 20)
+        var spentRecord = MenuUnlockRecord()
+        spentRecord.bootstrapIfNeeded(existingPlayer: false, completedRounds: 0, collection: spent)
+        precondition(spentRecord.isUnlocked(.collection))
+
+        // Existing pre-1.4.0 players never have previously open systems locked or re-announced.
+        var existing = MenuUnlockRecord()
+        existing.bootstrapIfNeeded(existingPlayer: true, completedRounds: 0, collection: CollectionProgress(date: day))
+        precondition(existing.isUnlocked(.collection) && existing.isUnlocked(.career) && existing.isUnlocked(.weekly))
+        precondition(existing.pendingAnnouncements.isEmpty)
+
+        print("PASS progressive menu unlock thresholds, spent-star lifetime check and upgrade preservation")
     }
 }

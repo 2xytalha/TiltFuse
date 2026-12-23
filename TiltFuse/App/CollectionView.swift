@@ -45,16 +45,18 @@ struct CollectionView: View {
                 RushHeader(title: language(page == .missions ? .dailyMissions : .blockThemes),
                            symbol: page == .missions ? "checklist" : "square.grid.2x2.fill",
                            accent: TiltFuseColors.rushBlue)
-                let tabs = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-                tabs {
-                    MenuAction(CollectionCopy.missionsTab.text(language), symbol: "checklist", primary: page == .missions) {
-                        page = .missions
+                if menuUX.isUnlocked(.collection) || page == .themes {
+                    let tabs = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+                    tabs {
+                        MenuAction(CollectionCopy.missionsTab.text(language), symbol: "checklist", primary: page == .missions) {
+                            page = .missions
+                        }
+                        .menuBadgeDot(page != .missions && badges.missions, label: language(.newBadge))
+                        MenuAction(language(.blockThemes), symbol: "square.grid.2x2.fill", primary: page == .themes) {
+                            page = .themes
+                        }
+                        .menuBadgeDot(page != .themes && badges.collection, label: language(.newBadge))
                     }
-                    .menuBadgeDot(page != .missions && badges.missions, label: language(.newBadge))
-                    MenuAction(language(.blockThemes), symbol: "square.grid.2x2.fill", primary: page == .themes) {
-                        page = .themes
-                    }
-                    .menuBadgeDot(page != .themes && badges.collection, label: language(.newBadge))
                 }
                 wallet
                 if page == .missions {

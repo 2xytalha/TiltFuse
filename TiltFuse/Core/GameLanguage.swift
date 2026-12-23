@@ -102,6 +102,8 @@ enum GameText: CaseIterable, Sendable {
     case close
     case back
     case newBadge
+    case unlockCollectionIntro
+    case unlockCareerWeeklyIntro
     case steer
     case dragOnly
     case matchThree
@@ -673,6 +675,22 @@ enum GameText: CaseIterable, Sendable {
                         fr: "Nouveau !",
                         ja: "新着！",
                         pt: "Novo!")
+        case .unlockCollectionIntro:
+            Translation(en: "You earned your first star! Spend stars in Collection to unlock block themes, trails, bursts and fields.",
+                        tr: "İlk yıldızını kazandın! Koleksiyon’da yıldızlarınla yeni blok temaları, kuyruklar, patlamalar ve alanlar açabilirsin.",
+                        es: "¡Ganaste tu primera estrella! Usa tus estrellas en Colección para desbloquear temas, estelas, explosiones y tableros.",
+                        de: "Du hast deinen ersten Stern verdient! Schalte in der Sammlung mit Sternen Designs, Spuren, Explosionen und Felder frei.",
+                        fr: "Tu as gagné ta première étoile ! Débloque thèmes, traînées, explosions et plateaux dans Collection.",
+                        ja: "最初のスターを獲得！コレクションで星を使ってテーマやエフェクトを解放しよう。",
+                        pt: "Você ganhou sua primeira estrela! Use estrelas na Coleção para liberar temas, rastros, explosões e tabuleiros.")
+        case .unlockCareerWeeklyIntro:
+            Translation(en: "Career and Weekly Event are now open! Level up, earn achievements and compete in weekly rules.",
+                        tr: "Kariyer ve Haftalık Etkinlik açıldı! Seviye atla, başarımlar kazan ve her hafta özel kurallarla yarış.",
+                        es: "¡Carrera y Evento semanal ya están disponibles! Sube de nivel, consigue logros y compite cada semana.",
+                        de: "Karriere und Wochenevent sind jetzt frei! Steige im Level auf, sammle Erfolge und spiele wöchentliche Events.",
+                        fr: "Carrière et Événement hebdo sont débloqués ! Monte de niveau, gagne des succès et relève les défis de la semaine.",
+                        ja: "キャリアと週間イベントが解放されました！レベルを上げて実績を獲得し、毎週のイベントに挑戦しよう。",
+                        pt: "Carreira e Evento semanal foram liberados! Suba de nível, ganhe conquistas e dispute os eventos da semana.")
         case .steer:
             Translation(en: "Tilt right or drag the falling block to the target.",
                         tr: "Telefonu sağa eğ veya düşen bloğu hedefe sürükle.",

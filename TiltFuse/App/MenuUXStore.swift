@@ -6,8 +6,10 @@ import Foundation
 @MainActor
 final class MenuUXStore: ObservableObject {
     private static let badgeKey = "droprush.menu.badges.v1"
+    private static let unlockKey = "droprush.menu.unlocks.v1"
     private let defaults: UserDefaults
     @Published private(set) var badgeRecord: MenuBadgeRecord
+    @Published private(set) var unlockRecord: MenuUnlockRecord
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -17,16 +19,64 @@ final class MenuUXStore: ObservableObject {
         } else {
             badgeRecord = MenuBadgeRecord()
         }
+        if let data = defaults.data(forKey: Self.unlockKey),
+           let decoded = try? JSONDecoder().decode(MenuUnlockRecord.self, from: data) {
+            unlockRecord = decoded
+        } else {
+            unlockRecord = MenuUnlockRecord()
+        }
     }
 
-    func bootstrap(collection: CollectionProgress, career: CareerSummary) {
-        var next = badgeRecord
-        next.bootstrapIfNeeded(collection: collection, career: career)
-        commitBadges(next)
+    func bootstrap(existingPlayer: Bool, completedRounds: Int,
+                   collection: CollectionProgress, career: CareerSummary) {
+        var nextBadges = badgeRecord
+        nextBadges.bootstrapIfNeeded(collection: collection, career: career)
+        commitBadges(nextBadges)
+
+        var nextUnlocks = unlockRecord
+        nextUnlocks.bootstrapIfNeeded(existingPlayer: existingPlayer, completedRounds: completedRounds,
+                                      collection: collection)
+        commitUnlocks(nextUnlocks)
+    }
+
+    func evaluateUnlocks(completedRounds: Int, collection: CollectionProgress) {
+        var nextUnlocks = unlockRecord
+        nextUnlocks.evaluate(completedRounds: completedRounds, collection: collection)
+        commitUnlocks(nextUnlocks)
+    }
+
+    func unlockFromCloud(collection: CollectionProgress, career: CareerSummary) {
+        var nextUnlocks = unlockRecord
+        nextUnlocks.unlockFromCloud(collection: collection, career: career)
+        commitUnlocks(nextUnlocks)
+    }
+
+    func isUnlocked(_ feature: MenuFeature) -> Bool {
+        unlockRecord.isUnlocked(feature)
+    }
+
+    func hasNewPill(_ feature: MenuFeature) -> Bool {
+        unlockRecord.hasNewPill(feature)
+    }
+
+    var pendingAnnouncements: [MenuFeature] {
+        unlockRecord.pendingAnnouncements
+    }
+
+    func markAnnounced(_ features: [MenuFeature]) {
+        var next = unlockRecord
+        next.markAnnounced(features)
+        commitUnlocks(next)
     }
 
     func badges(collection: CollectionProgress, career: CareerSummary, now: Date = .now) -> MenuBadges {
-        badgeRecord.badges(collection: collection, career: career, now: now)
+        let raw = badgeRecord.badges(collection: collection, career: career, now: now)
+        return MenuBadges(
+            missions: raw.missions,
+            collection: raw.collection && isUnlocked(.collection),
+            weekly: raw.weekly && isUnlocked(.weekly),
+            career: raw.career && isUnlocked(.career)
+        )
     }
 
     func markMissionsSeen(collection: CollectionProgress) {
@@ -39,18 +89,21 @@ final class MenuUXStore: ObservableObject {
         var next = badgeRecord
         next.markCollectionSeen(collection: collection)
         commitBadges(next)
+        markAnnounced([.collection])
     }
 
     func markWeeklySeen(now: Date = .now) {
         var next = badgeRecord
         next.markWeeklySeen(now: now)
         commitBadges(next)
+        markAnnounced([.weekly])
     }
 
     func markCareerSeen(career: CareerSummary) {
         var next = badgeRecord
         next.markCareerSeen(career: career)
         commitBadges(next)
+        markAnnounced([.career])
     }
 
     private func commitBadges(_ next: MenuBadgeRecord) {
@@ -58,6 +111,14 @@ final class MenuUXStore: ObservableObject {
         badgeRecord = next
         if let data = try? JSONEncoder().encode(next) {
             defaults.set(data, forKey: Self.badgeKey)
+        }
+    }
+
+    private func commitUnlocks(_ next: MenuUnlockRecord) {
+        guard next != unlockRecord else { return }
+        unlockRecord = next
+        if let data = try? JSONEncoder().encode(next) {
+            defaults.set(data, forKey: Self.unlockKey)
         }
     }
 }
