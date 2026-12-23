@@ -9,6 +9,9 @@ private struct DayReceipt: Equatable, Sendable {
     static func legacy(_ slot: Int) -> UInt8 { 32 << slot }
 
     var bits: UInt8
+    func completed(_ slot: Int) -> Bool {
+        bits & (Self.mission(slot) | Self.legacy(slot)) != 0
+    }
     var completed: Int { Int(((bits >> 2 | bits >> 5) & 7).nonzeroBitCount) }
     var stars: Int {
         var amount = (bits & 3).nonzeroBitCount
@@ -59,9 +62,32 @@ private struct RewardJournal: Codable, Equatable, Sendable {
     var visits: [UInt64: UInt8] = [:]
     var purchases: [Cosmetic: Int] = [:]
     var weekly: Set<Int> = []
+    // Optional fields preserve every pre-1.4 receipt unchanged on decode.
+    var careerLevel: Int?
+    var weeklyTiers: [UInt64: WeeklyClaim]?
+    var legacyWeekly: Set<Int>?
+
+    struct WeeklyClaim: Codable, Equatable, Sendable {
+        let event: Int
+        let tier: WeeklyTier
+    }
+
+    var milestoneStars: Int { (careerLevel ?? 0) / CareerSummary.rewardInterval }
+
+    var weeklyStars: Int {
+        let claims = weeklyTiers ?? [:]
+        var awardedEvents = legacyWeekly ?? weekly
+        var result = 0
+        for claim in claims.values {
+            result += claim.tier.baseStars
+            if claim.tier == .gold && !awardedEvents.insert(claim.event).inserted { result += 5 }
+        }
+        // Counting duplicate golds is independent of dictionary iteration order.
+        return result
+    }
 
     var total: Int {
-        visits.values.reduce(legacyStars + (threeDays ? 5 : 0)) { $0 + DayReceipt(bits: $1).stars }
+        visits.values.reduce(legacyStars + (threeDays ? 5 : 0) + milestoneStars + weeklyStars) { $0 + DayReceipt(bits: $1).stars }
     }
 
     mutating func credit(_ mask: UInt8, day: UInt64) -> Int {
@@ -75,7 +101,20 @@ private struct RewardJournal: Codable, Equatable, Sendable {
     mutating func merge(_ other: Self) {
         legacyStars = max(legacyStars, other.legacyStars)
         threeDays = threeDays || other.threeDays
+        if legacyWeekly != nil || other.legacyWeekly != nil {
+            legacyWeekly = (legacyWeekly ?? weekly).union(other.legacyWeekly ?? other.weekly)
+        }
         weekly.formUnion(other.weekly)
+        if careerLevel != nil || other.careerLevel != nil {
+            careerLevel = max(careerLevel ?? 0, other.careerLevel ?? 0)
+        }
+        if weeklyTiers != nil || other.weeklyTiers != nil {
+            var claims = weeklyTiers ?? [:]
+            claims.merge(other.weeklyTiers ?? [:]) { old, new in
+                old.tier.rawValue >= new.tier.rawValue ? old : new
+            }
+            weeklyTiers = claims
+        }
         visits.merge(other.visits) { $0 | $1 }
         purchases.merge(other.purchases, uniquingKeysWith: max)
         peak = max(peak, other.peak)
@@ -115,6 +154,17 @@ struct CollectionProgress: Codable, Equatable, Sendable {
     init(date: Date) { day = DailyChallenge(date: date).dayUTC }
 
     var balance: Int { max(0, stars - journal.purchases.values.reduce(0, +)) }
+    var careerRewardStars: Int { journal.milestoneStars }
+    func weeklyTier(for challenge: WeeklyChallenge) -> WeeklyTier? {
+        journal.weeklyTiers?[challenge.weekUTC]?.tier
+    }
+    func weeklyGoldIsRepeat(for challenge: WeeklyChallenge) -> Bool {
+        let event = challenge.event.rawValue
+        if (journal.legacyWeekly ?? journal.weekly).contains(event) { return true }
+        return (journal.weeklyTiers ?? [:]).contains { key, claim in
+            key < challenge.weekUTC && claim.event == event && claim.tier == .gold
+        }
+    }
     var streak: Int { journal.attendance?.count ?? 0 }
     var bestStreak: Int { journal.peak }
     var hasShield: Bool { journal.protectedMonth < day / 100 }
@@ -141,10 +191,39 @@ struct CollectionProgress: Codable, Equatable, Sendable {
     @discardableResult
     mutating func awardWeekly(_ index: Int) -> Bool {
         guard Cosmetic.weeklyRewards.indices.contains(index) else { return false }
-        return journal.weekly.insert(index).inserted
+        guard journal.weekly.insert(index).inserted else { return false }
+        if journal.legacyWeekly != nil { journal.legacyWeekly?.insert(index) }
+        return true
     }
 
-    // Called locally only for never-linked players, or inside the private
+    @discardableResult
+    mutating func awardCareer(level: Int) -> Int {
+        let milestone = min(100, max(0, level)) / CareerSummary.rewardInterval * CareerSummary.rewardInterval
+        guard milestone > (journal.careerLevel ?? 0) else { return 0 }
+        let before = journal.milestoneStars
+        journal.careerLevel = milestone
+        let amount = journal.milestoneStars - before
+        stars += amount
+        return amount
+    }
+
+    /// Highest completed tier is a receipt per UTC week. Merging devices cannot
+    /// double-pay a week; a gold unlock is permanent and later golds pay stars.
+    @discardableResult
+    mutating func awardWeekly(_ challenge: WeeklyChallenge, score: Int64, at date: Date) -> Bool {
+        guard let reached = challenge.tier(score: score, at: date),
+              reached.rawValue > (weeklyTier(for: challenge)?.rawValue ?? 0) else { return false }
+        let before = journal.weeklyStars
+        if journal.legacyWeekly == nil { journal.legacyWeekly = journal.weekly }
+        var claims = journal.weeklyTiers ?? [:]
+        claims[challenge.weekUTC] = RewardJournal.WeeklyClaim(event: challenge.event.rawValue, tier: reached)
+        journal.weeklyTiers = claims
+        if reached == .gold { journal.weekly.insert(challenge.event.rawValue) }
+        stars += journal.weeklyStars - before
+        return true
+    }
+
+    // Called for local or bounded deferred purchases, or inside the private
     // CloudKit compare-and-swap on the latest merged balance.
     @discardableResult
     mutating func purchase(_ item: Cosmetic) -> Bool {
@@ -210,7 +289,9 @@ struct CollectionProgress: Codable, Equatable, Sendable {
     }
 
     func progress(for mission: DailyMission) -> Int {
-        min(mission.target, max(0, counters[mission.metric, default: 0]))
+        if let slot = missions.firstIndex(where: { $0.metric == mission.metric }),
+           DayReceipt(bits: journal.visits[day, default: 0]).completed(slot) { return mission.target }
+        return min(mission.target, max(0, counters[mission.metric, default: 0]))
     }
 
     @discardableResult
@@ -219,8 +300,12 @@ struct CollectionProgress: Codable, Equatable, Sendable {
         guard DailyChallenge(date: date).dayUTC == day, completedMissions < 3 else { return 0 }
         let initial = stars
         for (slot, mission) in missions.enumerated() {
+            guard !DayReceipt(bits: journal.visits[day, default: 0]).completed(slot) else { continue }
             let old = progress(for: mission)
-            guard old < mission.target else { continue }
+            if old >= mission.target {
+                stars += journal.credit(DayReceipt.mission(slot), day: day)
+                continue
+            }
             let amount = min(mission.target, event.amount(for: mission.metric))
             let next = mission.metric == .peak ? max(old, amount) : min(mission.target, old + amount)
             guard next > old else { continue }
@@ -241,6 +326,18 @@ struct CollectionProgress: Codable, Equatable, Sendable {
         }
         journal.merge(other.journal)
         stars = journal.total
+        reconcileCalibratedMission()
+    }
+
+    // An unfinished peak-7 attempt with a recorded chain of six becomes a
+    // completed peak-6 mission on upgrade. The slot receipt stays idempotent.
+    private mutating func reconcileCalibratedMission() {
+        guard day % 4 == 2 else { return }
+        for (slot, mission) in missions.enumerated() where mission.metric == .peak &&
+            counters[mission.metric, default: 0] >= mission.target &&
+            !DayReceipt(bits: journal.visits[day, default: 0]).completed(slot) {
+            stars += journal.credit(DayReceipt.mission(slot), day: day)
+        }
     }
 
     // Changes between rewards are just three counters. Avoid repeatedly
@@ -254,9 +351,12 @@ struct CollectionProgress: Codable, Equatable, Sendable {
     mutating func restorePartial(_ partial: Partial) {
         guard day == partial.day else { return }
         for mission in missions {
-            let amount = min(mission.target - 1, partial.counters[mission.metric, default: 0])
+            let saved = partial.counters[mission.metric, default: 0]
+            let migrated = day % 4 == 2 && mission.metric == .peak && saved == 6
+            let amount = min(migrated ? mission.target : mission.target - 1, saved)
             if amount > progress(for: mission) { counters[mission.metric] = amount }
         }
+        reconcileCalibratedMission()
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -284,6 +384,14 @@ struct CollectionProgress: Codable, Equatable, Sendable {
                       return false
                   }),
                   journal.visits.keys.allSatisfy({ (10_000_101...day).contains($0) }),
+                  (0...100).contains(journal.careerLevel ?? 0),
+                  (journal.careerLevel ?? 0).isMultiple(of: CareerSummary.rewardInterval),
+                  journal.weekly.allSatisfy({ Cosmetic.weeklyRewards.indices.contains($0) }),
+                  (journal.legacyWeekly ?? []).isSubset(of: journal.weekly),
+                  (journal.weeklyTiers ?? [:]).allSatisfy({ key, claim in
+                      WeeklyChallenge.from(weekUTC: key)?.event.rawValue == claim.event &&
+                          (claim.tier != .gold || journal.weekly.contains(claim.event))
+                  }),
                   journal.total == saved else {
                 throw DecodingError.dataCorruptedError(forKey: .journal, in: values, debugDescription: "Invalid rewards")
             }
@@ -323,6 +431,7 @@ struct CollectionProgress: Codable, Equatable, Sendable {
             journal.legacyStars = max(0, saved - DayReceipt(bits: mask).stars)
         }
         stars = journal.total
+        reconcileCalibratedMission()
         if !isUnlocked(selected) { selected = .classic }
         if !owns(.trail(trail)) { trail = .classic }
         if !owns(.burst(burst)) { burst = .classic }

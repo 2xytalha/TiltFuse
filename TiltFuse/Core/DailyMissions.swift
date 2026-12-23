@@ -17,7 +17,7 @@ struct DailyMission: Identifiable, Equatable, Sendable {
         let easy: [(MissionMetric, Int)] = [(.blocks, 30), (.matches, 10), (.rounds, 1)]
         let medium: [(MissionMetric, Int)] = [(.crosses, 5), (.blitzCombos, 6), (.endlessBlocks, 85),
                                              (.dailyMatches, 8), (.specials, 5), (.combos, 12)]
-        let hard: [(MissionMetric, Int)] = [(.peak, 6), (.clears, 2), (.peak, 7), (.clears, 3)]
+        let hard: [(MissionMetric, Int)] = [(.peak, 6), (.clears, 2), (.peak, 6), (.clears, 3)]
         let goals = [easy[index % easy.count], medium[index], hard[Int(day % UInt64(hard.count))]]
         return goals.enumerated().map { offset, goal in
             Self(metric: goal.0, target: goal.1, reward: offset + 1)

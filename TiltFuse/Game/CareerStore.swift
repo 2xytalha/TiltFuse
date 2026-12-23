@@ -15,6 +15,7 @@ final class CareerStore: ObservableObject {
     @Published private(set) var sync: Sync = .local
 
     private weak var gameCenter: GameCenterService?
+    private weak var rewardCollection: CollectionStore?
     private var tracking: AnyCancellable?
     private var pendingUnlocks: Set<String> = []
     private var active = false
@@ -38,6 +39,7 @@ final class CareerStore: ObservableObject {
 
     func attach(to service: GameCenterService, collection: CollectionStore) {
         gameCenter = service
+        rewardCollection = collection
         service.career = self
         if tracking == nil {
             tracking = collection.$progress
@@ -51,6 +53,7 @@ final class CareerStore: ObservableObject {
                 .removeDuplicates()
                 .sink { [weak self] projection in self?.track(projection) }
         }
+        scheduleMilestones()
         service.syncAchievements()
     }
 
@@ -122,6 +125,18 @@ final class CareerStore: ObservableObject {
         if announce { pendingUnlocks.formUnion(newSummary.earned.subtracting(summary.earned)) }
         summary = newSummary
         progress = next
+        scheduleMilestones()
         return true
+    }
+
+    private func scheduleMilestones() {
+        guard let collection = rewardCollection,
+              summary.milestoneStars > collection.progress.careerRewardStars else { return }
+        // Collection publishes synchronously before setting its new value.
+        // Do not mutate it recursively from the Combine tracking callback.
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            _ = self.rewardCollection?.awardCareer(level: self.summary.level)
+        }
     }
 }

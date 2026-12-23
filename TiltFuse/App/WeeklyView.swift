@@ -64,6 +64,10 @@ struct WeeklyView: View {
                                accent: TiltFuseColors.rushOrange, subtitle: WeeklyCopy.title.text(language))
                     VStack(spacing: 12) {
                         WeeklyCountdown(challenge: challenge)
+                        if !challenge.ranked {
+                            Text(WeeklyCopy.preview.text(language))
+                                .font(.system(.footnote, design: .rounded, weight: .bold))
+                        }
                         Text(event.rules(in: language))
                             .font(.system(.headline, design: .rounded, weight: .bold))
                         Text(WeeklyCopy.conditions.text(language))
@@ -81,6 +85,7 @@ struct WeeklyView: View {
                         if challenge.isCurrent(at: .now) { start() }
                     }
                     MenuAction(language(.leaderboards), symbol: "trophy.fill", primary: false, action: rankings)
+                        .disabled(!challenge.ranked)
                     MenuAction(language(.home), symbol: "house.fill", primary: false, action: close)
                 }
             }
@@ -92,6 +97,8 @@ struct WeeklyView: View {
         let owned = collection.progress.owns(item)
         let best = ModeRecord(.weekly, week: challenge).best()
         let target = challenge.event.target
+        let claimed = collection.progress.weeklyTier(for: challenge)
+        let repeatGold = collection.progress.weeklyGoldIsRepeat(for: challenge)
         return VStack(spacing: 10) {
             HStack(alignment: .center, spacing: 12) {
                 CosmeticPreview(item: item, theme: collection.theme)
@@ -110,14 +117,58 @@ struct WeeklyView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .accessibilityElement(children: .combine)
-            scoreRow(WeeklyCopy.target.text(language), value: target)
+            Divider()
+            Text(WeeklyCopy.tiers.text(language))
+                .font(.system(.headline, design: .rounded, weight: .heavy))
+                .foregroundStyle(TiltFuseColors.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(WeeklyTier.allCases, id: \.rawValue) { tier in
+                tierRow(tier, challenge: challenge, claimed: claimed, repeatGold: repeatGold)
+            }
             ProgressView(value: Double(min(target, max(0, best))), total: Double(target))
-                .tint(owned ? TiltFuseColors.mint : TiltFuseColors.rushOrange)
+                .tint(claimed == .gold ? TiltFuseColors.mint : TiltFuseColors.rushOrange)
                 .accessibilityHidden(true)
             scoreRow(language(.weeklyBest), value: best)
         }
         .padding(16)
         .arcadeCard(22, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
+    }
+
+    private func tierRow(_ tier: WeeklyTier, challenge: WeeklyChallenge,
+                         claimed: WeeklyTier?, repeatGold: Bool) -> some View {
+        let earned = (claimed?.rawValue ?? 0) >= tier.rawValue
+        let accent = earned ? TiltFuseColors.mint : TiltFuseColors.rushOrange
+        let target = tier.target(for: challenge.event)
+        let item = Cosmetic.weekly(challenge.event.rawValue)
+        return HStack(spacing: 9) {
+            Image(systemName: earned ? "checkmark.circle.fill" : tier.symbol)
+                .font(.headline)
+                .foregroundStyle(accent).frame(width: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(tier.copy.text(language))
+                    .font(.system(.headline, design: .rounded, weight: .heavy))
+                Text(language.number(target))
+                    .font(.system(.caption, design: .rounded, weight: .semibold))
+                    .foregroundStyle(TiltFuseColors.mutedInk).monospacedDigit()
+            }
+            Spacer(minLength: 4)
+            if tier == .gold && !repeatGold {
+                Text(item.name(language))
+                    .multilineTextAlignment(.trailing)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Label(tier == .bronze ? "+1" : tier == .silver ? "+2" : "+5",
+                      systemImage: "star.fill")
+                    .foregroundStyle(TiltFuseColors.rushOrange)
+            }
+        }
+        .font(.system(.subheadline, design: .rounded, weight: .bold))
+        .foregroundStyle(TiltFuseColors.ink)
+        .padding(8)
+        .background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(earned ? WeeklyCopy.earned.text(language) : language.number(target))
     }
 
     private func scoreRow(_ label: String, value: Int64) -> some View {
@@ -167,21 +218,21 @@ struct WeeklyResultView: View {
     var body: some View {
         let event = challenge.event
         let now = Date.now
-        let reached = challenge.qualifies(score: score, at: now)
+        let reached = challenge.tier(score: score, at: now)
         VStack(spacing: 6) {
             Label(event.title(in: language), systemImage: event.symbol)
                 .font(.system(.headline, design: .rounded, weight: .heavy))
                 .foregroundStyle(TiltFuseColors.dailyInk)
             if !challenge.isCurrent(at: now) {
                 Text(WeeklyCopy.ended.text(language))
-            } else if reached {
-                Label(Cosmetic.weekly(event.rawValue).name(language) + " · " + WeeklyCopy.unlocked.text(language),
-                      systemImage: "checkmark.circle.fill")
+            } else if let reached {
+                Label(reached.copy.text(language), systemImage: reached.symbol)
                     .foregroundStyle(TiltFuseColors.mint)
             } else {
-                Text(WeeklyCopy.target.text(language) + " · " + language.number(event.target))
+                Text(WeeklyTier.bronze.copy.text(language) + " · " +
+                     language.number(WeeklyTier.bronze.target(for: event)))
                     .monospacedDigit()
-                ProgressView(value: Double(max(0, score)), total: Double(event.target))
+                ProgressView(value: Double(max(0, score)), total: Double(WeeklyTier.bronze.target(for: event)))
                     .tint(TiltFuseColors.dailyInk)
                     .accessibilityHidden(true)
             }

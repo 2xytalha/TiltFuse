@@ -28,13 +28,13 @@ enum CloudCopy: CaseIterable {
                        "星、コレクション、キャリア、実績、連続記録、ベストスコアを個人用iCloudで統合します。中断データと統計はこの端末に残ります。",
                        "Una estrelas, coleção, carreira, conquistas, sequências e recordes no seu iCloud privado. Partidas salvas e estatísticas ficam aqui.")
         case .spend:
-            return row("Once linked, spending stars requires this iCloud account, sync and internet. You can always play and earn offline.",
-                       "Hesabını bağladıktan sonra yıldız harcamak için aynı iCloud hesabı, açık eşzamanlama ve internet gerekir. Çevrimdışı oynayıp yıldız kazanabilirsin.",
-                       "Tras vincular, gastar estrellas requiere esta cuenta de iCloud, sincronización e internet. Puedes jugar y ganar sin conexión.",
-                       "Nach der Verknüpfung brauchst du zum Einlösen von Sternen diesen iCloud-Account, Sync und Internet. Spielen und Sammeln geht auch offline.",
-                       "Après association, il faut ce compte iCloud, la synchronisation et Internet pour dépenser tes étoiles. Tu peux jouer et gagner hors ligne.",
-                       "連携後に星を使うには、このiCloudアカウントと同期、ネット接続が必要です。オフラインでもプレイして星を獲得できます。",
-                       "Após vincular, gastar estrelas exige esta conta do iCloud, sincronização e internet. Você pode jogar e ganhar offline.")
+            return row("Stars and purchases sync with your linked account. Some small purchases can be confirmed later.",
+                       "Yıldızlar ve satın alımlar bağlı hesabınla eşzamanlanır. Bazı küçük satın alımlar daha sonra doğrulanabilir.",
+                       "Las estrellas y compras se sincronizan con la cuenta vinculada. Algunas compras pequeñas se pueden confirmar más tarde.",
+                       "Sterne und Käufe werden mit deinem verknüpften Account synchronisiert. Kleine Käufe können später bestätigt werden.",
+                       "Les étoiles et les achats se synchronisent avec ton compte associé. Certains petits achats peuvent être confirmés plus tard.",
+                       "星と購入内容は連携アカウントと同期します。一部の少額の購入は後から確認できます。",
+                       "Estrelas e compras são sincronizadas com a conta vinculada. Algumas compras pequenas podem ser confirmadas depois.")
         case .local:
             return row("Saved on this device", "Bu cihazda kayıtlı", "Guardado en este dispositivo", "Auf diesem Gerät gespeichert",
                        "Sauvegardé sur cet appareil", "この端末に保存済み", "Salvo neste dispositivo")

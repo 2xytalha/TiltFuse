@@ -28,7 +28,13 @@ enum CloudChecks {
         precondition(WalletRoute.route(enabled: false, linked: true) == .paused)
         precondition(WalletRoute.route(enabled: true, linked: true) == .server)
         precondition(WalletRoute.route(enabled: false, linked: false) == .local)
-        print("PASS stale spend rejection, idempotent retries, offline and linked-wallet rules")
+        precondition(DeferredWallet.permits(cost: 20, spent: 0, balance: 35, linked: true))
+        precondition(!DeferredWallet.permits(cost: 20, spent: 20, balance: 35, linked: true))
+        precondition(!DeferredWallet.permits(cost: 35, spent: 0, balance: 34, linked: true))
+        precondition(!DeferredWallet.permits(cost: 20, spent: 0, balance: 35, linked: false))
+        precondition(!DeferredWallet.permits(cost: 60, spent: 0, balance: 100, linked: true))
+        precondition(!DeferredWallet.permits(cost: 20, spent: -1, balance: 35, linked: true))
+        print("PASS stale spend rejection, idempotent retries, deferred spending cap and linked-wallet rules")
 
         var fresh = starting.collection
         fresh.checkIn(date: day)
@@ -47,12 +53,14 @@ enum CloudChecks {
         let decoded = try! ProgressSnapshot.decode(bytes)
         precondition(decoded == merged)
         var newer = try! JSONSerialization.jsonObject(with: bytes) as! [String: Any]
-        newer["schema"] = 2
+        newer["schema"] = 3
         let future = try! JSONSerialization.data(withJSONObject: newer)
         precondition((try? ProgressSnapshot.decode(future)) == nil)
         precondition((try? ProgressSnapshot.decode(bytes.dropLast())) == nil)
         precondition((try? ProgressSnapshot.decode(Data(count: ProgressSnapshot.limit))) == nil)
         newer["schema"] = 1
+        let originalSchema = try! JSONSerialization.data(withJSONObject: newer)
+        precondition((try? ProgressSnapshot.decode(originalSchema)) != nil)
         newer["records"] = ["tiltfuse.soundEffectsEnabled": 1]
         let invalid = try! JSONSerialization.data(withJSONObject: newer)
         precondition((try? ProgressSnapshot.decode(invalid)) == nil)

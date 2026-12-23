@@ -2,6 +2,8 @@
 enum CareerCopy: CaseIterable {
     case career, achievements, unlocked, dailyStreak, challenge, invite, yesterday, today, noYesterday, differences, local, changed, synced, syncPending, xpHint
 
+    case levelRewards, profileFrames, nextReward, earnedStars
+
     func text(_ language: GameLanguage) -> String {
         func row(_ en: String, _ tr: String, _ es: String, _ de: String,
                  _ fr: String, _ ja: String, _ pt: String) -> String {
@@ -16,6 +18,18 @@ enum CareerCopy: CaseIterable {
             }
         }
         return switch self {
+        case .levelRewards:
+            row("Level rewards", "Seviye ödülleri", "Recompensas de nivel", "Stufenbelohnungen",
+                "Récompenses de niveau", "レベル報酬", "Recompensas de nível")
+        case .profileFrames:
+            row("Profile frames", "Profil çerçeveleri", "Marcos de perfil", "Profilrahmen",
+                "Cadres de profil", "プロフィールフレーム", "Molduras de perfil")
+        case .nextReward:
+            row("Next reward", "Sonraki ödül", "Próxima recompensa", "Nächste Belohnung",
+                "Prochaine récompense", "次の報酬", "Próxima recompensa")
+        case .earnedStars:
+            row("Stars earned", "Kazanılan yıldız", "Estrellas ganadas", "Verdiente Sterne",
+                "Étoiles gagnées", "獲得した星", "Estrelas ganhas")
         case .career:
             row("Career",
                 "Kariyer",

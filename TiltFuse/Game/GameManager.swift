@@ -220,15 +220,16 @@ final class GameManager: ObservableObject {
         isGameOver = true
         if score > 0, let reward = collection.record(.finished) { grant(reward) }
         let now = Date.now
-        if let weekly, weekly.qualifies(score: score, at: now) {
-            _ = collection.awardWeekly(weekly.event.rawValue)
+        if let weekly, let reward = collection.awardWeekly(weekly, score: score, at: now) {
+            grant(reward)
         }
         career.finish(careerRound, mode: mode, score: score, combo: bestCombo, seconds: seconds,
                       level: difficulty.level, personalBest: mode == .daily ? dailyRecordBeaten : newRecord,
                       daily: dailyResult, collection: collection.progress)
+        if let reward = collection.awardCareer(level: career.summary.level) { grant(reward) }
         let lost = mode == .endless || dangerSeconds == 0 || dailyResult?.outcome == .overflow
         LocalStatsStore.shared.finish(mode: mode, seconds: seconds, level: difficulty.level, lost: lost)
-        if weekly?.isCurrent(at: now) != false {
+        if weekly?.isCurrent(at: now) != false && weekly?.ranked != false {
             gameCenter.submitFinished(mode: mode, score: score,
                                       dayUTC: weekly?.weekUTC ?? dailyResult?.challenge.dayUTC)
         }

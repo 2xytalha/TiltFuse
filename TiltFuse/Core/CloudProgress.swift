@@ -3,7 +3,7 @@ import Foundation
 /// Only game progression is replicated. A remote value must never be able to
 /// overwrite an arbitrary preference, a saved game or a Game Center queue.
 struct ProgressSnapshot: Codable, Equatable, Sendable {
-    private(set) var schema = 1
+    private(set) var schema = 2
     private(set) var collection: CollectionProgress
     private(set) var career: CareerProgress
     private(set) var records: [String: Int64]
@@ -52,6 +52,11 @@ struct ProgressSnapshot: Codable, Equatable, Sendable {
         }
         if let item { _ = result.collection.purchase(item) }
         result.career.track(CareerCollection(result.collection))
+        // Merge career and wallet before awarding a milestone. A single receipt
+        // boundary prevents re-awards across devices and across retries.
+        while result.collection.awardCareer(level: result.career.summary.level) > 0 {
+            result.career.track(CareerCollection(result.collection))
+        }
         return result
     }
 
@@ -65,7 +70,7 @@ struct ProgressSnapshot: Codable, Equatable, Sendable {
 
     static func decode(_ bytes: Data) throws -> Self {
         guard bytes.count < limit, let result = try? JSONDecoder().decode(Self.self, from: bytes),
-              result.schema == 1,
+              (1...2).contains(result.schema),
               result.records.allSatisfy({ isRecord($0.key) && validScore($0.value) }) else {
             throw CloudFailure.unreadable
         }
@@ -73,7 +78,17 @@ struct ProgressSnapshot: Codable, Equatable, Sendable {
     }
 }
 
-enum CloudFailure: Error { case changedAccount, unavailable, unreadable, conflict }
+enum CloudFailure: Error { case changedAccount, unavailable, unreadable, conflict, connection }
+
+/// Cosmetic-only deferred spends are capped between confirmed syncs. This is
+/// intentionally not an unrestricted replica of the server wallet.
+enum DeferredWallet {
+    static let limit = 35
+    static func permits(cost: Int, spent: Int, balance: Int, linked: Bool) -> Bool {
+        linked && (0...limit).contains(spent) && cost > 0 &&
+            cost <= limit - spent && cost <= balance
+    }
+}
 
 /// A device that has joined an account never switches back to local debits
 /// simply because it went offline, signed out or paused automatic sync.

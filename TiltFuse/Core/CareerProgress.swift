@@ -283,6 +283,16 @@ struct CareerSummary: Equatable, Sendable {
         return low
     }
 
+    static let rewardInterval = 5
+    static let frameLevels = [25, 50, 75, 100]
+
+    var milestoneStars: Int { level / Self.rewardInterval }
+    var unlockedFrames: [Int] { Self.frameLevels.filter { $0 <= level } }
+    var activeFrame: Int? { unlockedFrames.last }
+    var nextRewardLevel: Int? {
+        level < 100 ? min(100, (level / Self.rewardInterval + 1) * Self.rewardInterval) : nil
+    }
+
     var title: CareerTitle { .at(level: level) }
     var nextXP: Int { Self.threshold(level + 1) }
     var fraction: Double {

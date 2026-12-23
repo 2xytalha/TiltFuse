@@ -5,6 +5,8 @@ enum WeeklyCopy: CaseIterable {
     case gravityRule, rainbowRule, comboRule, lifeRule, stormRule, bombRule
     case gravityShort, rainbowShort, comboShort, lifeShort, stormShort, bombShort
 
+    case bronze, silver, gold, earned, preview, tiers
+
     func text(_ language: GameLanguage) -> String {
         func row(_ en: String, _ tr: String, _ es: String, _ de: String,
                  _ fr: String, _ ja: String, _ pt: String) -> String {
@@ -20,6 +22,22 @@ enum WeeklyCopy: CaseIterable {
         }
 
         switch self {
+        case .bronze:
+            return row("Bronze", "Bronz", "Bronce", "Bronze", "Bronze", "ブロンズ", "Bronze")
+        case .silver:
+            return row("Silver", "Gümüş", "Plata", "Silber", "Argent", "シルバー", "Prata")
+        case .gold:
+            return row("Gold", "Altın", "Oro", "Gold", "Or", "ゴールド", "Ouro")
+        case .earned:
+            return row("Earned", "Kazanıldı", "Conseguido", "Verdient", "Obtenu", "獲得済み", "Conquistado")
+        case .preview:
+            return row("Preview • Rankings start 28 December (UTC)", "Ön etkinlik • Sıralama 28 Aralık'ta başlıyor (UTC)",
+                       "Avance • Clasificación desde el 28 de diciembre (UTC)", "Vorschau • Rangliste ab 28. Dezember (UTC)",
+                       "Aperçu • Classement dès le 28 décembre (UTC)", "プレビュー・ランキングは12月28日（UTC）開始",
+                       "Prévia • Ranking a partir de 28 de dezembro (UTC)")
+        case .tiers:
+            return row("Reward tiers", "Ödül kademeleri", "Niveles de recompensa", "Belohnungsstufen",
+                       "Paliers de récompense", "報酬ランク", "Níveis de recompensa")
         case .title: return language(.weekly)
         case .short:
             return row("Weekly", "Haftalık", "Semanal", "Woche", "Semaine", "週間", "Semanal")
@@ -173,5 +191,23 @@ extension WeeklyEvent {
         case .bombFestival: .bombRule
         }
         return key.text(language)
+    }
+}
+
+extension WeeklyTier {
+    var copy: WeeklyCopy {
+        switch self {
+        case .bronze: .bronze
+        case .silver: .silver
+        case .gold: .gold
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .bronze: "medal"
+        case .silver: "medal.fill"
+        case .gold: "trophy.fill"
+        }
     }
 }

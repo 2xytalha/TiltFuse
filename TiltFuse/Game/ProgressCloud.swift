@@ -16,37 +16,44 @@ private actor ProgressTransport {
         let local = ProgressSnapshot(collection: collection, career: career,
                                      records: ProgressSnapshot.recordValues())
         let database = container.privateCloudDatabase
-        for _ in 0..<4 {
-            try Task.checkCancellation()
-            let record: CKRecord
-            let remote: ProgressSnapshot?
-            do {
-                let fetched = try await database.record(for: recordID)
-                guard fetched.recordType == type, let bytes = fetched["payload"] as? Data
-                else { throw CloudFailure.unreadable }
-                remote = try ProgressSnapshot.decode(bytes)
-                record = fetched
-            } catch let error as CKError where error.code == .unknownItem {
-                // A missing record is different from a damaged or newer record.
-                record = CKRecord(recordType: type, recordID: recordID)
-                remote = nil
+        do {
+            for _ in 0..<4 {
+                try Task.checkCancellation()
+                let record: CKRecord
+                let remote: ProgressSnapshot?
+                do {
+                    let fetched = try await database.record(for: recordID)
+                    guard fetched.recordType == type, let bytes = fetched["payload"] as? Data
+                    else { throw CloudFailure.unreadable }
+                    remote = try ProgressSnapshot.decode(bytes)
+                    record = fetched
+                } catch let error as CKError where error.code == .unknownItem {
+                    // A missing record is different from a damaged or newer record.
+                    record = CKRecord(recordType: type, recordID: recordID)
+                    remote = nil
+                }
+                let candidate = local.merged(with: remote, buying: item)
+                guard try await container.userRecordID().recordName == user else { throw CloudFailure.changedAccount }
+                try Task.checkCancellation()
+                if candidate == remote { return (user, candidate) }
+                record["payload"] = try candidate.encoded() as NSData
+                do {
+                    let reply = try await database.modifyRecords(saving: [record], deleting: [],
+                        savePolicy: .ifServerRecordUnchanged, atomically: false)
+                    guard let saved = reply.saveResults[recordID] else { throw CloudFailure.unavailable }
+                    _ = try saved.get()
+                    return (user, candidate)
+                } catch let error as CKError where error.code == .serverRecordChanged {
+                    continue
+                }
             }
-            let candidate = local.merged(with: remote, buying: item)
-            guard try await container.userRecordID().recordName == user else { throw CloudFailure.changedAccount }
-            try Task.checkCancellation()
-            if candidate == remote { return (user, candidate) }
-            record["payload"] = try candidate.encoded() as NSData
-            do {
-                let reply = try await database.modifyRecords(saving: [record], deleting: [],
-                    savePolicy: .ifServerRecordUnchanged, atomically: false)
-                guard let saved = reply.saveResults[recordID] else { throw CloudFailure.unavailable }
-                _ = try saved.get()
-                return (user, candidate)
-            } catch let error as CKError where error.code == .serverRecordChanged {
-                continue
-            }
+            throw CloudFailure.conflict
+        } catch let error as CKError where error.code == .networkUnavailable ||
+            error.code == .networkFailure {
+            // The current account has already been verified above. Never
+            // defer a debit for unavailable, changed or unreadable accounts.
+            throw CloudFailure.connection
         }
-        throw CloudFailure.conflict
     }
 }
 
@@ -54,6 +61,7 @@ private actor ProgressTransport {
 final class ProgressCloud: ObservableObject {
     private static let ownerKey = "droprush.cloud.owner.v1"
     private static let enabledKey = "droprush.cloud.sync.v1"
+    private static let deferredSpentKey = "droprush.cloud.deferredSpent.v1"
     private let transport = ProgressTransport()
     private weak var collection: CollectionStore?
     private weak var career: CareerStore?
@@ -137,10 +145,15 @@ final class ProgressCloud: ObservableObject {
                 career: career.progress, owner: owner, buying: item)
             owner = user
             UserDefaults.standard.set(user, forKey: Self.ownerKey)
+            // Only a confirmed exchange resets this device's deferred budget.
+            UserDefaults.standard.removeObject(forKey: Self.deferredSpentKey)
             if playing { pending = snapshot } else { apply(snapshot) }
             status = .synced
             lastSync = .now
             return item.map { snapshot.collection.owns($0) && !playing } ?? true
+        } catch CloudFailure.connection {
+            status = .offline
+            if let item { return deferPurchase(item, collection: collection) }
         } catch CloudFailure.changedAccount {
             status = .account
         } catch CloudFailure.unreadable {
@@ -151,6 +164,23 @@ final class ProgressCloud: ObservableObject {
         return false
     }
 
+    private func deferPurchase(_ item: Cosmetic, collection: CollectionStore) -> Bool {
+        guard enabled, linked, !playing, case .price(let cost) = item.gate else { return false }
+        if collection.progress.owns(item) { return true }
+        let defaults = UserDefaults.standard
+        let spent = defaults.integer(forKey: Self.deferredSpentKey)
+        guard DeferredWallet.permits(cost: cost, spent: spent, balance: collection.progress.balance,
+                                     linked: linked) else { return false }
+        // Reserve the local budget before recording the purchase. A crash
+        // between writes can only leave a smaller allowance, not a free item.
+        defaults.set(spent + cost, forKey: Self.deferredSpentKey)
+        if collection.deferredPurchase(item) { return true }
+        defaults.set(spent, forKey: Self.deferredSpentKey)
+        return false
+    }
+
+    // Transitional compatibility: the Antigravity branch removes the only
+    // export caller in CloudSettings. Delete this method at integration.
     func export() -> Data? {
         guard let collection, let career else { return nil }
         let latest = ProgressSnapshot(collection: collection.progress, career: career.progress,

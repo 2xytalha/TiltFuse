@@ -34,6 +34,13 @@ enum LeaderboardChecks {
         queue.acknowledge(better)
         precondition(queue.entries == [other])
         weeklyCases(before)
+        let official = WeeklyChallenge.firstRankedStart
+        let preview = official.addingTimeInterval(-1)
+        precondition(!LeaderboardRules.matches(.weekly, start: LeaderboardRules.weekStart(of: preview),
+                                               duration: WeeklyChallenge.duration, now: preview))
+        precondition(LeaderboardSubmission(playerID: "a", mode: .weekly, score: 100,
+                                           dayUTC: WeeklyChallenge(date: preview).weekUTC, now: preview) == nil)
+        precondition(LeaderboardRules.matches(.weekly, start: official, duration: WeeklyChallenge.duration, now: official))
         precondition(LeaderboardRules.matches(.daily, start: start, duration: 86_400, now: after, yesterday: true))
         precondition(!LeaderboardRules.matches(.daily, start: start.addingTimeInterval(-86_400),
                                                duration: 86_400, now: after, yesterday: true))

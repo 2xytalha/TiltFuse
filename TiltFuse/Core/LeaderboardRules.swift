@@ -25,7 +25,7 @@ enum LeaderboardRules {
     static func occurrence(for mode: GameMode, at date: Date) -> UInt64? {
         switch mode {
         case .daily: DailyChallenge(date: date).dayUTC
-        case .weekly: WeeklyChallenge(date: date).weekUTC
+        case .weekly: WeeklyChallenge(date: date).ranked ? WeeklyChallenge(date: date).weekUTC : nil
         case .endless, .blitz: nil
         }
     }
@@ -34,7 +34,7 @@ enum LeaderboardRules {
                         now: Date, yesterday: Bool = false) -> Bool {
         if yesterday && mode != .daily { return false }
         switch mode {
-        case .weekly: return start == weekStart(of: now) && duration == WeeklyChallenge.duration
+        case .weekly: return WeeklyChallenge(date: now).ranked && start == weekStart(of: now) && duration == WeeklyChallenge.duration
         case .daily:
             let date = yesterday ? now.addingTimeInterval(-dailyDuration) : now
             return matchesDailyOccurrence(start: start, duration: duration, now: date)
@@ -58,6 +58,7 @@ struct LeaderboardSubmission: Codable, Equatable, Sendable {
     init?(playerID: String, mode: GameMode, score: Int64, dayUTC: UInt64?, now: Date) {
         guard !playerID.isEmpty, score > 0, Int(exactly: score) != nil else { return nil }
         let occurrence = LeaderboardRules.occurrence(for: mode, at: now)
+        if mode == .weekly && occurrence == nil { return nil }
         if let occurrence, dayUTC != occurrence { return nil }
         self.playerID = playerID
         self.mode = mode
@@ -66,7 +67,7 @@ struct LeaderboardSubmission: Codable, Equatable, Sendable {
     }
 
     func isCurrent(at now: Date) -> Bool {
-        dayUTC == LeaderboardRules.occurrence(for: mode, at: now)
+        (mode != .weekly || dayUTC != nil) && dayUTC == LeaderboardRules.occurrence(for: mode, at: now)
     }
 
     func sharesBoard(with other: Self) -> Bool {

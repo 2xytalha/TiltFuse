@@ -6,7 +6,10 @@ import Foundation
 struct WeeklyChallenge: Equatable, Sendable {
     static let duration: TimeInterval = 7 * 86_400
     static let roundSeconds = 120
-    private static let firstRotation = 1_355 // Monday, 21 Dec 2026
+    // 21 December was a local preview. Keep the rotation and its record keys
+    // stable for existing installs; the first ranked occurrence is 28 Dec.
+    private static let firstRotation = 1_355
+    static let firstRankedStart = Date(timeIntervalSinceReferenceDate: 1_356 * duration)
     let start: Date
     let weekUTC: UInt64
     let event: WeeklyEvent
@@ -24,6 +27,21 @@ struct WeeklyChallenge: Equatable, Sendable {
         event = events[offset < 0 ? offset + events.count : offset]
     }
 
+    var ranked: Bool { start >= Self.firstRankedStart }
+
+    // Reconstruct an occurrence from a persisted YYYYMMDD receipt. Reject
+    // invalid calendar dates and non-Mondays rather than normalizing them.
+    static func from(weekUTC: UInt64) -> Self? {
+        guard (19_700_101...99_991_231).contains(weekUTC) else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let parts = DateComponents(year: Int(weekUTC / 10_000), month: Int(weekUTC / 100 % 100),
+                                   day: Int(weekUTC % 100))
+        guard let date = calendar.date(from: parts) else { return nil }
+        let challenge = Self(date: date)
+        return challenge.weekUTC == weekUTC ? challenge : nil
+    }
+
     var end: Date { start.addingTimeInterval(Self.duration) }
     var recordKey: String { "tiltfuse.weekly.v1.\(weekUTC).highScore" }
 
@@ -34,8 +52,14 @@ struct WeeklyChallenge: Equatable, Sendable {
         return Int(ceil(end.timeIntervalSince(date)))
     }
 
-    /// The collection owns the permanent entitlement keyed by the event's
-    /// stable index. A repeated win never awards currency or a second item.
+    /// Gold retains the original target. The two lower tiers are accessible
+    /// stepping stones; all rewards are keyed by the captured UTC occurrence.
+    func tier(score: Int64, at date: Date) -> WeeklyTier? {
+        guard isCurrent(at: date) else { return nil }
+        return WeeklyTier.allCases.reversed().first { score >= $0.target(for: event) }
+    }
+
+    /// Compatibility with the original gold qualification check.
     func qualifies(score: Int64, at date: Date) -> Bool {
         isCurrent(at: date) && score >= event.target
     }
@@ -91,5 +115,24 @@ enum WeeklyEvent: Int, CaseIterable, Sendable {
         guard self == .zeroGravity, elapsed >= 0, elapsed < Double(WeeklyChallenge.roundSeconds),
               elapsed.truncatingRemainder(dividingBy: 12) >= 9 else { return base }
         return .zero
+    }
+}
+
+enum WeeklyTier: Int, Codable, Equatable, CaseIterable, Sendable {
+    case bronze = 1, silver, gold
+
+    func target(for event: WeeklyEvent) -> Int64 {
+        switch self {
+        case .bronze: event.target * 3 / 5
+        case .silver: event.target * 4 / 5
+        case .gold: event.target
+        }
+    }
+
+    var baseStars: Int {
+        switch self {
+        case .bronze: 1
+        case .silver, .gold: 3 // Bronze + Silver
+        }
     }
 }

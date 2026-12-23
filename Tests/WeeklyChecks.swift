@@ -21,6 +21,7 @@ enum WeeklyChecks {
         precondition(GameMode.weekly.usesOverflow && GameMode.weekly.timed && !GameMode.primary.contains(.weekly))
         verifyRecords(first, second)
         verifyRotation(monday)
+        verifyTierReceipts(monday)
         verifyMechanics()
         for language in GameLanguage.allCases {
             for key in WeeklyCopy.allCases { precondition(!key.text(language).isEmpty) }
@@ -65,6 +66,58 @@ enum WeeklyChecks {
         }
         precondition(!collection.awardWeekly(-1) && !collection.awardWeekly(6))
         precondition(collection.balance == 0 && collection.stars == 0)
+    }
+
+    private static func verifyTierReceipts(_ preview: Date) {
+        let first = WeeklyChallenge(date: preview)
+        let officialDate = first.end
+        let official = WeeklyChallenge(date: officialDate)
+        precondition(!first.ranked && official.ranked && official.start == WeeklyChallenge.firstRankedStart)
+        precondition(official.weekUTC == 20_261_228 && official.event == .rainbowRush)
+        precondition(WeeklyChallenge.from(weekUTC: official.weekUTC) == official)
+        precondition(WeeklyChallenge.from(weekUTC: 20_261_229) == nil)
+        precondition(WeeklyChallenge.from(weekUTC: 20_261_232) == nil)
+        let bronze = WeeklyTier.bronze.target(for: official.event)
+        let silver = WeeklyTier.silver.target(for: official.event)
+        let gold = official.event.target
+        precondition(official.tier(score: bronze - 1, at: officialDate) == nil)
+        precondition(official.tier(score: bronze, at: officialDate) == .bronze)
+        precondition(official.tier(score: silver, at: officialDate) == .silver)
+        precondition(official.tier(score: gold, at: officialDate) == .gold)
+        precondition(official.tier(score: gold, at: official.end) == nil)
+        var left = CollectionProgress(date: officialDate)
+        var right = left
+        precondition(left.awardWeekly(official, score: bronze, at: officialDate) && left.stars == 1)
+        precondition(!left.awardWeekly(official, score: bronze, at: officialDate))
+        precondition(left.awardWeekly(official, score: silver, at: officialDate) && left.stars == 3)
+        precondition(right.awardWeekly(official, score: gold, at: officialDate) && right.stars == 3)
+        left.merge(right)
+        precondition(left.stars == 3 && left.weeklyTier(for: official) == .gold)
+        precondition(left.owns(Cosmetic.weekly(official.event.rawValue)))
+        precondition(!left.weeklyGoldIsRepeat(for: official))
+        let same = left
+        left.merge(right)
+        precondition(left == same)
+        precondition(!left.awardWeekly(official, score: gold, at: officialDate))
+        let repeatDate = officialDate.addingTimeInterval(6 * WeeklyChallenge.duration)
+        let repeatWeek = WeeklyChallenge(date: repeatDate)
+        precondition(repeatWeek.event == official.event)
+        precondition(left.awardWeekly(repeatWeek, score: gold, at: repeatDate))
+        precondition(left.stars == 11 && left.weeklyGoldIsRepeat(for: repeatWeek))
+        precondition(!left.awardWeekly(repeatWeek, score: gold, at: repeatDate))
+        // Two devices may win the same cosmetic in different weeks without sync.
+        var independent = CollectionProgress(date: repeatDate)
+        precondition(independent.awardWeekly(repeatWeek, score: gold, at: repeatDate))
+        independent.merge(right)
+        precondition(independent.stars == 11)
+        // Legacy entitlement: the very first tiered gold gives the repeat bonus.
+        var legacy = CollectionProgress(date: officialDate)
+        precondition(legacy.awardWeekly(official.event.rawValue))
+        precondition(legacy.awardWeekly(official, score: gold, at: officialDate))
+        precondition(legacy.stars == 8 && legacy.weeklyGoldIsRepeat(for: official))
+        let encoded = try! JSONEncoder().encode(left)
+        precondition((try! JSONDecoder().decode(CollectionProgress.self, from: encoded)) == left)
+        print("PASS Bronze/Silver/Gold milestones, repeat rewards, preview, independent devices and save round-trip")
     }
 
     private static func verifyMechanics() {

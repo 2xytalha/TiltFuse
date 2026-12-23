@@ -62,6 +62,7 @@ struct CareerView: View {
                     .accessibilityLabel(language(.home))
                 }
                 profile
+                milestoneRewards
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) { tools }
                     VStack(spacing: 8) { tools }
@@ -101,7 +102,8 @@ struct CareerView: View {
         let summary = store.summary
         return VStack(alignment: .leading, spacing: 11) {
             HStack {
-                Image(systemName: "medal.fill").font(.title).foregroundStyle(TiltFuseColors.gold)
+                profileFrame(summary.activeFrame, size: 46, unlocked: true)
+                    .accessibilityHidden(true)
                 Text(summary.title.text(language))
                     .font(.system(.title2, design: .rounded, weight: .black))
                 Spacer(minLength: 4)
@@ -129,6 +131,79 @@ struct CareerView: View {
         .background(TiltFuseColors.dailyMenu, in: RoundedRectangle(cornerRadius: 22))
         .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(.white, lineWidth: 2))
         .accessibilityElement(children: .combine)
+    }
+
+    private var milestoneRewards: some View {
+        let summary = store.summary
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(CareerCopy.levelRewards.text(language))
+                    .font(.system(.headline, design: .rounded, weight: .heavy))
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 4)
+                Label(language.number(Int64(summary.milestoneStars)), systemImage: "star.fill")
+                    .font(.system(.headline, design: .rounded, weight: .heavy))
+                    .foregroundStyle(TiltFuseColors.rushOrange)
+                    .accessibilityLabel(CareerCopy.earnedStars.text(language) + ": " +
+                                        language.number(Int64(summary.milestoneStars)))
+            }
+            if let next = summary.nextRewardLevel {
+                HStack {
+                    Text(CareerCopy.nextReward.text(language))
+                    Spacer(minLength: 4)
+                    Text(language(.levelShort, String(next)))
+                    Label("+1", systemImage: "star.fill").foregroundStyle(TiltFuseColors.rushOrange)
+                }
+                .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                .foregroundStyle(TiltFuseColors.mutedInk)
+            }
+            Divider()
+            Text(CareerCopy.profileFrames.text(language))
+                .font(.system(.subheadline, design: .rounded, weight: .heavy))
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: 8)], spacing: 10) {
+                ForEach(CareerSummary.frameLevels, id: \.self) { level in
+                    let unlocked = summary.level >= level
+                    VStack(spacing: 4) {
+                        profileFrame(level, size: 44, unlocked: unlocked)
+                        Text(language(.levelShort, String(level)))
+                            .font(.system(.caption, design: .rounded, weight: .heavy))
+                            .monospacedDigit()
+                    }
+                    .foregroundStyle(TiltFuseColors.ink)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityValue(unlocked ? CareerCopy.unlocked.text(language) : language(.levelShort, String(level)))
+                }
+            }
+        }
+        .padding(16)
+        .arcadeCard(22)
+    }
+
+    private func profileFrame(_ level: Int?, size: CGFloat, unlocked: Bool) -> some View {
+        let accent: Color
+        let symbol: String
+        switch level {
+        case 25: accent = TiltFuseColors.rushOrange; symbol = "medal.fill"
+        case 50: accent = TiltFuseColors.electric; symbol = "seal.fill"
+        case 75: accent = TiltFuseColors.pink; symbol = "star.circle.fill"
+        case 100: accent = TiltFuseColors.gold; symbol = "crown.fill"
+        default: accent = TiltFuseColors.gold; symbol = "medal.fill"
+        }
+        return Image(systemName: unlocked ? symbol : "lock.fill")
+            .font(.system(size: size * 0.43, weight: .heavy))
+            .foregroundStyle(unlocked ? accent : TiltFuseColors.mutedInk)
+            .frame(width: size, height: size)
+            .background(TiltFuseColors.cream, in: Circle())
+            .overlay(Circle().strokeBorder(unlocked ? accent : TiltFuseColors.rim,
+                                           lineWidth: level == 100 ? 4 : 2))
+            .overlay(alignment: .bottomTrailing) {
+                if unlocked && level != nil {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 13, weight: .heavy))
+                        .foregroundStyle(TiltFuseColors.mint)
+                        .background(.white, in: Circle())
+                }
+            }
     }
 
     private var synchronization: some View {

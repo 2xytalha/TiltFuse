@@ -61,10 +61,27 @@ final class CollectionStore: ObservableObject {
         if next.equip(item) { commit(next) }
     }
 
-    @discardableResult
-    func awardWeekly(_ index: Int) -> Bool {
+    func awardWeekly(_ challenge: WeeklyChallenge, score: Int64, at date: Date) -> CollectionReward? {
         var next = progress
-        return next.awardWeekly(index) && commit(next)
+        guard next.awardWeekly(challenge, score: score, at: date) else { return nil }
+        let reward = CollectionReward(previous: progress, current: next, login: false)
+        return commit(next) ? reward : nil
+    }
+
+    func awardCareer(level: Int) -> CollectionReward? {
+        var next = progress
+        guard next.awardCareer(level: level) > 0 else { return nil }
+        let reward = CollectionReward(previous: progress, current: next, login: false)
+        return commit(next) ? reward : nil
+    }
+
+    /// Only called after the CloudKit transport has verified the linked account
+    /// and confirmed a connection failure. The same permanent purchase receipt
+    /// will be merged when the connection returns.
+    func deferredPurchase(_ item: Cosmetic) -> Bool {
+        var next = progress
+        guard next.purchase(item) else { return false }
+        return commit(next) || progress.owns(item)
     }
 
     func buy(_ item: Cosmetic) async -> Bool {

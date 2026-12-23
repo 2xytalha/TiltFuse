@@ -14,6 +14,9 @@ enum CollectionChecks {
     }
 
     static func run() {
+        milestoneReceipts()
+        calibratedPeak()
+
         var progress = CollectionProgress(date: start)
         precondition(progress.theme == .classic && progress.stars == 0 && progress.balance == 0)
         precondition(!progress.select(.neon) && !progress.select(.satin))
@@ -168,4 +171,43 @@ enum CollectionChecks {
         }
         print("PASS all seven languages for collection, cosmetics and missions")
     }
+    private static func milestoneReceipts() {
+        let date = Date(timeIntervalSince1970: 1_798_761_600)
+        var left = CollectionProgress(date: date)
+        var right = left
+        precondition(left.awardCareer(level: 4) == 0)
+        precondition(left.awardCareer(level: 5) == 1 && left.stars == 1)
+        precondition(left.awardCareer(level: 5) == 0)
+        precondition(left.awardCareer(level: 25) == 4 && left.careerRewardStars == 5)
+        precondition(right.awardCareer(level: 50) == 10)
+        left.merge(right)
+        precondition(left.stars == 10 && left.careerRewardStars == 10)
+        precondition(left.awardCareer(level: 100) == 10 && left.stars == 20)
+        precondition(left.awardCareer(level: 101) == 0)
+        let encoded = try! JSONEncoder().encode(left)
+        precondition((try! JSONDecoder().decode(CollectionProgress.self, from: encoded)) == left)
+        right.merge(left)
+        precondition(right.stars == 20)
+        print("PASS retroactive career milestones, idempotent merge and level cap")
+    }
+
+    private static func calibratedPeak() {
+        // Find a real date whose former hard objective was peak 7.
+        let start = Date(timeIntervalSince1970: 1_798_761_600)
+        let date = (0..<40).map { start.addingTimeInterval(Double($0) * 86_400) }
+            .first { DailyChallenge(date: $0).dayUTC % 4 == 2 }!
+        var progress = CollectionProgress(date: date)
+        let mission = progress.missions.first { $0.metric == .peak }!
+        precondition(mission.target == 6)
+        let checkpoint = CollectionProgress.Partial(day: progress.day, counters: [.peak: 6])
+        progress.restorePartial(checkpoint)
+        precondition(progress.completedMissions == 1 && progress.stars == 3)
+        progress.restorePartial(checkpoint)
+        precondition(progress.stars == 3)
+        let encoded = try! JSONEncoder().encode(progress)
+        let restored = try! JSONDecoder().decode(CollectionProgress.self, from: encoded)
+        precondition(restored == progress)
+        print("PASS old peak-seven checkpoint converted once to peak-six reward")
+    }
+
 }
