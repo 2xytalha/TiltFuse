@@ -154,14 +154,20 @@ enum ReminderPromptPolicy {
         case none, first, secondFinal
     }
 
+    static func effectivePromptCount(explained: Bool, storedPromptCount: Int) -> Int {
+        if explained && storedPromptCount == 0 { return 1 }
+        return max(0, storedPromptCount)
+    }
+
     static func stage(explained: Bool, promptCount: Int, accepted: Bool,
                       canRequestSystemPermission: Bool,
                       milestone: Bool, loginStreak: Int, dailyStreak: Int) -> Stage {
-        guard canRequestSystemPermission, !accepted, promptCount < 2 else { return .none }
-        if promptCount == 0 && !explained {
+        let effectiveCount = effectivePromptCount(explained: explained, storedPromptCount: promptCount)
+        guard canRequestSystemPermission, !accepted, effectiveCount < 2 else { return .none }
+        if effectiveCount == 0 {
             return milestone ? .first : .none
         }
-        if promptCount == 1 {
+        if effectiveCount == 1 {
             return (loginStreak >= secondPromptStreak || dailyStreak >= secondPromptStreak) ? .secondFinal : .none
         }
         return .none

@@ -332,6 +332,12 @@ struct GameRoot: View {
     private var lifecycleContent: some View {
         preferencesContent
             .onAppear {
+                let migratedPromptCount = ReminderPromptPolicy.effectivePromptCount(
+                    explained: explained, storedPromptCount: reminderPromptCount
+                )
+                if migratedPromptCount != reminderPromptCount {
+                    reminderPromptCount = migratedPromptCount
+                }
                 savedEndless = EndlessSaveStore.device?.read()
                 manager.cloud.attach(collection: manager.collection, career: manager.career)
                 manager.career.attach(to: manager.gameCenter, collection: manager.collection)
@@ -402,7 +408,10 @@ struct GameRoot: View {
                 guard showingGame, manager.isGameOver, phase == .active else { return }
                 let loginStreak = manager.collection.progress.streak
                 let dailyStreak = manager.career.progress.dailyStreak(at: .now)
-                let streakEligible = reminderPromptCount == 1 &&
+                let effectivePrompts = ReminderPromptPolicy.effectivePromptCount(
+                    explained: explained, storedPromptCount: reminderPromptCount
+                )
+                let streakEligible = effectivePrompts == 1 &&
                     (loginStreak >= ReminderPromptPolicy.secondPromptStreak ||
                      dailyStreak >= ReminderPromptPolicy.secondPromptStreak)
                 guard manager.reminderMilestone || streakEligible else { return }
