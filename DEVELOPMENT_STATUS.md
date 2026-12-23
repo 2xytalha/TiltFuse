@@ -6,7 +6,7 @@
 
 ## Şu anki durum
 
-Dört fazın oyun kodu sürüm dalında. Son doğrulanmış kaynak `757cffb`. En son commit kimliğini ve doğrulamasını yukarıdaki dal geçmişinden kontrol et. `git rev-parse HEAD` yalnızca GitHub’dan alınmış gerçek klonda kullanılmalı. `main` kontrol edildiğinde `f537d59` üzerindeydi. Bu dalın her güncellemesi otomatik TestFlight yüklemesini tetikler. 1.3.0 ana dala aktarılmadı. İmzalama, TestFlight yüklemesi, bağımsız IPA veya GitHub Release başlatılmadı.
+Dört fazın oyun kodu sürüm dalında. Son doğrulanmış kaynak `307d1f1`. En son commit kimliğini ve doğrulamasını yukarıdaki dal geçmişinden kontrol et. `main` kontrol edildiğinde `f537d59` üzerindeydi. Bu dalın her güncellemesi otomatik TestFlight yüklemesini tetikler. 1.3.0 ana dala aktarılmadı. İmzalama, TestFlight yüklemesi, bağımsız IPA veya GitHub Release başlatılmadı.
 
 ## Tamamlanan işler
 
@@ -31,7 +31,7 @@ Dört fazın oyun kodu sürüm dalında. Son doğrulanmış kaynak `757cffb`. En
 [757cffb için üç iş de geçti](https://github.com/2xytalha/TiltFuse/actions/runs/51355880740). Toplam 76 doğrulama iletisi, Swift 6 katı eşzamanlılık kontrolü, iOS 17 hedefli optimize Release derlemesi ve paket içeriği doğrulandı. 45 dakikalık benzetim oyun saati ve durağan tahta taramasına aittir.
 
 - iOS 26.2 ile iPhone 16 Pro ve iPad Pro 11 simülatörlerinde menüler, dört kozmetik kategorisi, profil, Ayarlar’a gidip dönme, otomatik ve elle duraklatma, kayıttan devam, üç mod ve etkinlik tur sonları, yeniden başlatma ve sahne bırakma geçti.
-- [Ekran görüntüleri](https://github.com/2xytalha/TiltFuse/actions/runs/51355880740/artifacts/17673145767) incelendi. iPad’de uzun kategori adı sözcük ortasından bölündüğü için başlıklar ve düğme aralıkları ayarlandı. İspanyolca ve Almanca koleksiyon ekranları ek test kapsamına alındı. Bu düzeltmenin sonucunu [son dal koşusundan](https://github.com/2xytalha/TiltFuse/actions/workflows/progression-checks.yml?query=branch%3Arelease%2F1.3.0) kontrol et.
+- [307d1f1 doğrulaması](https://github.com/2xytalha/TiltFuse/actions/runs/51357034082) üç işte de başarılı. [48 ekran görüntüsü](https://github.com/2xytalha/TiltFuse/actions/runs/51357034082/artifacts/17672447870) üretildi. Türkçe, İspanyolca ve Almanca kategori başlıklarının iPad’de tek satıra sığdığı görüldü. Uzun kozmetik adları için hücreler genişletildi, görev sekmesinin adı kısaltıldı ve erişilebilirlik boyutlarında sekmeler alt alta yerleştirildi. Bu son düzenlemenin koşusuna [dal geçmişinden](https://github.com/2xytalha/TiltFuse/actions/workflows/progression-checks.yml?query=branch%3Arelease%2F1.3.0) ulaşılabilir.
 - [Game Center paketi](https://github.com/2xytalha/TiltFuse/actions/runs/51355880740/artifacts/17671737677) indirildi. 25 farklı 1024 × 1024 RGB PNG, 890 puan ve yedi dilde toplam 175 başarım kaydı doğrulandı. Çıktıların saklama süreleri sınırlı. Daha yeni koşuda aynı isimli çıktılar üretilir.
 
 ## Doğrulanmamış işler

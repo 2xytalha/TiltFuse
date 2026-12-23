@@ -42,8 +42,9 @@ struct CollectionView: View {
                 RushHeader(title: language(page == .missions ? .dailyMissions : .blockThemes),
                            symbol: page == .missions ? "checklist" : "square.grid.2x2.fill",
                            accent: TiltFuseColors.rushBlue)
-                HStack(spacing: 8) {
-                    MenuAction(language(.dailyMissions), symbol: "checklist", primary: page == .missions) {
+                let tabs = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+                tabs {
+                    MenuAction(CollectionCopy.missionsTab.text(language), symbol: "checklist", primary: page == .missions) {
                         page = .missions
                     }
                     MenuAction(language(.blockThemes), symbol: "square.grid.2x2.fill", primary: page == .themes) {
@@ -200,7 +201,7 @@ struct CollectionView: View {
             }
             .padding(11)
             .arcadeCard(23, accent: TiltFuseColors.rushBlue)
-            let minimum: CGFloat = typeSize.isAccessibilitySize ? 260 : 126
+            let minimum: CGFloat = typeSize.isAccessibilitySize ? 260 : 144
             LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum), spacing: 8)], spacing: 8) {
                 ForEach(focused.category.items, id: \.self) { item in swatch(item) }
             }
@@ -225,10 +226,10 @@ struct CollectionView: View {
                             .minimumScaleFactor(0.75)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                        .padding(.horizontal, 6)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .foregroundStyle(selected ? Color.white : TiltFuseColors.rushBlue)
-                        .background(selected ? TiltFuseColors.rushBlue : .white, in: RoundedRectangle(cornerRadius: 14))
+                    .padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .foregroundStyle(selected ? Color.white : TiltFuseColors.rushBlue)
+                    .background(selected ? TiltFuseColors.rushBlue : .white, in: RoundedRectangle(cornerRadius: 14))
                 }
                 .buttonStyle(ArcadePressStyle(cornerRadius: 14))
                 .accessibilityAddTraits(selected ? .isSelected : [])

@@ -87,10 +87,11 @@ extension DailyMission {
 
 enum CollectionCopy: CaseIterable {
     case balance, lifetime, spend, error, shield, spentShield, legend, setBonus, available
-    case easy, medium, hard, streak, event, confirmation
+    case easy, medium, hard, streak, event, confirmation, missionsTab
 
     func text(_ l: GameLanguage) -> String {
         switch self {
+        case .missionsTab: l.collectionRow("Missions", "Görevler", "Misiones", "Missionen", "Missions", "ミッション", "Missões")
         case .balance: l.collectionRow("Balance", "Bakiye", "Saldo", "Guthaben", "Solde", "残高", "Saldo")
         case .lifetime: l.collectionRow("Total earned", "Toplam kazanılan", "Total ganado", "Insgesamt verdient", "Total gagné", "獲得合計", "Total ganho")
         case .spend: l.collectionRow("Unlock", "Kilidi aç", "Desbloquear", "Freischalten", "Débloquer", "解放", "Desbloquear")
