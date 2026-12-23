@@ -142,16 +142,17 @@ struct MenuUnlockRecord: Codable, Equatable, Sendable {
         }
     }
 
-    mutating func unlockFromCloud(collection: CollectionProgress, career: CareerSummary) {
-        if collection.stars > 0 || collection.ownedCount > 0 || collection.bestStreak > 0 {
-            unlocked.insert(.collection)
-            announced.insert(.collection)
-        }
-        if career.xp > 0 || !career.earned.isEmpty {
-            unlocked.insert(.career)
-            unlocked.insert(.weekly)
-            announced.insert(.career)
-            announced.insert(.weekly)
+    /// Applies cloud-merged progress after iCloud sync without bypassing the
+    /// 3-round Career/Weekly threshold or dismissing pending "New!" intros.
+    /// Pass `completedRounds` as the combined local + synced completed round
+    /// count once exposed by the career model.
+    mutating func unlockFromCloud(completedRounds: Int, collection: CollectionProgress,
+                                  suppressNewAnnouncements: Bool = false) {
+        let previouslyUnlocked = unlocked
+        evaluate(completedRounds: completedRounds, collection: collection)
+        if suppressNewAnnouncements {
+            let newlyUnlocked = unlocked.subtracting(previouslyUnlocked)
+            announced.formUnion(newlyUnlocked)
         }
     }
 

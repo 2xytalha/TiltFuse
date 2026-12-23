@@ -323,6 +323,12 @@ struct GameRoot: View {
         scene?.renderBudget = next
     }
 
+    private var completedRoundsCount: Int {
+        // Codex integration: once CareerProgress/CareerSummary exposes synced
+        // completed rounds, fold it in here via max(localRounds, syncedRounds).
+        max(finishedRounds, LocalStatsStore.shared.summary.rounds)
+    }
+
     private var lifecycleContent: some View {
         preferencesContent
             .onAppear {
@@ -331,7 +337,7 @@ struct GameRoot: View {
                 manager.career.attach(to: manager.gameCenter, collection: manager.collection)
                 manager.gameCenter.start()
                 manager.collection.refresh()
-                let totalRounds = max(finishedRounds, LocalStatsStore.shared.summary.rounds)
+                let totalRounds = completedRoundsCount
                 let existingPlayer = tutorialSeen ||
                     totalRounds > 0 ||
                     manager.career.summary.xp > 0 ||
@@ -373,18 +379,19 @@ struct GameRoot: View {
                 manager.audio.apply(newValue)
             }
             .onReceive(manager.collection.$progress) { progress in
-                menuUX.evaluateUnlocks(completedRounds: max(finishedRounds, LocalStatsStore.shared.summary.rounds),
+                menuUX.evaluateUnlocks(completedRounds: completedRoundsCount,
                                        collection: progress)
             }
             .onReceive(manager.cloud.$status) { status in
                 if status == .synced {
-                    menuUX.unlockFromCloud(collection: manager.collection.progress, career: manager.career.summary)
+                    menuUX.unlockFromCloud(completedRounds: completedRoundsCount,
+                                           collection: manager.collection.progress)
                 }
             }
             .onChange(of: manager.isGameOver) { _, finished in
                 if finished {
                     finishedRounds += 1
-                    menuUX.evaluateUnlocks(completedRounds: max(finishedRounds, LocalStatsStore.shared.summary.rounds),
+                    menuUX.evaluateUnlocks(completedRounds: completedRoundsCount,
                                            collection: manager.collection.progress)
                     manager.cloud.setPlaying(false)
                 }

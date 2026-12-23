@@ -45,9 +45,11 @@ final class MenuUXStore: ObservableObject {
         commitUnlocks(nextUnlocks)
     }
 
-    func unlockFromCloud(collection: CollectionProgress, career: CareerSummary) {
+    func unlockFromCloud(completedRounds: Int, collection: CollectionProgress,
+                         suppressNewAnnouncements: Bool = false) {
         var nextUnlocks = unlockRecord
-        nextUnlocks.unlockFromCloud(collection: collection, career: career)
+        nextUnlocks.unlockFromCloud(completedRounds: completedRounds, collection: collection,
+                                    suppressNewAnnouncements: suppressNewAnnouncements)
         commitUnlocks(nextUnlocks)
     }
 
