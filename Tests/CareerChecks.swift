@@ -78,6 +78,12 @@ enum CareerChecks {
         a.track(projected)
         precondition(a.summary.title == .rushLegend && a.summary.earned.contains(CareerBadge.rushLegend.id))
         precondition(a.summary.fraction == 1)
+        precondition(a.summary.milestoneStars == 20)
+        precondition(a.summary.activeFrame == 100)
+        precondition(a.summary.unlockedFrames == [25, 50, 75, 100])
+        precondition(a.summary.nextRewardLevel == nil)
+        let initial = CareerProgress().summary
+        precondition(initial.activeFrame == nil && initial.nextRewardLevel == 5 && initial.milestoneStars == 0)
     }
 
     private static func checkDaily() {

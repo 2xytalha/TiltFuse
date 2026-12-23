@@ -301,7 +301,7 @@ struct CollectionProgress: Codable, Equatable, Sendable {
         let initial = stars
         for (slot, mission) in missions.enumerated() {
             guard !DayReceipt(bits: journal.visits[day, default: 0]).completed(slot) else { continue }
-            let old = progress(for: mission)
+            let old = min(mission.target, max(0, counters[mission.metric, default: 0]))
             if old >= mission.target {
                 stars += journal.credit(DayReceipt.mission(slot), day: day)
                 continue
@@ -388,6 +388,9 @@ struct CollectionProgress: Codable, Equatable, Sendable {
                   (journal.careerLevel ?? 0).isMultiple(of: CareerSummary.rewardInterval),
                   journal.weekly.allSatisfy({ Cosmetic.weeklyRewards.indices.contains($0) }),
                   (journal.legacyWeekly ?? []).isSubset(of: journal.weekly),
+                  (journal.weeklyTiers?.isEmpty != false || journal.legacyWeekly != nil),
+                  journal.weekly == (journal.legacyWeekly ?? journal.weekly).union(
+                      (journal.weeklyTiers ?? [:]).values.compactMap { $0.tier == .gold ? $0.event : nil }),
                   (journal.weeklyTiers ?? [:]).allSatisfy({ key, claim in
                       WeeklyChallenge.from(weekUTC: key)?.event.rawValue == claim.event &&
                           (claim.tier != .gold || journal.weekly.contains(claim.event))
