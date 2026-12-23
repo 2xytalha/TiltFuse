@@ -78,9 +78,9 @@ extension DailyMission {
                                             "Feld leeren (5+)", "Vide le plateau (5+)", "全消ししよう（5個以上）", "Limpe o tabuleiro (5+)")
         case .peak: return l.collectionRow("Reach a ×\(goal) combo", "×\(goal) kombo yap", "Logra un combo ×\(goal)",
                                           "×\(goal)-Kombo erreichen", "Atteins un combo ×\(goal)", "×\(goal)コンボを達成しよう", "Faça um combo ×\(goal)")
-        case .endlessBlocks: return l(.endless) + " · " + l(.missionBlocks)
-        case .blitzCombos: return l(.blitzShort) + " · " + l(.missionCombos)
-        case .dailyMatches: return l(.dailyShort) + " · " + l(.missionMatches)
+        case .endlessBlocks: return l == .tr ? "Sınırsız Akış’ta blok patlat" : l(.endless) + " · " + l(.missionBlocks)
+        case .blitzCombos: return l == .tr ? "Blitz’de kombo yap" : l(.blitzShort) + " · " + l(.missionCombos)
+        case .dailyMatches: return l == .tr ? "Günlük Meydan Okuma’da eşleşme yap" : l(.dailyShort) + " · " + l(.missionMatches)
         }
     }
 }

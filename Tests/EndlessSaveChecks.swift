@@ -85,6 +85,21 @@ enum EndlessSaveChecks {
         precondition(resumedStages.advance(.at(elapsed: resumedClock.elapsed), elapsed: resumedClock.elapsed) == nil)
         precondition(resumedStages.advance(.at(elapsed: 800), elapsed: 800) == .transition(.hard))
 
+        let reopened = EndlessSaveStore(url: url)
+        store.clear()
+        store.enqueue(save)
+        precondition(reopened.read()?.progress.scoring.score == scoring.score)
+        var newer = save
+        newer.progress.earnedStars = 2
+        for _ in 0..<8 { store.enqueue(save) }
+        precondition(reopened.write(newer))
+        precondition(store.read()?.progress.earnedStars == 2)
+        store.enqueue(newer)
+        reopened.clear()
+        precondition(store.read() == nil)
+        print("PASS ordered periodic saves, pause barrier and no resurrection after game over")
+        precondition(store.write(save))
+
         // An invalid replacement cannot overwrite a valid checkpoint.
         save.schema = -1
         precondition(!store.write(save) && store.read()?.schema == EndlessSave.currentSchema)

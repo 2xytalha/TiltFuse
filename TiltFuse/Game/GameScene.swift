@@ -310,6 +310,12 @@ final class GameScene: SKScene {
                                preciseID: preciseID, preciseUntil: preciseUntil)
         // Limit failed writes as well, and retry on the next lifecycle event.
         lastCheckpoint = clock.presentationTime
+        // Only the value snapshot needs SpriteKit access. Keep JSON encoding
+        // and atomic disk I/O off the frame loop. Pause still waits for durability.
+        guard force else {
+            EndlessSaveStore.device?.enqueue(saved)
+            return
+        }
         let written = EndlessSaveStore.device?.write(saved) == true
         if clock.isSuspended && written { savedWhileSuspended = true }
     }

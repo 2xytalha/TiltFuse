@@ -19,7 +19,22 @@ source = source.replace(hook, hook + '\n            .task { await exerciseSimula
 # The runner has no Game Center, iCloud or notification identity.
 source = source.replace('manager.gameCenter.start()', '// Offline simulator')
 source = source.replace('manager.gameCenter.refresh()', '// Offline simulator')
+marker = '                    if next == .background {'
+assert source.count(marker) == 1
+source = source.replace(marker, marker + """
+                        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                        if showingGame {
+                            try! Data([1]).write(to: documents.appendingPathComponent("background.flag"))
+                        }
+""")
 path.write_text(source + '\n' + Path('ci/SimulatorExercise.swift').read_text())
+# Open the same collection component with a specific item focused for QA.
+view = Path('TiltFuse/App/CollectionView.swift')
+initial = '_focused = State(initialValue: .block(store.theme))'
+assert view.read_text().count(initial) == 1
+view.write_text(view.read_text().replace(initial, """
+        let previewItems: [Cosmetic] = [.block(.hologram), .trail(.electric), .burst(.supernova), .field(.sakura)]
+        _focused = State(initialValue: previewItems[UserDefaults.standard.integer(forKey: "qa.preview")])"""))
 PY
 xcodebuild -project TiltFuse.xcodeproj -scheme TiltFuse -configuration Debug \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
@@ -55,16 +70,34 @@ while read -r family runtime model <&3; do
   xcrun simctl install "$current" "$app"
   xcrun simctl launch "$current" "$bundle"
   folder="$(xcrun simctl get_app_container "$current" "$bundle" data)/Documents"
-  for attempt in {1..100}; do
+  switched=0
+  mkdir -p "$RUNNER_TEMP/Previews/$family"
+  for attempt in {1..140}; do
+    if [[ "$switched" == 0 ]] && grep -q '^READY background' "$folder/checks.txt" 2>/dev/null; then
+      xcrun simctl io "$current" screenshot "$RUNNER_TEMP/Previews/$family/playing.png"
+      xcrun simctl launch "$current" com.apple.Preferences
+      for wait_step in {1..20}; do
+        if [[ -s "$folder/background.flag" ]]; then break; fi
+        sleep 1
+      done
+      test -s "$folder/background.flag"
+      xcrun simctl launch "$current" "$bundle"
+      switched=1
+    fi
     if grep -q '^PASS simulated' "$folder/checks.txt" 2>/dev/null; then break; fi
     sleep 1
   done
-  mkdir -p "$RUNNER_TEMP/Previews/$family"
   cp "$folder"/*.png "$RUNNER_TEMP/Previews/$family/" || true
   cat "$folder/checks.txt" || true
   echo
   if ! grep -q '^PASS simulated' "$folder/checks.txt"; then
     xcrun simctl spawn "$current" log show --last 3m --style compact --predicate 'process == "TiltFuse"' | tail -50 || true
+    exit 1
+  fi
+  [[ "$switched" == 1 ]]
+  # A route change must show a different page, even if the previous page also rendered.
+  if cmp -s "$folder/missions.png" "$folder/collection.png"; then
+    echo "::error::The catalog and mission screenshots are identical"
     exit 1
   fi
   cleanup_simulator

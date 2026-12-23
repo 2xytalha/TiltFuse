@@ -14,6 +14,9 @@ enum CareerChecks {
             if level > 1 { precondition(CareerSummary.level(for: threshold - 1) == level - 1) }
         }
         precondition(CareerSummary.level(for: Int.max) == 100)
+        precondition(GameLanguage.tr.streakLength(0) == "0 gün")
+        precondition(GameLanguage.en.streakLength(1) == "1 day")
+        precondition(GameLanguage.en.streakLength(7) == "7 days")
         for language in GameLanguage.allCases {
             for badge in CareerBadge.allCases {
                 precondition(!badge.name(language).isEmpty && !badge.detail(language).isEmpty)

@@ -87,18 +87,29 @@ struct EndlessSave: Codable, Sendable {
 /// One atomic file. A failed write leaves the prior checkpoint intact.
 struct EndlessSaveStore: Sendable {
     private static let maximumBytes = 1_000_000
+    // Keep all instances ordered, including the instance used when a round
+    // ends. A queued frame must never recreate a deleted checkpoint.
+    private static let io = DispatchQueue(label: "com.talhaates.droprush.endless", qos: .utility)
     private let url: URL
     init(url: URL) { self.url = url }
 
-    static var device: Self? {
+    static let device: Self? = {
         guard let directory = FileManager.default.urls(for: .applicationSupportDirectory,
                                                         in: .userDomainMask).first else { return nil }
         return Self(url: directory.appendingPathComponent("DropRush", isDirectory: true)
             .appendingPathComponent("endless-v1.json"))
+    }()
+
+    func enqueue(_ save: EndlessSave) {
+        Self.io.async { _ = writeNow(save) }
     }
 
     @discardableResult
     func write(_ save: EndlessSave) -> Bool {
+        Self.io.sync { writeNow(save) }
+    }
+
+    private func writeNow(_ save: EndlessSave) -> Bool {
         guard save.valid else { return false }
         do {
             let encoder = JSONEncoder()
@@ -113,7 +124,9 @@ struct EndlessSaveStore: Sendable {
         } catch { return false }
     }
 
-    func read() -> EndlessSave? {
+    func read() -> EndlessSave? { Self.io.sync { readNow() } }
+
+    private func readNow() -> EndlessSave? {
         // Bound the actual read even if a damaged file is much larger than a
         // normal checkpoint. Keep the previous schema and decoding policy.
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
@@ -127,5 +140,7 @@ struct EndlessSaveStore: Sendable {
         return save
     }
 
-    func clear() { try? FileManager.default.removeItem(at: url) }
+    func clear() {
+        Self.io.sync { _ = try? FileManager.default.removeItem(at: url) }
+    }
 }

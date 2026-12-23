@@ -79,7 +79,7 @@ struct DailyResultsView: View {
                 HStack {
                     Label(CareerCopy.dailyStreak.text(language), systemImage: "flame.fill")
                     Spacer(minLength: 4)
-                    Text(language(.streakDays, String(streak)))
+                    Text(language.streakLength(streak))
                 }
                 .font(.system(.subheadline, design: .rounded, weight: .heavy))
                 .foregroundStyle(TiltFuseColors.dailyInk)
@@ -187,7 +187,7 @@ private struct DailyPoster: View {
                 .font(.system(size: 16, weight: .heavy, design: .rounded))
                 .foregroundStyle(TiltFuseColors.ink)
             if streak > 0 {
-                Label(CareerCopy.dailyStreak.text(language) + " · " + language(.streakDays, String(streak)),
+                Label(CareerCopy.dailyStreak.text(language) + " · " + language.streakLength(streak),
                       systemImage: "flame.fill")
                     .font(.system(size: 13, weight: .bold, design: .rounded))
                     .foregroundStyle(TiltFuseColors.dailyInk)

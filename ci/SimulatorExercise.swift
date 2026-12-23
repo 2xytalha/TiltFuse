@@ -46,12 +46,19 @@ extension GameRoot {
             capture("menu-" + locale.rawValue)
         }
         language = .tr
-        for item in [CollectionPage.missions, .themes] {
-            collectionPage = item
-            await settle(520)
-            capture(item == .themes ? "collection" : "missions")
-        }
+        collectionPage = .missions
+        await settle(520)
+        capture("missions")
         collectionPage = nil
+        await settle()
+        for (index, label) in ["collection", "trails", "bursts", "fields"].enumerated() {
+            UserDefaults.standard.set(index, forKey: "qa.preview")
+            collectionPage = .themes
+            await settle(700)
+            capture(label)
+            collectionPage = nil
+            await settle()
+        }
         for (page, label) in [(Section.profile, "career"), (.stats, "stats"), (.cloud, "icloud"), (.event, "event")] {
             section = page
             await settle(550)
@@ -65,8 +72,17 @@ extension GameRoot {
         manager.resolve(sizes: [4], cleared: 2, at: 1.0, elapsed: 1.0)
         let score = manager.score
         precondition(score > 0)
-        manuallyPaused = true
+        checkpoint("READY background")
+        let marker = destination.appendingPathComponent("background.flag")
+        for _ in 0..<450 {
+            if FileManager.default.fileExists(atPath: marker.path),
+               UIApplication.shared.applicationState == .active, manuallyPaused { break }
+            await settle(100)
+        }
+        precondition(FileManager.default.fileExists(atPath: marker.path))
+        precondition(UIApplication.shared.applicationState == .active && manuallyPaused)
         await settle(450)
+        checkpoint("PASS background, foreground and automatic pause")
         let before = scene?.elapsed
         capture("paused")
         await settle(350)
@@ -77,7 +93,13 @@ extension GameRoot {
         resumeSavedEndless()
         precondition(manager.score == score && manager.mode == .endless)
         checkpoint("Endless pause, persistence and resume")
-        await settle(400)
+        await settle(450)
+        precondition(scene?.view != nil && scene?.isPaused == false)
+        manuallyPaused = true
+        await settle(350)
+        precondition(EndlessSaveStore.device?.read()?.progress.scoring.score == score)
+        manuallyPaused = false
+        await settle(450)
         for _ in 0..<RoundLives.maximum { manager.damage() }
         await settle(600)
         precondition(manager.isGameOver && EndlessSaveStore.device?.read() == nil)

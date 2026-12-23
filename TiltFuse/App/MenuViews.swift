@@ -125,7 +125,8 @@ struct MainMenu: View {
                 if mode == .daily {
                     // Re-read the record after midnight even when the menu stays open.
                     TimelineView(.everyMinute) { context in
-                        ModeCard(mode: mode, day: DailyChallenge(date: context.date), start: start)
+                        let today = DailyChallenge(date: context.date)
+                        ModeCard(mode: mode, day: today, start: start).id(today.dayUTC)
                     }
                 } else {
                     ModeCard(mode: mode, day: nil, hasSave: mode == .endless && savedEndless != nil,
@@ -201,10 +202,20 @@ struct MainMenu: View {
 private struct ModeCard: View {
     @Environment(\.gameLanguage) private var language
     let mode: GameMode
-    let day: DailyChallenge?
-    var hasSave = false
-    var expanded = false
+    let hasSave: Bool
+    let expanded: Bool
     let start: (GameMode) -> Void
+    // A private-cloud merge may improve this score while the menu stays open.
+    @AppStorage private var record: Int
+
+    init(mode: GameMode, day: DailyChallenge?, hasSave: Bool = false, expanded: Bool = false,
+         start: @escaping (GameMode) -> Void) {
+        self.mode = mode
+        self.hasSave = hasSave
+        self.expanded = expanded
+        self.start = start
+        _record = AppStorage(wrappedValue: 0, mode.recordKey(on: day))
+    }
 
     private var ramp: LinearGradient {
         switch mode {
@@ -232,7 +243,6 @@ private struct ModeCard: View {
     }
 
     var body: some View {
-        let record = ModeRecord(mode, on: day).best()
         let shape = RoundedRectangle(cornerRadius: 25, style: .continuous)
         Button {
             ArcadeFeedback.click()
@@ -254,7 +264,7 @@ private struct ModeCard: View {
                     HStack(spacing: 5) {
                         Image(systemName: "trophy.fill").accessibilityHidden(true)
                         Text(language(mode.recordLabel))
-                        Text(language.number(record)).monospacedDigit()
+                        Text(language.number(Int64(record))).monospacedDigit()
                     }
                     .lineLimit(1).minimumScaleFactor(0.67)
                     .font(.system(.caption, design: .rounded, weight: .heavy))

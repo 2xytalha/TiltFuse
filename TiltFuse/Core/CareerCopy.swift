@@ -672,3 +672,19 @@ extension CareerBadge {
         }
     }
 }
+
+extension GameLanguage {
+    // A completed streak is a duration. The next login reward uses an ordinal.
+    func streakLength(_ days: Int) -> String {
+        let count = number(Int64(days))
+        return switch self {
+        case .en: count + (days == 1 ? " day" : " days")
+        case .tr: count + " gün"
+        case .es: count + (days == 1 ? " día" : " días")
+        case .de: count + (days == 1 ? " Tag" : " Tage")
+        case .fr: count + (days <= 1 ? " jour" : " jours")
+        case .ja: count + "日"
+        case .pt: count + (days <= 1 ? " dia" : " dias")
+        }
+    }
+}

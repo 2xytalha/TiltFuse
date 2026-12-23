@@ -119,7 +119,7 @@ struct CareerView: View {
                 HStack(spacing: 7) {
                     Label(CareerCopy.dailyStreak.text(language), systemImage: "flame.fill")
                     Spacer(minLength: 2)
-                    Text(language(.streakDays, String(store.progress.dailyStreak(at: context.date))))
+                    Text(language.streakLength(store.progress.dailyStreak(at: context.date)))
                 }
                 .font(.system(.footnote, design: .rounded, weight: .bold))
             }
