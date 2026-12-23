@@ -383,13 +383,17 @@ final class GameScene: SKScene {
         ribbon.name = "descent"
         ribbon.colorBlendFactor = trailStyle == .classic ? 1 : 0
         // The pivot stays in the center even when the phone tilts. The tile
-        // face occludes the first half-block of the stripe.
+        // face occludes the first half-block of the stripe. Keep effective z
+        // strictly above the danger band (-1) and warning label (0) while
+        // remaining behind block faces (1).
         ribbon.anchorPoint = CGPoint(x: 0.5, y: 0)
         ribbon.position = .zero
-        ribbon.zPosition = -2
+        ribbon.zPosition = -0.5
         block.addChild(ribbon)
 
         let stars = trailPool.popLast() ?? SKEmitterNode()
+        stars.isHidden = false
+        stars.alpha = 1
         stars.particleTexture = ArcadeTextures.sparkle
         stars.particleColor = tint
         stars.particleColorBlendFactor = 1
@@ -405,9 +409,9 @@ final class GameScene: SKScene {
         stars.emissionAngleRange = 0.29
         stars.particleSpeed = 350
         stars.particleRotationSpeed = 3
-        stars.zPosition = 0.5
-        stars.resetSimulation()
+        stars.zPosition = 0.2
         ribbon.addChild(stars)
+        stars.resetSimulation()
     }
 
     private func stopTrail(_ block: BlockNode) {
