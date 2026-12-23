@@ -23,7 +23,7 @@ struct CloudSettings: View {
     @State private var failed = false
 
     var body: some View {
-        RushPage {
+        RushPage(backTitle: language(.back), onBack: close) {
             VStack(spacing: 14) {
                 RushHeader(title: CloudCopy.title.text(language), symbol: "icloud.fill", accent: TiltFuseColors.rushBlue)
                 VStack(alignment: .leading, spacing: 14) {
@@ -59,7 +59,6 @@ struct CloudSettings: View {
                     exporting = !failed
                 }
                 if failed { Text(CloudCopy.exportFailure.text(language)).foregroundStyle(TiltFuseColors.pink) }
-                MenuAction(language(.close), symbol: "chevron.backward", primary: false, action: close)
             }
         }
         .fileExporter(isPresented: $exporting, document: document, contentType: .json,

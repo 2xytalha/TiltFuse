@@ -146,8 +146,9 @@ struct GameRoot: View {
             MainMenu(introFinished: introFinished, savedEndless: savedEndless, start: selectMode,
                      resumeEndless: resumeSavedEndless, openSettings: { showingSettings = true },
                      openLeaderboards: { showingLeaderboards = true },
-                     openCollection: { collectionPage = $0 }, career: manager.career,
-                     openCareer: { section = .profile }, openEvent: { section = .event })
+                     openCollection: { collectionPage = $0 }, collection: manager.collection,
+                     career: manager.career, openCareer: { section = .profile },
+                     openEvent: { section = .event })
         }
     }
 
@@ -167,7 +168,7 @@ struct GameRoot: View {
                 selectMode(.weekly)
             }, rankings: { section = .eventRanking }, close: { section = nil })
         case .eventRanking:
-            LeaderboardView(service: manager.gameCenter, mode: .weekly) { section = .event }
+            LeaderboardView(service: manager.gameCenter, mode: .weekly, backTitle: .back) { section = .event }
         }
     }
 
@@ -578,7 +579,7 @@ struct GameRoot: View {
     }
 
     private var settingsScreen: some View {
-        RushPage(tapBackground: true) {
+        RushPage(tapBackground: true, backTitle: language(.home), onBack: { showingSettings = false }) {
             VStack(spacing: 10) {
                 RushHeader(title: language(.settings), symbol: "gearshape.fill", accent: TiltFuseColors.rushBlue)
                 SettingsRow(item: .language) { dialog = .language }
@@ -589,7 +590,6 @@ struct GameRoot: View {
                 PlayOptions(haptics: $hapticsEnabled)
                 tiltOptions
                 SettingsRow(item: .about) { dialog = .about }
-                MenuAction(language(.home), symbol: "chevron.left") { showingSettings = false }
             }
         }
     }

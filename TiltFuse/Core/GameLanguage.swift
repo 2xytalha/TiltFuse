@@ -100,6 +100,7 @@ enum GameText: CaseIterable, Sendable {
     case continueStep
     case play
     case close
+    case back
     case steer
     case dragOnly
     case matchThree
@@ -655,6 +656,14 @@ enum GameText: CaseIterable, Sendable {
                         fr: "Fermer",
                         ja: "閉じる",
                         pt: "Fechar")
+        case .back:
+            Translation(en: "Back",
+                        tr: "Geri",
+                        es: "Atrás",
+                        de: "Zurück",
+                        fr: "Retour",
+                        ja: "戻る",
+                        pt: "Voltar")
         case .steer:
             Translation(en: "Tilt right or drag the falling block to the target.",
                         tr: "Telefonu sağa eğ veya düşen bloğu hedefe sürükle.",

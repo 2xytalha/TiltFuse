@@ -11,7 +11,7 @@ struct LocalStatsView: View {
     private var stats: LocalStats { store.summary }
 
     var body: some View {
-        RushPage {
+        RushPage(backTitle: language(.back), onBack: close) {
             VStack(spacing: 14) {
                 RushHeader(title: LocalStatsCopy.title.text(language), symbol: "chart.bar.fill",
                            accent: TiltFuseColors.rushBlue, subtitle: LocalStatsCopy.source.text(language))
@@ -26,7 +26,6 @@ struct LocalStatsView: View {
                 modes
                 losses
                 visits
-                MenuAction(language(.close), symbol: "chevron.backward", primary: false, action: close)
             }
         }
         .onAppear { store.visit() }

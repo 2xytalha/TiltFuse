@@ -27,8 +27,8 @@ struct CareerButton: View {
             .foregroundStyle(.white).multilineTextAlignment(.leading)
             .padding(.horizontal, 12).padding(.vertical, 9)
             .frame(maxWidth: .infinity, minHeight: 54)
-            .background(TiltFuseColors.dailyMenu, in: RoundedRectangle(cornerRadius: 19))
-            .overlay(RoundedRectangle(cornerRadius: 19).strokeBorder(.white, lineWidth: 2))
+            .background(TiltFuseColors.dailyMenu, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+            .arcadeGloss(cornerRadius: 19)
         }
         .buttonStyle(ArcadePressStyle(cornerRadius: 19))
         .accessibilityValue(store.summary.title.text(language))
@@ -43,24 +43,10 @@ struct CareerView: View {
     let close: () -> Void
 
     var body: some View {
-        RushPage {
+        RushPage(backTitle: language(.home), onBack: close) {
             VStack(spacing: 14) {
-                HStack {
-                    Text(CareerCopy.career.text(language))
-                        .font(.system(.title, design: .rounded, weight: .black))
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    Button {
-                        ArcadeFeedback.click()
-                        close()
-                    } label: {
-                        Image(systemName: "house.fill").font(.headline)
-                            .foregroundStyle(TiltFuseColors.rushBlue)
-                            .frame(width: 46, height: 46).arcadeCard(16)
-                    }
-                    .buttonStyle(ArcadePressStyle(cornerRadius: 16))
-                    .accessibilityLabel(language(.home))
-                }
+                RushHeader(title: CareerCopy.career.text(language), symbol: "person.crop.circle.fill",
+                           accent: TiltFuseColors.dailyInk)
                 profile
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) { tools }
@@ -86,7 +72,6 @@ struct CareerView: View {
                 }
                 .padding(.horizontal, 14)
                 .arcadeCard(22)
-                MenuAction(language(.home), symbol: "house.fill", primary: false, action: close)
             }
         }
     }

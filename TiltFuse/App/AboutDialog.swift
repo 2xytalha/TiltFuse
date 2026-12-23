@@ -16,24 +16,13 @@ struct AboutDialog: View {
     }
 
     var body: some View {
-        RushPage {
+        RushPage(backTitle: language(.back), onBack: close) {
             VStack(spacing: 12) {
                 HStack {
                     Text(language(.about))
                         .font(.system(.title2, design: .rounded, weight: .black))
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Button {
-                        ArcadeFeedback.click()
-                        close()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.headline)
-                            .frame(width: 44, height: 44)
-                            .background(TiltFuseColors.rose, in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(language(.close))
                 }
 
                 VStack(spacing: 6) {

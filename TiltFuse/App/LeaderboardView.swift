@@ -7,15 +7,17 @@ struct LeaderboardView: View {
     @ObservedObject var service: GameCenterService
     let close: () -> Void
     private let presented: Bool
+    private let backTitle: GameText
     @State private var mode: GameMode
     @State private var scope: RankingScope
     @State private var previous = false
     @State private var today = LeaderboardRules.utcStart(of: .now)
 
     init(service: GameCenterService, mode: GameMode = .endless, scope: RankingScope = .global,
-         presented: Bool = false, close: @escaping () -> Void) {
+         presented: Bool = false, backTitle: GameText? = nil, close: @escaping () -> Void) {
         self.service = service
         self.presented = presented
+        self.backTitle = backTitle ?? (presented ? .close : .home)
         self.close = close
         _mode = State(initialValue: mode)
         _scope = State(initialValue: scope)
@@ -47,7 +49,7 @@ struct LeaderboardView: View {
     }
 
     var body: some View {
-        RushPage {
+        RushPage(backTitle: language(backTitle), backSymbol: presented ? "xmark" : "chevron.backward", onBack: close) {
             VStack(spacing: 12) {
                 RushHeader(title: language(.leaderboards), symbol: "trophy.fill",
                            accent: TiltFuseColors.rushBlue)
@@ -68,8 +70,6 @@ struct LeaderboardView: View {
                 localCard
                 if !yesterday { scopeChoices }
                 rankingContent
-                MenuAction(language(presented ? .close : .home), symbol: presented ? "xmark" : "house.fill",
-                           primary: false, action: close)
             }
         }
         .onChange(of: service.connection, initial: true) { _, connection in

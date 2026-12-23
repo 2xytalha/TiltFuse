@@ -37,7 +37,7 @@ struct CollectionView: View {
     }
 
     var body: some View {
-        RushPage {
+        RushPage(backTitle: language(.home), onBack: close) {
             VStack(spacing: 12) {
                 RushHeader(title: language(page == .missions ? .dailyMissions : .blockThemes),
                            symbol: page == .missions ? "checklist" : "square.grid.2x2.fill",
@@ -58,7 +58,6 @@ struct CollectionView: View {
                 } else {
                     catalog
                 }
-                MenuAction(language(.home), symbol: "house.fill", primary: false, action: close)
             }
         }
         .onAppear { store.refresh() }
@@ -269,8 +268,9 @@ struct CollectionView: View {
                     } label: {
                         Text(CollectionCopy.spend.text(language) + " · " + price)
                             .font(.system(.subheadline, design: .rounded, weight: .heavy))
-                            .foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 44)
-                            .background(TiltFuseColors.springGreenRamp, in: RoundedRectangle(cornerRadius: 14))
+                            .foregroundStyle(TiltFuseColors.ink).frame(maxWidth: .infinity, minHeight: 44)
+                            .background(TiltFuseColors.springGreenRamp, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .arcadeGloss(cornerRadius: 14)
                     }
                     .buttonStyle(ArcadePressStyle(cornerRadius: 14))
                     .disabled(store.purchasing != nil)

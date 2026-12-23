@@ -84,25 +84,18 @@ struct MainMenu: View {
     let openSettings: () -> Void
     let openLeaderboards: () -> Void
     let openCollection: (CollectionPage) -> Void
+    @ObservedObject var collection: CollectionStore
     let career: CareerStore
     let openCareer: () -> Void
     let openEvent: () -> Void
     @State private var endlessExpanded = false
 
     var body: some View {
-        let layout = wide ? AnyLayout(HStackLayout(spacing: 24)) : AnyLayout(VStackLayout(spacing: 11))
+        let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 24)) : AnyLayout(VStackLayout(spacing: 14))
         let large = sizeClass == .regular
         return RushPage(animated: true, tapBackground: true, introFinished: introFinished) {
-            VStack(spacing: 11) {
-                Image("DropRushWordmark")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: wide ? 252 : (large ? 342 : 282),
-                           maxHeight: wide ? 152 : (large ? 228 : 184))
-                    .padding(.horizontal, 20)
-                    .frame(maxWidth: .infinity)
-                    .accessibilityLabel("Drop Rush")
-                    .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 14) {
+                topBar(large: large)
 
                 layout {
                     modes.frame(maxWidth: .infinity)
@@ -119,8 +112,60 @@ struct MainMenu: View {
         }
     }
 
+    private func topBar(large: Bool) -> some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 8) {
+                if collection.progress.stars > 0 {
+                    Button {
+                        ArcadeFeedback.click()
+                        openCollection(.themes)
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "star.fill")
+                                .foregroundStyle(TiltFuseColors.rushOrange)
+                            Text(language.number(Int64(collection.progress.balance)))
+                                .monospacedDigit()
+                                .foregroundStyle(TiltFuseColors.ink)
+                        }
+                        .font(.system(.subheadline, design: .rounded, weight: .black))
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 44)
+                        .arcadeCard(16, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
+                    }
+                    .buttonStyle(ArcadePressStyle(cornerRadius: 16))
+                    .accessibilityLabel(language(.blockThemes))
+                    .accessibilityValue(language.number(Int64(collection.progress.balance)))
+                }
+                Spacer(minLength: 8)
+                Button {
+                    ArcadeFeedback.click()
+                    openSettings()
+                } label: {
+                    Image(systemName: "gearshape.fill")
+                        .font(.system(size: 19, weight: .heavy))
+                        .foregroundStyle(TiltFuseColors.rushBlue)
+                        .frame(width: 46, height: 46)
+                        .arcadeCard(16, fill: .white, accent: TiltFuseColors.rushBlue)
+                }
+                .buttonStyle(ArcadePressStyle(cornerRadius: 16))
+                .accessibilityLabel(language(.settings))
+            }
+            .opacity(introFinished ? 1 : 0)
+
+            Image("DropRushWordmark")
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: wide ? 240 : (large ? 320 : 254),
+                       maxHeight: wide ? 132 : (large ? 196 : 156))
+                .padding(.horizontal, 16)
+                .frame(maxWidth: .infinity)
+                .accessibilityLabel("Drop Rush")
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
     private var modes: some View {
-        VStack(spacing: 9) {
+        VStack(spacing: 10) {
             ForEach(GameMode.primary, id: \.self) { mode in
                 if mode == .daily {
                     // Re-read the record after midnight even when the menu stays open.
@@ -148,31 +193,29 @@ struct MainMenu: View {
     }
 
     private var shortcuts: some View {
-        let layout = wide ? AnyLayout(VStackLayout(spacing: 11)) : AnyLayout(HStackLayout(spacing: 8))
-        return VStack(spacing: 10) {
+        VStack(spacing: 9) {
             HStack(spacing: 8) {
                 CareerButton(store: career, open: openCareer)
                 WeeklyEntryButton(open: openEvent)
             }
-            layout {
-                shortcut(.dailyMissions, symbol: "checklist", ramp: TiltFuseColors.springGreenRamp) {
+            HStack(spacing: 8) {
+                shortcut(.dailyMissions, symbol: "checklist", ramp: TiltFuseColors.springGreenRamp,
+                         ink: TiltFuseColors.ink) {
                     openCollection(.missions)
                 }
-                shortcut(.blockThemes, symbol: "square.grid.2x2.fill", ramp: TiltFuseColors.roseRamp) {
+                shortcut(.blockThemes, symbol: "square.grid.2x2.fill", ramp: TiltFuseColors.roseRamp,
+                         ink: TiltFuseColors.ink) {
                     openCollection(.themes)
                 }
             }
             shortcut(.leaderboards, symbol: "trophy.fill", ramp: TiltFuseColors.turquoiseRamp,
-                     action: openLeaderboards)
-            shortcut(.settings, symbol: "gearshape.fill", ramp: TiltFuseColors.settingsMenu,
-                     compact: true, action: openSettings)
+                     ink: TiltFuseColors.ink, action: openLeaderboards)
         }
     }
 
     private func shortcut(_ title: GameText, symbol: String, ramp: LinearGradient,
-                          compact: Bool = false,
-                          action: @escaping () -> Void) -> some View {
-        let radius: CGFloat = compact ? 23 : 19
+                          ink: Color, action: @escaping () -> Void) -> some View {
+        let radius: CGFloat = 19
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return Button {
             ArcadeFeedback.click()
@@ -180,20 +223,22 @@ struct MainMenu: View {
         } label: {
             HStack(spacing: 7) {
                 Image(systemName: symbol)
-                    .frame(width: 29, height: 29)
+                    .font(.system(size: 16, weight: .black))
+                    .frame(width: 26, height: 26)
                     .accessibilityHidden(true)
                 Text(language(title))
                     .multilineTextAlignment(.center)
-                    .minimumScaleFactor(0.80)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.78)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .font(.system(.subheadline, design: .rounded, weight: .heavy))
-            .foregroundStyle(Color.white)
-            .padding(.horizontal, compact ? 19 : 8)
-            .padding(.vertical, 7)
-            .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 46 : 56)
+            .foregroundStyle(ink)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 54)
             .background(ramp, in: shape)
-            .overlay(shape.strokeBorder(.white, lineWidth: 2))
+            .arcadeGloss(cornerRadius: radius)
         }
         .buttonStyle(ArcadePressStyle(cornerRadius: radius))
     }
@@ -225,6 +270,14 @@ private struct ModeCard: View {
         }
     }
 
+    private var foreground: Color {
+        mode == .blitz ? TiltFuseColors.ink : .white
+    }
+
+    private var badgeFill: Color {
+        mode == .blitz ? TiltFuseColors.ink.opacity(0.12) : TiltFuseColors.ink.opacity(0.24)
+    }
+
     private var symbol: String {
         switch mode {
         case .endless: "infinity"
@@ -243,23 +296,25 @@ private struct ModeCard: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 25, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         Button {
             ArcadeFeedback.click()
             start(mode)
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 11) {
                 Image(systemName: symbol)
-                    .font(.system(size: 22, weight: .black, design: .rounded))
+                    .font(.system(size: 21, weight: .black, design: .rounded))
                     .frame(width: 42, height: 42)
+                    .background(badgeFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(language(mode.title))
                         .font(.system(.title3, design: .rounded, weight: .black))
                         .lineLimit(mode == .daily ? 2 : 1).minimumScaleFactor(0.80)
                     Text(hasSave ? language(.resume) : detail)
-                        .font(.system(.caption, design: .rounded, weight: .semibold))
-                        .lineLimit(2).minimumScaleFactor(0.88)
+                        .font(.system(.caption, design: .rounded, weight: .bold))
+                        .opacity(mode == .blitz ? 0.86 : 0.92)
+                        .lineLimit(2).minimumScaleFactor(0.86)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 5) {
                         Image(systemName: "trophy.fill").accessibilityHidden(true)
@@ -269,23 +324,24 @@ private struct ModeCard: View {
                     .lineLimit(1).minimumScaleFactor(0.67)
                     .font(.system(.caption, design: .rounded, weight: .heavy))
                     .padding(.horizontal, 9).padding(.vertical, 4)
-                    .background(TiltFuseColors.ink.opacity(0.22), in: Capsule())
+                    .background(badgeFill, in: Capsule())
                     .padding(.top, 1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: hasSave ? (expanded ? "chevron.up" : "chevron.down") : "play.fill")
-                    .font(.system(size: 15, weight: .black))
-                    .frame(width: 30, height: 30)
+                    .font(.system(size: 14, weight: .black))
+                    .frame(width: 32, height: 32)
+                    .background(badgeFill, in: Circle())
                     .accessibilityHidden(true)
             }
-            .foregroundStyle(Color.white)
-            .padding(.horizontal, 13)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: 94)
+            .foregroundStyle(foreground)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            .frame(maxWidth: .infinity, minHeight: 92)
             .background(ramp, in: shape)
-            .overlay(shape.strokeBorder(.white, lineWidth: 2))
+            .arcadeGloss(cornerRadius: 24)
         }
-        .buttonStyle(ArcadePressStyle(cornerRadius: 25))
+        .buttonStyle(ArcadePressStyle(cornerRadius: 24))
         .accessibilityElement(children: .combine)
         .accessibilityHint(language(hasSave ? (expanded ? .hideOptions : .showOptions) : .startHint))
     }
