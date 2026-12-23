@@ -8,8 +8,10 @@ Use [branch history](https://github.com/2xytalha/TiltFuse/commits/release/1.3.0)
 
 - Base `f537d59` on main and release/drop-rush-1.3.0. Verification branch workflow `157a48b` runs Swift 6 core checks and the iOS type checker without signing.
 - Phase 1 commit `27ab536` added round rewards, the record HUD, reminder timing, earlier fly-bys and faster new rounds. Preserve the original 20-second clock on v1.0 Endless saves.
-- Run 51194108316 failed at DifficultyProfile.swift due to Swift memberwise argument order. Fixed here. Recheck on macOS before moving on.
+- Run 51194108316 failed at DifficultyProfile.swift due to Swift memberwise argument order. Fixed in `b1e453d`. macOS run [51295980113](https://github.com/2xytalha/TiltFuse/actions/runs/51295980113) passed 65 Swift checks and strict iOS type checking. Endless replays also receive an opening power after the once-daily star.
 
 ## Next work
 
-Verify phase 1. Implement collection migration and store, career and Daily Seed social features, weekly events, CloudKit and local statistics. Confirm Game Center achievements, weekly recurring leaderboard, iCloud container, schema and signing. Physical iPhone/iPad sessions and Apple account configuration have not been verified.
+The branch now checks the real Release target and its bundled assets without signing, archiving, exporting or distributing. The identity and required-reason checks passed locally. The source entitlements now specify Game Center and `iCloud.com.talhaates.droprush` with CloudKit. The distribution export requests Production. Neither the signed profile nor the remote schema has been verified.
+
+Next checkpoint is collection migration, star spending, mission tiers and the four equipment categories. Career, Daily Seed social features, weekly rotation, CloudKit and local statistics are in development. Confirm Game Center achievements, weekly recurring leaderboard, iCloud container, schema and signing. Physical iPhone/iPad sessions and Apple account configuration have not been verified.

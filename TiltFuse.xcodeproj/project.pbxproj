@@ -11,7 +11,7 @@
     LastSwiftUpdateCheck = 2630;
     LastUpgradeCheck = 2630;
     TargetAttributes = {
-     A00000000000000000000002 = { CreatedOnToolsVersion = 26.3; SystemCapabilities = { com.apple.GameCenter = { enabled = 1; }; }; };
+     A00000000000000000000002 = { CreatedOnToolsVersion = 26.3; SystemCapabilities = { com.apple.GameCenter = { enabled = 1; }; com.apple.iCloud = { enabled = 1; }; }; };
     };
    };
    buildConfigurationList = A00000000000000000000010;

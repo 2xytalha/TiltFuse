@@ -15,12 +15,16 @@ struct Profile: Decodable {
         let debuggable: Bool?
         let beta: Bool?
         let gameCenter: Bool?
+        let containers: [String]?
+        let services: [String]?
 
         enum CodingKeys: String, CodingKey {
             case identifier = "application-identifier"
             case debuggable = "get-task-allow"
             case beta = "beta-reports-active"
             case gameCenter = "com.apple.developer.game-center"
+            case containers = "com.apple.developer.icloud-container-identifiers"
+            case services = "com.apple.developer.icloud-services"
         }
     }
 }
@@ -50,10 +54,15 @@ do {
     guard profile.Entitlements.gameCenter == true else {
         fail("Enable Game Center on the registered App ID and regenerate APPSTORE_PROFILE_BASE64")
     }
+    guard profile.Entitlements.containers?.contains("iCloud." + bundle) == true,
+          profile.Entitlements.services?.contains("CloudKit") == true else {
+        fail("Assign the DropRush CloudKit container and refresh the manual profile")
+    }
     guard profile.DeveloperCertificates.contains(cert) else { fail("P12 certificate absent from profile") }
     let options: [String: Any] = [
         "method": "app-store-connect",
         "destination": "export",
+        "iCloudContainerEnvironment": "Production",
         "teamID": team,
         "signingStyle": "manual",
         "signingCertificate": "Apple Distribution",

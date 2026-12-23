@@ -79,14 +79,13 @@ test -s "$app/embedded.mobileprovision"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :DropRushPrivacyPolicyURL' "$plist")" == "$PRIVACY_POLICY_URL" ]]
 codesign --verify --strict --verbose=2 "$app"
 codesign -d --entitlements :- "$app" > "$work/signed-entitlements.plist"
-[[ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.game-center' "$work/signed-entitlements.plist")" == true ]] || {
-  echo "::error::Archive lacks Game Center entitlement. Enable Game Center on the registered App ID."; exit 1;
-}
+python3 ci/check-capabilities.py "$work/signed-entitlements.plist"
 python3 - "$work/ExportOptions.plist" <<'PY'
 import os, plistlib, sys
 with open(sys.argv[1], "wb") as f:
     plistlib.dump(dict(method="app-store-connect", destination="upload", signingStyle="automatic",
                        teamID=os.environ["APPLE_TEAM_ID"], manageAppVersionAndBuildNumber=False,
+                       iCloudContainerEnvironment="Production",
                        uploadSymbols=True), f)
 PY
 xcodebuild -exportArchive -archivePath "$archive" -exportPath "$work/export" \
