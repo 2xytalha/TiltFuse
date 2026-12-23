@@ -3,7 +3,8 @@ import Foundation
 enum LeaderboardChecks {
     static func run() {
         let ids = GameMode.allCases.map(\.leaderboardID)
-        precondition(Set(ids).count == 3)
+        precondition(Set(ids).count == 4)
+        precondition(GameMode.weekly.leaderboardID == "droprush.weekly.v1")
         let before = Date(timeIntervalSince1970: 1_800_057_599)
         let after = LeaderboardRules.utcStart(of: before).addingTimeInterval(86_400)
         let start = LeaderboardRules.utcStart(of: before)
@@ -32,6 +33,30 @@ enum LeaderboardChecks {
         precondition(decoded.entries == queue.entries)
         queue.acknowledge(better)
         precondition(queue.entries == [other])
+        weeklyCases(before)
+        precondition(LeaderboardRules.matches(.daily, start: start, duration: 86_400, now: after, yesterday: true))
+        precondition(!LeaderboardRules.matches(.daily, start: start.addingTimeInterval(-86_400),
+                                               duration: 86_400, now: after, yesterday: true))
+        precondition(!LeaderboardRules.matches(.daily, start: after, duration: 86_400, now: after, yesterday: true))
         print("PASS leaderboard IDs, UTC occurrence, score eligibility and account-scoped offline queue")
+    }
+
+    private static func weeklyCases(_ now: Date) {
+        let start = LeaderboardRules.weekStart(of: now)
+        let end = start.addingTimeInterval(604_800)
+        let monday = DailyChallenge(date: start).dayUTC
+        precondition(LeaderboardRules.matches(.weekly, start: start, duration: 604_800, now: now))
+        precondition(!LeaderboardRules.matches(.weekly, start: start, duration: 86_400, now: now))
+        precondition(!LeaderboardRules.matches(.weekly, start: start, duration: 604_800, now: end))
+        precondition(!LeaderboardRules.matches(.weekly, start: start.addingTimeInterval(3600),
+                                               duration: 604_800, now: now))
+        precondition(LeaderboardSubmission(playerID: "a", mode: .weekly, score: 25, dayUTC: nil, now: now) == nil)
+        let item = LeaderboardSubmission(playerID: "a", mode: .weekly, score: 25, dayUTC: monday, now: now)!
+        var queue = LeaderboardQueue()
+        queue.enqueue(item, now: end.addingTimeInterval(-1))
+        precondition(queue.entries == [item])
+        queue.prune(at: end)
+        precondition(queue.entries.isEmpty)
+        precondition(LeaderboardSubmission(playerID: "a", mode: .weekly, score: 25, dayUTC: monday, now: end) == nil)
     }
 }

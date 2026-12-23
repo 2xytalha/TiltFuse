@@ -1,0 +1,1168 @@
+{
+  "weekly": {
+    "id": "droprush.weekly.v1",
+    "referenceName": "DropRush Weekly Event",
+    "durationSeconds": 604800,
+    "recurrenceSeconds": 604800,
+    "start": "Monday 00:00:00 UTC",
+    "scoreSubmission": "BEST_SCORE",
+    "sortOrder": "DESC",
+    "localizations": {
+      "en-US": {
+        "name": "Weekly Event",
+        "description": "Score as many points as you can in this week’s event."
+      },
+      "tr": {
+        "name": "Haftalık Etkinlik",
+        "description": "Bu haftanın etkinliğinde en yüksek puanı al."
+      },
+      "es-ES": {
+        "name": "Evento semanal",
+        "description": "Consigue la mayor puntuación en el evento semanal."
+      },
+      "de-DE": {
+        "name": "Wochenevent",
+        "description": "Hole möglichst viele Punkte im Wochenevent."
+      },
+      "fr-FR": {
+        "name": "Événement hebdomadaire",
+        "description": "Marque le plus de points possible pendant l’événement de la semaine."
+      },
+      "ja": {
+        "name": "週間イベント",
+        "description": "今週のイベントでハイスコアを目指そう。"
+      },
+      "pt-BR": {
+        "name": "Evento semanal",
+        "description": "Faça o máximo de pontos no evento da semana."
+      }
+    }
+  },
+  "achievements": [
+    {
+      "id": "droprush.achievement.firstRush.v1",
+      "referenceName": "First Rush",
+      "points": 10,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.firstRush.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "First Rush",
+          "beforeEarnedDescription": "Finish a round with a score.",
+          "afterEarnedDescription": "You finished your first scoring round!"
+        },
+        "tr": {
+          "name": "İlk Tur",
+          "beforeEarnedDescription": "Puan alarak bir turu bitir.",
+          "afterEarnedDescription": "İlk puanlı turunu bitirdin!"
+        },
+        "es-ES": {
+          "name": "Primer impulso",
+          "beforeEarnedDescription": "Termina una ronda con puntos.",
+          "afterEarnedDescription": "¡Terminaste tu primera ronda con puntos!"
+        },
+        "de-DE": {
+          "name": "Erster Anlauf",
+          "beforeEarnedDescription": "Beende eine Runde mit Punkten.",
+          "afterEarnedDescription": "Erste Runde mit Punkten geschafft!"
+        },
+        "fr-FR": {
+          "name": "Premier élan",
+          "beforeEarnedDescription": "Termine une partie avec des points.",
+          "afterEarnedDescription": "Première partie avec des points réussie !"
+        },
+        "ja": {
+          "name": "初チャレンジ",
+          "beforeEarnedDescription": "スコアを獲得して1回プレイを終えよう。",
+          "afterEarnedDescription": "初めて得点してプレイを終えた！"
+        },
+        "pt-BR": {
+          "name": "Primeiro impulso",
+          "beforeEarnedDescription": "Conclua uma rodada com pontos.",
+          "afterEarnedDescription": "Você terminou sua primeira rodada com pontos!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.chainReaction.v1",
+      "referenceName": "Chain Reaction",
+      "points": 15,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.chainReaction.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Chain Reaction",
+          "beforeEarnedDescription": "Reach a ×4 combo.",
+          "afterEarnedDescription": "You hit a ×4 combo!"
+        },
+        "tr": {
+          "name": "Zincirleme Tepki",
+          "beforeEarnedDescription": "×4 kombo yap.",
+          "afterEarnedDescription": "×4 kombo yaptın!"
+        },
+        "es-ES": {
+          "name": "Reacción en cadena",
+          "beforeEarnedDescription": "Consigue un combo de ×4.",
+          "afterEarnedDescription": "¡Combo de ×4 logrado!"
+        },
+        "de-DE": {
+          "name": "Kettenreaktion",
+          "beforeEarnedDescription": "Schaffe eine ×4-Kombo.",
+          "afterEarnedDescription": "×4-Kombo geschafft!"
+        },
+        "fr-FR": {
+          "name": "Réaction en chaîne",
+          "beforeEarnedDescription": "Réalise un combo ×4.",
+          "afterEarnedDescription": "Combo ×4 réussi !"
+        },
+        "ja": {
+          "name": "連鎖反応",
+          "beforeEarnedDescription": "4コンボを達成しよう。",
+          "afterEarnedDescription": "4コンボ達成！"
+        },
+        "pt-BR": {
+          "name": "Reação em cadeia",
+          "beforeEarnedDescription": "Faça um combo de ×4.",
+          "afterEarnedDescription": "Combo de ×4 alcançado!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.unstoppable.v1",
+      "referenceName": "Unstoppable",
+      "points": 35,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.unstoppable.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Unstoppable",
+          "beforeEarnedDescription": "Reach a ×8 combo.",
+          "afterEarnedDescription": "You hit a ×8 combo!"
+        },
+        "tr": {
+          "name": "Durdurulamaz",
+          "beforeEarnedDescription": "×8 kombo yap.",
+          "afterEarnedDescription": "×8 kombo yaptın!"
+        },
+        "es-ES": {
+          "name": "Imparable",
+          "beforeEarnedDescription": "Consigue un combo de ×8.",
+          "afterEarnedDescription": "¡Combo de ×8 logrado!"
+        },
+        "de-DE": {
+          "name": "Unaufhaltsam",
+          "beforeEarnedDescription": "Schaffe eine ×8-Kombo.",
+          "afterEarnedDescription": "×8-Kombo geschafft!"
+        },
+        "fr-FR": {
+          "name": "Inarrêtable",
+          "beforeEarnedDescription": "Réalise un combo ×8.",
+          "afterEarnedDescription": "Combo ×8 réussi !"
+        },
+        "ja": {
+          "name": "止まらない勢い",
+          "beforeEarnedDescription": "8コンボを達成しよう。",
+          "afterEarnedDescription": "8コンボ達成！"
+        },
+        "pt-BR": {
+          "name": "Imparável",
+          "beforeEarnedDescription": "Faça um combo de ×8.",
+          "afterEarnedDescription": "Combo de ×8 alcançado!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.blastOff.v1",
+      "referenceName": "Blast Off",
+      "points": 10,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.blastOff.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Blast Off",
+          "beforeEarnedDescription": "Trigger a Cross Blast with four blocks.",
+          "afterEarnedDescription": "Your first Cross Blast!"
+        },
+        "tr": {
+          "name": "İlk Artı",
+          "beforeEarnedDescription": "4 blokla bir artı patlaması yap.",
+          "afterEarnedDescription": "İlk artı patlamanı yaptın!"
+        },
+        "es-ES": {
+          "name": "Primer cruce",
+          "beforeEarnedDescription": "Activa una explosión en cruz con 4 bloques.",
+          "afterEarnedDescription": "¡Tu primera explosión en cruz!"
+        },
+        "de-DE": {
+          "name": "Kreuzstart",
+          "beforeEarnedDescription": "Löse mit 4 Blöcken eine Kreuzexplosion aus.",
+          "afterEarnedDescription": "Deine erste Kreuzexplosion!"
+        },
+        "fr-FR": {
+          "name": "Premier croisement",
+          "beforeEarnedDescription": "Déclenche une explosion en croix avec 4 blocs.",
+          "afterEarnedDescription": "Première explosion en croix !"
+        },
+        "ja": {
+          "name": "初の十字消し",
+          "beforeEarnedDescription": "ブロック4個で十字消しを発動しよう。",
+          "afterEarnedDescription": "初の十字消し成功！"
+        },
+        "pt-BR": {
+          "name": "Primeira cruz",
+          "beforeEarnedDescription": "Ative uma explosão em cruz com 4 blocos.",
+          "afterEarnedDescription": "Sua primeira explosão em cruz!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.crossfire.v1",
+      "referenceName": "Crossfire",
+      "points": 40,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.crossfire.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Crossfire",
+          "beforeEarnedDescription": "Trigger 100 Cross Blasts.",
+          "afterEarnedDescription": "100 Cross Blasts triggered!"
+        },
+        "tr": {
+          "name": "Çapraz Ateş",
+          "beforeEarnedDescription": "100 artı patlaması yap.",
+          "afterEarnedDescription": "100 artı patlaması yaptın!"
+        },
+        "es-ES": {
+          "name": "Fuego cruzado",
+          "beforeEarnedDescription": "Activa 100 explosiones en cruz.",
+          "afterEarnedDescription": "¡100 explosiones en cruz activadas!"
+        },
+        "de-DE": {
+          "name": "Kreuzfeuer",
+          "beforeEarnedDescription": "Löse 100 Kreuzexplosionen aus.",
+          "afterEarnedDescription": "100 Kreuzexplosionen geschafft!"
+        },
+        "fr-FR": {
+          "name": "Feu croisé",
+          "beforeEarnedDescription": "Déclenche 100 explosions en croix.",
+          "afterEarnedDescription": "100 explosions en croix réussies !"
+        },
+        "ja": {
+          "name": "十字の達人",
+          "beforeEarnedDescription": "十字消しを100回発動しよう。",
+          "afterEarnedDescription": "十字消し100回達成！"
+        },
+        "pt-BR": {
+          "name": "Fogo cruzado",
+          "beforeEarnedDescription": "Ative 100 explosões em cruz.",
+          "afterEarnedDescription": "100 explosões em cruz ativadas!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.cleanSweep.v1",
+      "referenceName": "Clean Sweep",
+      "points": 15,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.cleanSweep.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Clean Sweep",
+          "beforeEarnedDescription": "Clear the board with 5 or more blocks.",
+          "afterEarnedDescription": "You cleared the board!"
+        },
+        "tr": {
+          "name": "Tertemiz",
+          "beforeEarnedDescription": "5 veya daha fazla blokla tahtayı temizle.",
+          "afterEarnedDescription": "Tahtayı temizledin!"
+        },
+        "es-ES": {
+          "name": "Barrido total",
+          "beforeEarnedDescription": "Despeja el tablero con 5 bloques o más.",
+          "afterEarnedDescription": "¡Tablero despejado!"
+        },
+        "de-DE": {
+          "name": "Freies Feld",
+          "beforeEarnedDescription": "Räume mit mindestens 5 Blöcken das Feld ab.",
+          "afterEarnedDescription": "Feld abgeräumt!"
+        },
+        "fr-FR": {
+          "name": "Table rase",
+          "beforeEarnedDescription": "Vide le plateau avec au moins 5 blocs.",
+          "afterEarnedDescription": "Plateau vidé !"
+        },
+        "ja": {
+          "name": "一掃",
+          "beforeEarnedDescription": "ブロック5個以上で盤面を全消ししよう。",
+          "afterEarnedDescription": "全消し成功！"
+        },
+        "pt-BR": {
+          "name": "Limpeza total",
+          "beforeEarnedDescription": "Limpe o tabuleiro com 5 ou mais blocos.",
+          "afterEarnedDescription": "Tabuleiro limpo!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.starfall.v1",
+      "referenceName": "Starfall",
+      "points": 40,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.starfall.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Starfall",
+          "beforeEarnedDescription": "Trigger 25 Board Clears.",
+          "afterEarnedDescription": "25 boards cleared!"
+        },
+        "tr": {
+          "name": "Yıldız Yağmuru",
+          "beforeEarnedDescription": "Tahtayı 25 kez temizle.",
+          "afterEarnedDescription": "Tahtayı 25 kez temizledin!"
+        },
+        "es-ES": {
+          "name": "Lluvia de estrellas",
+          "beforeEarnedDescription": "Despeja el tablero 25 veces.",
+          "afterEarnedDescription": "¡25 tableros despejados!"
+        },
+        "de-DE": {
+          "name": "Sternenregen",
+          "beforeEarnedDescription": "Räume das Feld 25-mal ab.",
+          "afterEarnedDescription": "25 Felder abgeräumt!"
+        },
+        "fr-FR": {
+          "name": "Pluie d’étoiles",
+          "beforeEarnedDescription": "Vide le plateau 25 fois.",
+          "afterEarnedDescription": "25 plateaux vidés !"
+        },
+        "ja": {
+          "name": "星降る空",
+          "beforeEarnedDescription": "全消しを25回達成しよう。",
+          "afterEarnedDescription": "全消し25回達成！"
+        },
+        "pt-BR": {
+          "name": "Chuva de estrelas",
+          "beforeEarnedDescription": "Limpe o tabuleiro 25 vezes.",
+          "afterEarnedDescription": "25 tabuleiros limpos!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.breaker.v1",
+      "referenceName": "Block Breaker",
+      "points": 20,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.breaker.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Block Breaker",
+          "beforeEarnedDescription": "Pop 1,000 blocks.",
+          "afterEarnedDescription": "1,000 blocks popped!"
+        },
+        "tr": {
+          "name": "Blok Kıran",
+          "beforeEarnedDescription": "1.000 blok patlat.",
+          "afterEarnedDescription": "1.000 blok patlattın!"
+        },
+        "es-ES": {
+          "name": "Rompebloques",
+          "beforeEarnedDescription": "Elimina 1000 bloques.",
+          "afterEarnedDescription": "¡1000 bloques eliminados!"
+        },
+        "de-DE": {
+          "name": "Blockbrecher",
+          "beforeEarnedDescription": "Lass 1.000 Blöcke platzen.",
+          "afterEarnedDescription": "1.000 Blöcke geplatzt!"
+        },
+        "fr-FR": {
+          "name": "Brise-blocs",
+          "beforeEarnedDescription": "Fais éclater 1 000 blocs.",
+          "afterEarnedDescription": "1 000 blocs éclatés !"
+        },
+        "ja": {
+          "name": "ブロック崩し",
+          "beforeEarnedDescription": "ブロックを1,000個消そう。",
+          "afterEarnedDescription": "ブロック1,000個達成！"
+        },
+        "pt-BR": {
+          "name": "Quebra-blocos",
+          "beforeEarnedDescription": "Estoure 1.000 blocos.",
+          "afterEarnedDescription": "1.000 blocos estourados!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.demolition.v1",
+      "referenceName": "Demolition",
+      "points": 50,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.demolition.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Demolition",
+          "beforeEarnedDescription": "Pop 10,000 blocks.",
+          "afterEarnedDescription": "10,000 blocks popped!"
+        },
+        "tr": {
+          "name": "Yıkım Ustası",
+          "beforeEarnedDescription": "10.000 blok patlat.",
+          "afterEarnedDescription": "10.000 blok patlattın!"
+        },
+        "es-ES": {
+          "name": "Demolición",
+          "beforeEarnedDescription": "Elimina 10 000 bloques.",
+          "afterEarnedDescription": "¡10 000 bloques eliminados!"
+        },
+        "de-DE": {
+          "name": "Abrissprofi",
+          "beforeEarnedDescription": "Lass 10.000 Blöcke platzen.",
+          "afterEarnedDescription": "10.000 Blöcke geplatzt!"
+        },
+        "fr-FR": {
+          "name": "Démolition",
+          "beforeEarnedDescription": "Fais éclater 10 000 blocs.",
+          "afterEarnedDescription": "10 000 blocs éclatés !"
+        },
+        "ja": {
+          "name": "解体の達人",
+          "beforeEarnedDescription": "ブロックを10,000個消そう。",
+          "afterEarnedDescription": "ブロック10,000個達成！"
+        },
+        "pt-BR": {
+          "name": "Demolição",
+          "beforeEarnedDescription": "Estoure 10.000 blocos.",
+          "afterEarnedDescription": "10.000 blocos estourados!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.highRoller.v1",
+      "referenceName": "Six Figures",
+      "points": 25,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.highRoller.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Six Figures",
+          "beforeEarnedDescription": "Score 100,000 in one round.",
+          "afterEarnedDescription": "You scored 100,000!"
+        },
+        "tr": {
+          "name": "Altı Hane",
+          "beforeEarnedDescription": "Bir turda 100.000 puan al.",
+          "afterEarnedDescription": "100.000 puana ulaştın!"
+        },
+        "es-ES": {
+          "name": "Seis cifras",
+          "beforeEarnedDescription": "Logra 100 000 puntos en una ronda.",
+          "afterEarnedDescription": "¡100 000 puntos logrados!"
+        },
+        "de-DE": {
+          "name": "Sechsstellig",
+          "beforeEarnedDescription": "Hole 100.000 Punkte in einer Runde.",
+          "afterEarnedDescription": "100.000 Punkte erreicht!"
+        },
+        "fr-FR": {
+          "name": "Six chiffres",
+          "beforeEarnedDescription": "Marque 100 000 points en une partie.",
+          "afterEarnedDescription": "100 000 points atteints !"
+        },
+        "ja": {
+          "name": "6桁の壁",
+          "beforeEarnedDescription": "1回のプレイで10万点を獲得しよう。",
+          "afterEarnedDescription": "10万点達成！"
+        },
+        "pt-BR": {
+          "name": "Seis dígitos",
+          "beforeEarnedDescription": "Faça 100.000 pontos em uma rodada.",
+          "afterEarnedDescription": "Você fez 100.000 pontos!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.millionaire.v1",
+      "referenceName": "Millionaire",
+      "points": 70,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.millionaire.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Millionaire",
+          "beforeEarnedDescription": "Score 1,000,000 in one round.",
+          "afterEarnedDescription": "You scored a million!"
+        },
+        "tr": {
+          "name": "Milyoner",
+          "beforeEarnedDescription": "Bir turda 1.000.000 puan al.",
+          "afterEarnedDescription": "Bir milyon puana ulaştın!"
+        },
+        "es-ES": {
+          "name": "Millonario",
+          "beforeEarnedDescription": "Logra 1 000 000 de puntos en una ronda.",
+          "afterEarnedDescription": "¡Un millón de puntos!"
+        },
+        "de-DE": {
+          "name": "Millionär",
+          "beforeEarnedDescription": "Hole 1.000.000 Punkte in einer Runde.",
+          "afterEarnedDescription": "Eine Million Punkte geschafft!"
+        },
+        "fr-FR": {
+          "name": "Millionnaire",
+          "beforeEarnedDescription": "Marque 1 000 000 de points en une partie.",
+          "afterEarnedDescription": "Un million de points !"
+        },
+        "ja": {
+          "name": "ミリオネア",
+          "beforeEarnedDescription": "1回のプレイで100万点を獲得しよう。",
+          "afterEarnedDescription": "100万点達成！"
+        },
+        "pt-BR": {
+          "name": "Milionário",
+          "beforeEarnedDescription": "Faça 1.000.000 de pontos em uma rodada.",
+          "afterEarnedDescription": "Você fez um milhão de pontos!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.survivor.v1",
+      "referenceName": "Survivor",
+      "points": 40,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.survivor.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Survivor",
+          "beforeEarnedDescription": "Last 10 minutes in Endless Flow.",
+          "afterEarnedDescription": "You lasted 10 minutes!"
+        },
+        "tr": {
+          "name": "Dirençli",
+          "beforeEarnedDescription": "Sınırsız Akış’ta 10 dakika dayan.",
+          "afterEarnedDescription": "10 dakika dayandın!"
+        },
+        "es-ES": {
+          "name": "Superviviente",
+          "beforeEarnedDescription": "Aguanta 10 minutos en Flujo infinito.",
+          "afterEarnedDescription": "¡Aguantaste 10 minutos!"
+        },
+        "de-DE": {
+          "name": "Überlebenskünstler",
+          "beforeEarnedDescription": "Halte im Endlosmodus 10 Minuten durch.",
+          "afterEarnedDescription": "10 Minuten durchgehalten!"
+        },
+        "fr-FR": {
+          "name": "Survie",
+          "beforeEarnedDescription": "Tiens 10 minutes en Flux infini.",
+          "afterEarnedDescription": "Tu as tenu 10 minutes !"
+        },
+        "ja": {
+          "name": "サバイバー",
+          "beforeEarnedDescription": "エンドレスで10分間生き残ろう。",
+          "afterEarnedDescription": "10分間生存！"
+        },
+        "pt-BR": {
+          "name": "Sobrevivente",
+          "beforeEarnedDescription": "Resista por 10 minutos no Fluxo infinito.",
+          "afterEarnedDescription": "Você resistiu por 10 minutos!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.overdrive.v1",
+      "referenceName": "Overdrive",
+      "points": 50,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.overdrive.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Overdrive",
+          "beforeEarnedDescription": "Reach level 51 in Endless Flow.",
+          "afterEarnedDescription": "You reached level 51!"
+        },
+        "tr": {
+          "name": "Tam Gaz",
+          "beforeEarnedDescription": "Sınırsız Akış’ta 51. seviyeye ulaş.",
+          "afterEarnedDescription": "51. seviyeye ulaştın!"
+        },
+        "es-ES": {
+          "name": "A toda máquina",
+          "beforeEarnedDescription": "Llega al nivel 51 en Flujo infinito.",
+          "afterEarnedDescription": "¡Llegaste al nivel 51!"
+        },
+        "de-DE": {
+          "name": "Vollgas",
+          "beforeEarnedDescription": "Erreiche Level 51 im Endlosmodus.",
+          "afterEarnedDescription": "Level 51 erreicht!"
+        },
+        "fr-FR": {
+          "name": "À plein régime",
+          "beforeEarnedDescription": "Atteins le niveau 51 en Flux infini.",
+          "afterEarnedDescription": "Niveau 51 atteint !"
+        },
+        "ja": {
+          "name": "フルスピード",
+          "beforeEarnedDescription": "エンドレスでレベル51に到達しよう。",
+          "afterEarnedDescription": "レベル51到達！"
+        },
+        "pt-BR": {
+          "name": "A todo vapor",
+          "beforeEarnedDescription": "Chegue ao nível 51 no Fluxo infinito.",
+          "afterEarnedDescription": "Você chegou ao nível 51!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.speedDemon.v1",
+      "referenceName": "Speed Demon",
+      "points": 35,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.speedDemon.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Speed Demon",
+          "beforeEarnedDescription": "Score 40,000 in a Blitz round.",
+          "afterEarnedDescription": "40,000 Blitz points!"
+        },
+        "tr": {
+          "name": "Hız Tutkunu",
+          "beforeEarnedDescription": "Bir Blitz turunda 40.000 puan al.",
+          "afterEarnedDescription": "Blitz’te 40.000 puana ulaştın!"
+        },
+        "es-ES": {
+          "name": "Pura velocidad",
+          "beforeEarnedDescription": "Logra 40 000 puntos en una ronda de Blitz.",
+          "afterEarnedDescription": "¡40 000 puntos en Blitz!"
+        },
+        "de-DE": {
+          "name": "Tempo-Teufel",
+          "beforeEarnedDescription": "Hole 40.000 Punkte in einer Blitz-Runde.",
+          "afterEarnedDescription": "40.000 Blitz-Punkte erreicht!"
+        },
+        "fr-FR": {
+          "name": "As de la vitesse",
+          "beforeEarnedDescription": "Marque 40 000 points en une partie de Blitz.",
+          "afterEarnedDescription": "40 000 points en Blitz !"
+        },
+        "ja": {
+          "name": "スピードスター",
+          "beforeEarnedDescription": "ブリッツの1回のプレイで4万点を獲得しよう。",
+          "afterEarnedDescription": "ブリッツで4万点達成！"
+        },
+        "pt-BR": {
+          "name": "Velocista",
+          "beforeEarnedDescription": "Faça 40.000 pontos em uma rodada de Blitz.",
+          "afterEarnedDescription": "40.000 pontos no Blitz!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.extraTime.v1",
+      "referenceName": "Overtime",
+      "points": 30,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.extraTime.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Overtime",
+          "beforeEarnedDescription": "Play for 140 seconds in one Blitz round.",
+          "afterEarnedDescription": "You played 20 extra seconds!"
+        },
+        "tr": {
+          "name": "Uzatmalar",
+          "beforeEarnedDescription": "Tek bir Blitz turunda 140 saniye oyna.",
+          "afterEarnedDescription": "20 saniye fazladan oynadın!"
+        },
+        "es-ES": {
+          "name": "Prórroga",
+          "beforeEarnedDescription": "Juega 140 segundos en una ronda de Blitz.",
+          "afterEarnedDescription": "¡Jugaste 20 segundos extra!"
+        },
+        "de-DE": {
+          "name": "Verlängerung",
+          "beforeEarnedDescription": "Spiele eine Blitz-Runde lang 140 Sekunden.",
+          "afterEarnedDescription": "20 Sekunden länger gespielt!"
+        },
+        "fr-FR": {
+          "name": "Prolongation",
+          "beforeEarnedDescription": "Joue 140 secondes en une seule partie de Blitz.",
+          "afterEarnedDescription": "Tu as joué 20 secondes de plus !"
+        },
+        "ja": {
+          "name": "延長戦",
+          "beforeEarnedDescription": "ブリッツで1回のプレイを140秒続けよう。",
+          "afterEarnedDescription": "20秒の延長に成功！"
+        },
+        "pt-BR": {
+          "name": "Prorrogação",
+          "beforeEarnedDescription": "Jogue por 140 segundos em uma rodada de Blitz.",
+          "afterEarnedDescription": "Você jogou 20 segundos a mais!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.perfectDay.v1",
+      "referenceName": "Perfect Day",
+      "points": 20,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.perfectDay.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Perfect Day",
+          "beforeEarnedDescription": "Finish all 100 drops in Daily Seed.",
+          "afterEarnedDescription": "You made it through 100 drops!"
+        },
+        "tr": {
+          "name": "Kusursuz Gün",
+          "beforeEarnedDescription": "Günlük Meydan Okuma’da 100 bloğu da tamamla.",
+          "afterEarnedDescription": "100 bloğu da tamamladın!"
+        },
+        "es-ES": {
+          "name": "Día perfecto",
+          "beforeEarnedDescription": "Completa las 100 caídas de la Secuencia diaria.",
+          "afterEarnedDescription": "¡Completaste las 100 caídas!"
+        },
+        "de-DE": {
+          "name": "Perfekter Tag",
+          "beforeEarnedDescription": "Schaffe alle 100 Blöcke der Tagesfolge.",
+          "afterEarnedDescription": "Alle 100 Blöcke geschafft!"
+        },
+        "fr-FR": {
+          "name": "Journée parfaite",
+          "beforeEarnedDescription": "Termine les 100 chutes de la Séquence du jour.",
+          "afterEarnedDescription": "100 chutes terminées !"
+        },
+        "ja": {
+          "name": "完璧な一日",
+          "beforeEarnedDescription": "デイリーチャレンジで100個のブロックを最後まで乗り切ろう。",
+          "afterEarnedDescription": "ブロック100個を乗り切った！"
+        },
+        "pt-BR": {
+          "name": "Dia perfeito",
+          "beforeEarnedDescription": "Conclua as 100 quedas da Sequência diária.",
+          "afterEarnedDescription": "Você concluiu as 100 quedas!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.dedicated.v1",
+      "referenceName": "Dedicated",
+      "points": 50,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.dedicated.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Dedicated",
+          "beforeEarnedDescription": "Complete Daily Seed 7 days in a row.",
+          "afterEarnedDescription": "Seven daily challenges in a row!"
+        },
+        "tr": {
+          "name": "Kararlı",
+          "beforeEarnedDescription": "Günlük Meydan Okuma’yı 7 gün üst üste tamamla.",
+          "afterEarnedDescription": "Üst üste 7 günlük meydan okumayı bitirdin!"
+        },
+        "es-ES": {
+          "name": "Constancia",
+          "beforeEarnedDescription": "Completa la Secuencia diaria 7 días seguidos.",
+          "afterEarnedDescription": "¡Siete secuencias diarias seguidas!"
+        },
+        "de-DE": {
+          "name": "Dranbleiben",
+          "beforeEarnedDescription": "Schaffe die Tagesfolge an 7 Tagen in Folge.",
+          "afterEarnedDescription": "Sieben Tagesfolgen am Stück!"
+        },
+        "fr-FR": {
+          "name": "Assiduité",
+          "beforeEarnedDescription": "Termine la Séquence du jour 7 jours de suite.",
+          "afterEarnedDescription": "Sept séquences quotidiennes d’affilée !"
+        },
+        "ja": {
+          "name": "継続の力",
+          "beforeEarnedDescription": "デイリーチャレンジを7日連続でクリアしよう。",
+          "afterEarnedDescription": "7日連続クリア！"
+        },
+        "pt-BR": {
+          "name": "Dedicação",
+          "beforeEarnedDescription": "Conclua a Sequência diária por 7 dias seguidos.",
+          "afterEarnedDescription": "Sete sequências diárias seguidas!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.allRounder.v1",
+      "referenceName": "All-Rounder",
+      "points": 20,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.allRounder.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "All-Rounder",
+          "beforeEarnedDescription": "Finish a scoring round in each main mode and the weekly event.",
+          "afterEarnedDescription": "All modes and the weekly event completed!"
+        },
+        "tr": {
+          "name": "Her Telden",
+          "beforeEarnedDescription": "Üç ana modda ve haftalık etkinlikte puan alarak birer tur bitir.",
+          "afterEarnedDescription": "Tüm modlarda ve haftalık etkinlikte tur bitirdin!"
+        },
+        "es-ES": {
+          "name": "Todoterreno",
+          "beforeEarnedDescription": "Termina una ronda con puntos en cada modo y en el evento semanal.",
+          "afterEarnedDescription": "¡Todos los modos y el evento semanal completados!"
+        },
+        "de-DE": {
+          "name": "Alleskönner",
+          "beforeEarnedDescription": "Beende in jedem Modus und im Wochenevent je eine Runde mit Punkten.",
+          "afterEarnedDescription": "Alle Modi und das Wochenevent geschafft!"
+        },
+        "fr-FR": {
+          "name": "Polyvalence",
+          "beforeEarnedDescription": "Termine une partie avec des points dans chaque mode et lors de l’événement de la semaine.",
+          "afterEarnedDescription": "Tous les modes et l’événement de la semaine terminés !"
+        },
+        "ja": {
+          "name": "オールラウンダー",
+          "beforeEarnedDescription": "3つのモードと週間イベントですべて得点してプレイを終えよう。",
+          "afterEarnedDescription": "全モードと週間イベントを達成！"
+        },
+        "pt-BR": {
+          "name": "Versatilidade",
+          "beforeEarnedDescription": "Termine uma rodada com pontos em cada modo e no evento semanal.",
+          "afterEarnedDescription": "Todos os modos e o evento semanal concluídos!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.collector.v1",
+      "referenceName": "Collector",
+      "points": 30,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.collector.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Collector",
+          "beforeEarnedDescription": "Unlock 8 cosmetic items.",
+          "afterEarnedDescription": "You unlocked 8 cosmetic items!"
+        },
+        "tr": {
+          "name": "Koleksiyoncu",
+          "beforeEarnedDescription": "8 kozmetik öğenin kilidini aç.",
+          "afterEarnedDescription": "8 kozmetik öğe açtın!"
+        },
+        "es-ES": {
+          "name": "Coleccionista",
+          "beforeEarnedDescription": "Desbloquea 8 objetos cosméticos.",
+          "afterEarnedDescription": "¡8 objetos cosméticos desbloqueados!"
+        },
+        "de-DE": {
+          "name": "Sammler",
+          "beforeEarnedDescription": "Schalte 8 Designs frei.",
+          "afterEarnedDescription": "8 Designs freigeschaltet!"
+        },
+        "fr-FR": {
+          "name": "Collectionneur",
+          "beforeEarnedDescription": "Débloque 8 éléments cosmétiques.",
+          "afterEarnedDescription": "8 éléments cosmétiques débloqués !"
+        },
+        "ja": {
+          "name": "コレクター",
+          "beforeEarnedDescription": "カスタマイズアイテムを8個解放しよう。",
+          "afterEarnedDescription": "アイテム8個を解放！"
+        },
+        "pt-BR": {
+          "name": "Colecionador",
+          "beforeEarnedDescription": "Desbloqueie 8 itens cosméticos.",
+          "afterEarnedDescription": "Você desbloqueou 8 itens cosméticos!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.trendsetter.v1",
+      "referenceName": "Trendsetter",
+      "points": 55,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.trendsetter.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Trendsetter",
+          "beforeEarnedDescription": "Unlock 18 cosmetic items.",
+          "afterEarnedDescription": "You unlocked 18 cosmetic items!"
+        },
+        "tr": {
+          "name": "Tarz Sahibi",
+          "beforeEarnedDescription": "18 kozmetik öğenin kilidini aç.",
+          "afterEarnedDescription": "18 kozmetik öğe açtın!"
+        },
+        "es-ES": {
+          "name": "Pura moda",
+          "beforeEarnedDescription": "Desbloquea 18 objetos cosméticos.",
+          "afterEarnedDescription": "¡18 objetos cosméticos desbloqueados!"
+        },
+        "de-DE": {
+          "name": "Trendsetter",
+          "beforeEarnedDescription": "Schalte 18 Designs frei.",
+          "afterEarnedDescription": "18 Designs freigeschaltet!"
+        },
+        "fr-FR": {
+          "name": "Tendance",
+          "beforeEarnedDescription": "Débloque 18 éléments cosmétiques.",
+          "afterEarnedDescription": "18 éléments cosmétiques débloqués !"
+        },
+        "ja": {
+          "name": "おしゃれ上級者",
+          "beforeEarnedDescription": "カスタマイズアイテムを18個解放しよう。",
+          "afterEarnedDescription": "アイテム18個を解放！"
+        },
+        "pt-BR": {
+          "name": "Estilo próprio",
+          "beforeEarnedDescription": "Desbloqueie 18 itens cosméticos.",
+          "afterEarnedDescription": "Você desbloqueou 18 itens cosméticos!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.regular.v1",
+      "referenceName": "Regular",
+      "points": 35,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.regular.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Regular",
+          "beforeEarnedDescription": "Build a 14-day login streak.",
+          "afterEarnedDescription": "Your login streak reached 14 days!"
+        },
+        "tr": {
+          "name": "Müdavim",
+          "beforeEarnedDescription": "14 günlük giriş serisi yap.",
+          "afterEarnedDescription": "Giriş serin 14 güne ulaştı!"
+        },
+        "es-ES": {
+          "name": "Habitual",
+          "beforeEarnedDescription": "Consigue una racha de acceso de 14 días.",
+          "afterEarnedDescription": "¡Racha de 14 días alcanzada!"
+        },
+        "de-DE": {
+          "name": "Stammgast",
+          "beforeEarnedDescription": "Erreiche eine Anmeldeserie von 14 Tagen.",
+          "afterEarnedDescription": "Anmeldeserie von 14 Tagen erreicht!"
+        },
+        "fr-FR": {
+          "name": "Fidélité",
+          "beforeEarnedDescription": "Atteins une série de 14 jours de connexion.",
+          "afterEarnedDescription": "14 jours de connexion atteints !"
+        },
+        "ja": {
+          "name": "常連",
+          "beforeEarnedDescription": "ログイン記録を14日まで伸ばそう。",
+          "afterEarnedDescription": "ログイン記録14日達成！"
+        },
+        "pt-BR": {
+          "name": "Presença garantida",
+          "beforeEarnedDescription": "Alcance uma sequência de 14 dias de acesso.",
+          "afterEarnedDescription": "Você alcançou 14 dias de acesso!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.taskmaster.v1",
+      "referenceName": "Taskmaster",
+      "points": 35,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.taskmaster.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Taskmaster",
+          "beforeEarnedDescription": "Complete 30 daily missions.",
+          "afterEarnedDescription": "30 daily missions complete!"
+        },
+        "tr": {
+          "name": "Görev Ustası",
+          "beforeEarnedDescription": "30 günlük görev tamamla.",
+          "afterEarnedDescription": "30 günlük görev tamamladın!"
+        },
+        "es-ES": {
+          "name": "Misión cumplida",
+          "beforeEarnedDescription": "Completa 30 misiones diarias.",
+          "afterEarnedDescription": "¡30 misiones diarias completadas!"
+        },
+        "de-DE": {
+          "name": "Aufgabenprofi",
+          "beforeEarnedDescription": "Schließe 30 Tagesaufgaben ab.",
+          "afterEarnedDescription": "30 Tagesaufgaben geschafft!"
+        },
+        "fr-FR": {
+          "name": "Maître des missions",
+          "beforeEarnedDescription": "Termine 30 missions quotidiennes.",
+          "afterEarnedDescription": "30 missions quotidiennes terminées !"
+        },
+        "ja": {
+          "name": "ミッション名人",
+          "beforeEarnedDescription": "デイリーミッションを30個達成しよう。",
+          "afterEarnedDescription": "デイリーミッション30個達成！"
+        },
+        "pt-BR": {
+          "name": "Mestre das missões",
+          "beforeEarnedDescription": "Conclua 30 missões diárias.",
+          "afterEarnedDescription": "30 missões diárias concluídas!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.sevenStars.v1",
+      "referenceName": "Seven Stars",
+      "points": 35,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.sevenStars.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Seven Stars",
+          "beforeEarnedDescription": "Finish all three missions on 7 different days.",
+          "afterEarnedDescription": "Seven days of full mission sets!"
+        },
+        "tr": {
+          "name": "Yedi Yıldız",
+          "beforeEarnedDescription": "7 farklı günde üç görevi de tamamla.",
+          "afterEarnedDescription": "7 farklı günde tüm görevleri bitirdin!"
+        },
+        "es-ES": {
+          "name": "Siete estrellas",
+          "beforeEarnedDescription": "Completa las tres misiones en 7 días distintos.",
+          "afterEarnedDescription": "¡Todas las misiones de 7 días!"
+        },
+        "de-DE": {
+          "name": "Sieben Sterne",
+          "beforeEarnedDescription": "Löse an 7 verschiedenen Tagen alle drei Aufgaben.",
+          "afterEarnedDescription": "An 7 Tagen alle Aufgaben geschafft!"
+        },
+        "fr-FR": {
+          "name": "Sept étoiles",
+          "beforeEarnedDescription": "Termine les trois missions sur 7 jours différents.",
+          "afterEarnedDescription": "Toutes les missions de 7 jours terminées !"
+        },
+        "ja": {
+          "name": "七つ星",
+          "beforeEarnedDescription": "7日分のミッションを毎日3つずつ達成しよう。",
+          "afterEarnedDescription": "7日分の全ミッション達成！"
+        },
+        "pt-BR": {
+          "name": "Sete estrelas",
+          "beforeEarnedDescription": "Conclua as três missões em 7 dias diferentes.",
+          "afterEarnedDescription": "Todas as missões em 7 dias!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.personalBest.v1",
+      "referenceName": "Record Chaser",
+      "points": 25,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.personalBest.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Record Chaser",
+          "beforeEarnedDescription": "Set 10 personal bests in finished rounds.",
+          "afterEarnedDescription": "You finished 10 rounds with new records!"
+        },
+        "tr": {
+          "name": "Rekor Peşinde",
+          "beforeEarnedDescription": "10 turu kişisel rekorla bitir.",
+          "afterEarnedDescription": "10 turu kişisel rekorla bitirdin!"
+        },
+        "es-ES": {
+          "name": "Cazarécords",
+          "beforeEarnedDescription": "Termina 10 rondas con un récord personal.",
+          "afterEarnedDescription": "¡10 rondas con nuevo récord!"
+        },
+        "de-DE": {
+          "name": "Rekordjagd",
+          "beforeEarnedDescription": "Beende 10 Runden mit persönlichem Rekord.",
+          "afterEarnedDescription": "10 Runden mit neuem Rekord!"
+        },
+        "fr-FR": {
+          "name": "Chasse aux records",
+          "beforeEarnedDescription": "Termine 10 parties avec un record personnel.",
+          "afterEarnedDescription": "10 parties avec un nouveau record !"
+        },
+        "ja": {
+          "name": "記録への挑戦",
+          "beforeEarnedDescription": "自己ベストを出して10回プレイを終えよう。",
+          "afterEarnedDescription": "自己ベスト10回達成！"
+        },
+        "pt-BR": {
+          "name": "Caça aos recordes",
+          "beforeEarnedDescription": "Termine 10 rodadas com um recorde pessoal.",
+          "afterEarnedDescription": "10 rodadas com um novo recorde!"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.rushLegend.v1",
+      "referenceName": "Rush Legend",
+      "points": 100,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.rushLegend.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Rush Legend",
+          "beforeEarnedDescription": "Reach career level 100.",
+          "afterEarnedDescription": "You reached the highest career level!"
+        },
+        "tr": {
+          "name": "Rush Efsanesi",
+          "beforeEarnedDescription": "Kariyerinde 100. seviyeye ulaş.",
+          "afterEarnedDescription": "En yüksek kariyer seviyesine ulaştın!"
+        },
+        "es-ES": {
+          "name": "Leyenda Rush",
+          "beforeEarnedDescription": "Alcanza el nivel 100 de carrera.",
+          "afterEarnedDescription": "¡Llegaste al nivel máximo de carrera!"
+        },
+        "de-DE": {
+          "name": "Rush-Legende",
+          "beforeEarnedDescription": "Erreiche Karrierestufe 100.",
+          "afterEarnedDescription": "Höchste Karrierestufe erreicht!"
+        },
+        "fr-FR": {
+          "name": "Légende Rush",
+          "beforeEarnedDescription": "Atteins le niveau de carrière 100.",
+          "afterEarnedDescription": "Niveau de carrière maximal atteint !"
+        },
+        "ja": {
+          "name": "ラッシュレジェンド",
+          "beforeEarnedDescription": "キャリアレベル100に到達しよう。",
+          "afterEarnedDescription": "キャリア最高レベル到達！"
+        },
+        "pt-BR": {
+          "name": "Lenda Rush",
+          "beforeEarnedDescription": "Chegue ao nível 100 da carreira.",
+          "afterEarnedDescription": "Você chegou ao nível máximo da carreira!"
+        }
+      }
+    }
+  ]
+}

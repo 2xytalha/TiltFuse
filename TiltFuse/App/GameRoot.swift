@@ -29,6 +29,8 @@ struct GameRoot: View {
     @State private var showingTutorial = false
     @State private var pendingMode: GameMode?
     @State private var showingSettings = false
+    private enum Section { case profile, stats, event, eventRanking }
+    @State private var section: Section?
     @State private var showingLeaderboards = false
     @State private var collectionPage: CollectionPage?
     @State private var manuallyPaused = false
@@ -92,6 +94,7 @@ struct GameRoot: View {
 
     private func watchVisits() async {
         while !Task.isCancelled, phase == .active {
+            LocalStatsStore.shared.visit()
             if let reward = manager.collection.checkIn() {
                 if !manuallyPaused { manager.audio.reward(reward) }
                 if !showingGame { arrival = reward }
@@ -130,6 +133,8 @@ struct GameRoot: View {
             gameplay
         } else if showingLeaderboards {
             LeaderboardView(service: manager.gameCenter) { showingLeaderboards = false }
+        } else if let section {
+            extras(section)
         } else if let collectionPage {
             CollectionView(store: manager.collection, initialPage: collectionPage) { self.collectionPage = nil }
         } else if showingSettings {
@@ -138,7 +143,26 @@ struct GameRoot: View {
             MainMenu(introFinished: introFinished, savedEndless: savedEndless, start: selectMode,
                      resumeEndless: resumeSavedEndless, openSettings: { showingSettings = true },
                      openLeaderboards: { showingLeaderboards = true },
-                     openCollection: { collectionPage = $0 })
+                     openCollection: { collectionPage = $0 }, career: manager.career,
+                     openCareer: { section = .profile }, openEvent: { section = .event })
+        }
+    }
+
+    @ViewBuilder
+    private func extras(_ page: Section) -> some View {
+        switch page {
+        case .profile:
+            CareerView(store: manager.career, stats: { section = .stats },
+                       close: { section = nil })
+        case .stats:
+            LocalStatsView(close: { section = .profile })
+        case .event:
+            WeeklyView(collection: manager.collection, start: {
+                section = nil
+                selectMode(.weekly)
+            }, rankings: { section = .eventRanking }, close: { section = nil })
+        case .eventRanking:
+            LeaderboardView(service: manager.gameCenter, mode: .weekly) { section = .event }
         }
     }
 
@@ -193,6 +217,12 @@ struct GameRoot: View {
 
     private var preferencesContent: some View {
         decoratedPage
+            .onOpenURL { url in
+                guard !showingGame, !showingTutorial, dialog == nil, !showingSettings,
+                      section == nil, !showingLeaderboards, collectionPage == nil,
+                      DailyInvite.accepts(url, now: .now) else { return }
+                selectMode(.daily)
+            }
             .onChange(of: language) { _, value in scene?.language = value }
             .onChange(of: musicVolume) { _, volume in manager.audio.musicVolume = Float(volume) }
             .onChange(of: effectsVolume) { _, volume in manager.audio.effectsVolume = Float(volume) }
@@ -222,6 +252,7 @@ struct GameRoot: View {
         preferencesContent
             .onAppear {
                 savedEndless = EndlessSaveStore.device?.read()
+                manager.career.attach(to: manager.gameCenter, collection: manager.collection)
                 manager.gameCenter.start()
                 manager.collection.refresh()
                 refreshRenderBudget()
@@ -253,7 +284,9 @@ struct GameRoot: View {
                 manager.audio.apply(newValue)
             }
             .onChange(of: manager.isGameOver) { _, finished in
-                if finished { finishedRounds += 1 }
+                if finished {
+                    finishedRounds += 1
+                }
                 offerReminders = false
             }
             .task(id: showingGame && manager.isGameOver && phase == .active) {
@@ -393,7 +426,7 @@ struct GameRoot: View {
     }
 
     private func header(stacked: Bool) -> some View {
-        let timed = manager.mode == .blitz
+        let timed = manager.mode.timed
         let expiring = timed && manager.timeLeft <= 10
         let layout = stacked ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 5))
         return layout {
@@ -479,6 +512,11 @@ struct GameRoot: View {
         let fill: Color
         let border: Color
         switch manager.mode {
+        case .weekly:
+            title = WeeklyCopy.short.text(language)
+            accent = TiltFuseColors.dailyInk
+            fill = TiltFuseColors.iris
+            border = TiltFuseColors.dailyInk
         case .daily:
             title = language.caps(.dailyShort)
             accent = TiltFuseColors.dailyInk
@@ -505,11 +543,11 @@ struct GameRoot: View {
         .padding(.horizontal, 6)
         .hudCard(fill, accent: border)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spoken + ", " + language(.colors, String(manager.difficulty.colorCount)))
+        .accessibilityLabel(spoken + ", " + language(.colors, String(manager.palette.count)))
     }
 
     private var paletteDots: some View {
-        let palette = manager.difficulty.palette
+        let palette = manager.palette
         return VStack(spacing: 2) {
             HStack(spacing: 2) {
                 ForEach(Array(palette.prefix(6)), id: \.self) { color in
@@ -560,7 +598,7 @@ struct GameRoot: View {
         RushPage {
             VStack(spacing: 13) {
                 RushHeader(title: language(.paused), symbol: "pause.fill", accent: TiltFuseColors.rushBlue,
-                           subtitle: language(manager.mode.title))
+                           subtitle: manager.weekly?.event.title(in: language) ?? language(manager.mode.title))
                 if let daily = manager.daily { DailyPauseDetails(round: daily) }
                 if manager.mode == .blitz {
                     HStack(alignment: .top, spacing: 10) {
@@ -574,7 +612,13 @@ struct GameRoot: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .arcadeCard(18, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
                 }
-                if manager.mode != .daily {
+                if let event = manager.weekly?.event {
+                    Label(event.rules(in: language), systemImage: event.symbol)
+                        .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(13).arcadeCard(18, fill: TiltFuseColors.iris, accent: TiltFuseColors.dailyInk)
+                }
+                if manager.mode == .endless || manager.mode == .blitz {
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: "sparkles")
                             .foregroundStyle(TiltFuseColors.dailyInk)
@@ -593,7 +637,7 @@ struct GameRoot: View {
                 HStack(spacing: 8) {
                     resultMetric(language(.score), value: language.number(manager.score), symbol: "trophy.fill",
                                  accent: TiltFuseColors.rushBlue, fill: .white)
-                    resultMetric(manager.mode == .blitz ? language(.timeLeft) : language(.time), value: manager.durationText,
+                    resultMetric(manager.mode.timed ? language(.timeLeft) : language(.time), value: manager.durationText,
                                  symbol: "clock", accent: TiltFuseColors.rushOrange, fill: TiltFuseColors.cream)
                 }
                 AudioLevels(music: $musicVolume, effects: $effectsVolume)
@@ -615,13 +659,13 @@ struct GameRoot: View {
     }
 
     private var gameOverOverlay: some View {
-        let timed = manager.mode == .blitz
+        let timed = manager.mode.timed
         let title = timed ? (manager.dangerSeconds == 0 ? language(.boardFull) : language(.timeUp)) : language(.gameOver)
         return RushPage {
             VStack(spacing: 15) {
                 RushHeader(title: title, symbol: timed ? "flag.checkered" : "heart.slash.fill",
                            accent: timed ? TiltFuseColors.rushOrange : TiltFuseColors.pink,
-                           subtitle: language(manager.mode.title))
+                           subtitle: manager.weekly?.event.title(in: language) ?? language(manager.mode.title))
                 scorePanel
                 if manager.newRecord { RecordCelebration(title: language(.newRecord)) }
                 HStack(spacing: 8) {
@@ -630,11 +674,15 @@ struct GameRoot: View {
                     resultMetric(language(.bestCombo), value: "×\(manager.bestCombo)", symbol: "bolt.fill",
                                  accent: TiltFuseColors.rushOrange, fill: TiltFuseColors.cream)
                 }
-                if timed {
+                if manager.mode == .blitz {
                     resultMetric(language(.timeEarned), value: language.bonus(manager.blitz.bonusSeconds),
                                  symbol: "flame.fill", accent: TiltFuseColors.pink, fill: TiltFuseColors.rose)
                 }
                 MenuAction(language(.replay), symbol: "arrow.clockwise") { restart() }
+                if let weekly = manager.weekly {
+                    WeeklyResultView(challenge: weekly, score: manager.score)
+                }
+                CareerRewards(store: manager.career)
                 RoundRewards(manager: manager)
                 MenuAction(language(.home), symbol: "house.fill", primary: false) { returnToMainMenu() }
             }
@@ -684,6 +732,7 @@ struct GameRoot: View {
         scene?.dispose()
         manager.haptics.suspend()
         manager.tilt.suspend()
+        if !manager.isGameOver { manager.career.abandon() }
         showingGame = false
         scene = nil
         savedEndless = EndlessSaveStore.device?.read()
@@ -711,6 +760,7 @@ struct GameRoot: View {
     private func restart(mode: GameMode? = nil) {
         celebrating = false
         scene?.dispose()
+        if mode == nil, manager.isGameOver { LocalStatsStore.shared.replay() }
         let selected = mode ?? manager.mode
         if selected == .endless {
             EndlessSaveStore.device?.clear()
@@ -776,6 +826,9 @@ private struct RoundFooter: View {
                     if let daily = manager.daily {
                         dailyProgress(daily)
                         targetCard(language(.dailyBest), value: language.number(manager.highScore), fill: TiltFuseColors.iris)
+                    } else if let event = manager.weekly?.event {
+                        targetCard(WeeklyCopy.short.text(language), value: event.compactTitle(in: language), fill: TiltFuseColors.iris)
+                        targetCard(WeeklyCopy.target.text(language), value: language.number(event.target), fill: TiltFuseColors.cream)
                     } else if manager.mode == .blitz {
                         fever
                         targetCard(language(.timeEarned), value: language.bonus(manager.blitz.bonusSeconds), fill: TiltFuseColors.sky)

@@ -11,6 +11,11 @@
         <string>UIInterfaceOrientationLandscapeLeft</string>
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
+    <key>CFBundleURLTypes</key>
+    <array><dict>
+        <key>CFBundleURLName</key><string>com.talhaates.droprush.daily</string>
+        <key>CFBundleURLSchemes</key><array><string>droprush</string></array>
+    </dict></array>
     <key>UILaunchScreen</key>
     <dict>
         <key>UIColorName</key>

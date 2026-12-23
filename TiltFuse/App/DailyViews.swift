@@ -31,6 +31,7 @@ struct DailyResultsView: View {
     let newRecord: Bool
     let restart: () -> Void
     let home: () -> Void
+    @State private var showingScores = false
 
     var body: some View {
         let complete = result.outcome == .complete
@@ -52,16 +53,61 @@ struct DailyResultsView: View {
                 .arcadeCard(18, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
                 .accessibilityElement(children: .combine)
 
-                RoundRewards(manager: manager)
                 TimelineView(.everyMinute) { context in
                     let sameDay = DailyChallenge(date: context.date) == result.challenge
                     MenuAction(sameDay ? language(.retry) : language(.playToday),
                                symbol: sameDay ? "arrow.clockwise" : "calendar", action: restart)
                 }
-                DailyShareButton(result: result)
+                CareerRewards(store: manager.career)
+                RoundRewards(manager: manager)
+                dailyActions
                 MenuAction(language(.home), symbol: "house.fill", primary: false, action: home)
             }
         }
+        .sheet(isPresented: $showingScores) {
+            LeaderboardView(service: manager.gameCenter, mode: .daily, scope: .friends, presented: true) {
+                showingScores = false
+            }
+            .foregroundStyle(TiltFuseColors.ink)
+        }
+    }
+
+    private var dailyActions: some View {
+        TimelineView(.everyMinute) { context in
+            let streak = manager.career.progress.dailyStreak(at: context.date)
+            VStack(spacing: 9) {
+                HStack {
+                    Label(CareerCopy.dailyStreak.text(language), systemImage: "flame.fill")
+                    Spacer(minLength: 4)
+                    Text(language(.streakDays, String(streak)))
+                }
+                .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                .foregroundStyle(TiltFuseColors.dailyInk)
+                HStack(spacing: 8) {
+                    MenuAction(language(.friends), symbol: "person.2.fill", primary: false) {
+                        showingScores = true
+                    }
+                    DailyShareButton(result: result, streak: streak)
+                }
+                if result.challenge == DailyChallenge(date: context.date) {
+                    invite
+                }
+            }
+        }
+    }
+
+    private var invite: some View {
+        let link = DailyInvite.link(for: result.challenge)
+        let invitation = CareerCopy.invite.text(language) + "\n" + result.summary(in: language) + "\n" + link.absoluteString
+        return ShareLink(item: invitation) {
+            Label(CareerCopy.challenge.text(language), systemImage: "paperplane.fill")
+                .font(.system(.headline, design: .rounded, weight: .heavy))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12).padding(.vertical, 10)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(TiltFuseColors.dailyMenu, in: RoundedRectangle(cornerRadius: 18))
+        }
+        .buttonStyle(ArcadePressStyle(cornerRadius: 18))
     }
 }
 
@@ -122,17 +168,31 @@ private struct DailyScoreCard: View {
 private struct DailyPoster: View {
     @Environment(\.gameLanguage) private var language
     let result: DailyResult
+    let streak: Int
 
     var body: some View {
-        VStack(spacing: 15) {
-            Image("DropRushWordmark")
-                .resizable().scaledToFit()
-                .frame(width: 168, height: 112)
+        VStack(spacing: 11) {
+            HStack(spacing: 10) {
+                RushBlockFace(tint: TiltFuseColors.mint)
+                    .frame(width: 28, height: 28).rotationEffect(.degrees(-14))
+                Image("DropRushWordmark")
+                    .resizable().scaledToFit()
+                    .frame(width: 158, height: 96)
+                RushBlockFace(tint: TiltFuseColors.gold)
+                    .frame(width: 28, height: 28).rotationEffect(.degrees(14))
+            }
             DailyScoreCard(result: result)
             Label(result.outcome == .complete ? language(.complete) : language(.boardFull),
                   systemImage: result.outcome == .complete ? "flag.checkered" : "exclamationmark.triangle.fill")
                 .font(.system(size: 16, weight: .heavy, design: .rounded))
                 .foregroundStyle(TiltFuseColors.ink)
+            if streak > 0 {
+                Label(CareerCopy.dailyStreak.text(language) + " · " + language(.streakDays, String(streak)),
+                      systemImage: "flame.fill")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(TiltFuseColors.dailyInk)
+                    .lineLimit(1).minimumScaleFactor(0.68)
+            }
         }
         .padding(.horizontal, 20)
         .frame(width: 360, height: 450)
@@ -145,12 +205,19 @@ private struct DailyPoster: View {
 private struct DailyShareButton: View {
     @Environment(\.gameLanguage) private var language
     let result: DailyResult
+    let streak: Int
     @State private var rendered: Image?
+
+    private struct RenderKey: Equatable {
+        let result: DailyResult
+        let language: GameLanguage
+        let streak: Int
+    }
 
     var body: some View {
         Group {
             if let rendered {
-                ShareLink(item: rendered, preview: SharePreview(Text("Drop Rush · " + language(.daily)), image: rendered)) {
+                ShareLink(item: rendered, preview: SharePreview(Text("DropRush! · " + language(.daily)), image: rendered)) {
                     shareLabel
                 }
             } else {
@@ -159,9 +226,12 @@ private struct DailyShareButton: View {
         }
         .buttonStyle(ArcadePressStyle(cornerRadius: 18))
         .simultaneousGesture(TapGesture().onEnded { ArcadeFeedback.click() })
-        .onChange(of: language, initial: true) { _, selected in
+        .task(id: RenderKey(result: result, language: language, streak: streak)) {
             rendered = nil
-            let poster = DailyPoster(result: result)
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            let selected = language
+            let poster = DailyPoster(result: result, streak: streak)
                 .environment(\.gameLanguage, selected)
                 .environment(\.locale, selected.locale)
             let renderer = ImageRenderer(content: poster)

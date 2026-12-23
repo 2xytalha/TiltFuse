@@ -147,9 +147,9 @@ struct RoundScoring: Sendable, Codable {
     private(set) var bestCombo = 1
     private var lastPop: Double?
 
-    init(mode: GameMode = .endless) {
+    init(mode: GameMode = .endless, event: WeeklyEvent? = nil) {
         self.mode = mode
-        comboWindow = mode.comboWindow
+        comboWindow = mode == .weekly ? (event?.comboWindow ?? mode.comboWindow) : mode.comboWindow
     }
 
     var validEndlessState: Bool {

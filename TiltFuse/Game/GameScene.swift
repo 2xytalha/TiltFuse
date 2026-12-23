@@ -246,7 +246,8 @@ final class GameScene: SKScene {
             }
         } else {
             var random = SystemRandomNumberGenerator()
-            let colors = DifficultyProfile.starterColors(using: &random)
+            let colors = manager.weekly.map { Array($0.event.palette.shuffled(using: &random).prefix(4)) }
+                ?? DifficultyProfile.starterColors(using: &random)
             for (position, color) in zip(BlockLayout.starterPositions(using: &random), colors) {
                 scene.addBlock(color: color, at: CGPoint(x: CGFloat(position.x), y: CGFloat(position.y)))
             }
@@ -539,7 +540,7 @@ final class GameScene: SKScene {
         }
         clock.advance(to: currentTime)
         // Expiry wins over touches and matches queued by the previous frame.
-        if manager?.expireBlitz(at: clock.elapsed) == true {
+        if manager?.expireTimedRound(at: clock.elapsed) == true {
             freezeFinishedRound()
             return
         }
@@ -622,7 +623,7 @@ final class GameScene: SKScene {
     }
 
     private func updateBonuses() {
-        guard let manager, manager.mode != .daily else { return }
+        guard let manager, manager.mode == .endless || manager.mode == .blitz else { return }
         bonuses.update(at: clock.activeTime, mode: manager.mode, profile: manager.difficulty,
                        offerStar: manager.canCollectStar, using: &bonusRandom)
         if shownFlight != bonuses.flight?.launchedAt {
@@ -980,7 +981,7 @@ final class GameScene: SKScene {
         case .daily:
             showAnnouncement(title: .daily, subtitle: .dailyInfo, factor: nil,
                              accent: .systemPurple, centered: false, duration: 4)
-        case .endless: break
+        case .endless, .weekly: break
         }
     }
 
@@ -1059,15 +1060,20 @@ final class GameScene: SKScene {
         }
     }
 
+    private var effectiveGravity: PlayVector {
+        manager?.weekly?.event.gravity(tiltPhysics.gravity, elapsed: clock.elapsed) ?? tiltPhysics.gravity
+    }
+
     private func updateTilt() {
         manager?.tilt.update(in: view?.window)
         tiltPhysics.update(gravityX: manager?.tilt.gravityX, delta: frameDelta)
-        let gravity = tiltPhysics.gravity
+        let gravity = effectiveGravity
         let next = CGVector(dx: CGFloat(gravity.x), dy: CGFloat(gravity.y))
         let current = physicsWorld.gravity
         if next.dx != current.dx || next.dy != current.dy { physicsWorld.gravity = next }
         // Sleeping bodies must respond even if no collision event wakes them.
-        if abs(tiltPhysics.tilt - lastWakeTilt) >= 0.025 {
+        let gravityRestored = current.dx == 0 && current.dy == 0 && next.dy != 0
+        if gravityRestored || abs(tiltPhysics.tilt - lastWakeTilt) >= 0.025 {
             lastWakeTilt = tiltPhysics.tilt
             for block in blocks.values where block.id != hold?.id && incoming[block.id] == nil {
                 if let body = block.physicsBody, body.isResting { body.isResting = false }
@@ -1181,7 +1187,7 @@ final class GameScene: SKScene {
         }
         let origin = PlayVector(x: Double(block.position.x), y: Double(block.position.y))
         if let approach = AimAssist.approach(from: origin, velocity: velocity,
-            acceleration: tiltPhysics.gravity * Double(unitsPerVelocity), width: Double(size.width),
+            acceleration: effectiveGravity * Double(unitsPerVelocity), width: Double(size.width),
             ceiling: Double(ceilingY), obstacles: obstacles, targets: targets) {
             aimPlan = (block.id, approach.target, clock.time + approach.time * 0.85, clock.time + approach.time)
         }
@@ -1501,7 +1507,9 @@ final class GameScene: SKScene {
             CGPoint(x: group.map { $0.position.x }.reduce(0, +) / CGFloat(group.count),
                     y: group.map { $0.position.y }.reduce(0, +) / CGFloat(group.count))
         }
-        let crosses = valid.indices.filter { sizes[$0] == 4 }.map {
+        let festival = manager.weekly?.event.tripleBlast == true
+        func makesCross(_ size: Int) -> Bool { size == 4 || (festival && size == 3) }
+        let crosses = valid.indices.filter { makesCross(sizes[$0]) }.map {
             PlayVector(x: Double(centers[$0].x), y: Double(centers[$0].y))
         }
         let reward = MatchReward(sizes: sizes, multiplier: manager.multiplier)
@@ -1560,11 +1568,11 @@ final class GameScene: SKScene {
         var bonus = reward.boardClear ? 0 : boostedBonus
         for index in valid.indices {
             let color = BlockNode.tint(valid[index][0].blockColor)
-            if sizes[index] == 4 { showCross(at: centers[index], color: color) }
+            if makesCross(sizes[index]) { showCross(at: centers[index], color: color) }
             let share = sizes[index] == largest ? bonus : 0
             bonus -= share
             let earned = manager.lastMatchPoints(for: sizes[index]) + share
-            showPoints(earned, color: color, at: centers[index], combo: manager.multiplier > 1 || sizes[index] == 4)
+            showPoints(earned, color: color, at: centers[index], combo: manager.multiplier > 1 || makesCross(sizes[index]))
         }
         clock.hitstop()
         physicsWorld.speed = 0
@@ -1842,8 +1850,8 @@ final class GameScene: SKScene {
         case .endless:
             let next = rescue.color(forSuccessfulSpawn: difficulty.palette, roll: Double.random(in: 0..<1))
             color = manager.consumePreview(next: next)
-        case .blitz:
-            color = manager.consumePreview(next: difficulty.palette.randomElement() ?? .mint)
+        case .blitz, .weekly:
+            color = manager.consumePreview(next: manager.palette.randomElement() ?? .mint)
         }
         addBlock(color: color, at: position, incoming: true)
         spawnIndex += 1

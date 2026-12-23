@@ -13,7 +13,7 @@ enum LanguageChecks {
         let result = DailyResult(challenge: day, score: 34_500, bestCombo: 7, drops: 100, outcome: .complete)
         for language in GameLanguage.allCases {
             precondition(GameLanguage(rawValue: language.rawValue) == language)
-            precondition(Set(GameMode.allCases.map { language($0.recordLabel) }).count == 3)
+            precondition(Set(GameMode.allCases.map { language($0.recordLabel) }).count == 4)
             for key in GameText.allCases {
                 let text = language(key)
                 precondition(!text.isEmpty)

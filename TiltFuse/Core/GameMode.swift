@@ -1,13 +1,17 @@
 import Foundation
 
 enum GameMode: CaseIterable, Hashable, Sendable, Codable {
-    case endless, blitz, daily
+    case endless, blitz, daily, weekly
+
+    static let primary: [Self] = [.endless, .blitz, .daily]
+    var timed: Bool { self == .blitz || self == .weekly }
 
     var title: GameText {
         switch self {
         case .endless: .endless
         case .blitz: .blitz
         case .daily: .daily
+        case .weekly: .weekly
         }
     }
 
@@ -16,22 +20,24 @@ enum GameMode: CaseIterable, Hashable, Sendable, Codable {
         case .endless: .highScore
         case .blitz: .blitzBest
         case .daily: .dailyBest
+        case .weekly: .weeklyBest
         }
     }
 
     var comboWindow: Double {
         switch self {
         case .endless, .daily: 3.0
-        case .blitz: 2.5
+        case .blitz, .weekly: 2.5
         }
     }
 
-    var usesOverflow: Bool { self == .blitz || self == .daily }
+    var usesOverflow: Bool { timed || self == .daily }
 
     func recordKey(on challenge: DailyChallenge? = nil) -> String {
         switch self {
         case .endless: "tiltfuse.highScore" // Keep existing records.
         case .blitz: "tiltfuse.blitz.highScore"
+        case .weekly: WeeklyChallenge(date: .now).recordKey
         case .daily: (challenge ?? DailyChallenge(date: .now)).recordKey
         }
     }
@@ -39,7 +45,7 @@ enum GameMode: CaseIterable, Hashable, Sendable, Codable {
     func profile(at elapsed: Double) -> DifficultyProfile {
         switch self {
         case .endless: .at(elapsed: elapsed)
-        case .blitz: .blitz(elapsed: elapsed)
+        case .blitz, .weekly: .blitz(elapsed: elapsed)
         case .daily: .daily
         }
     }
@@ -49,8 +55,9 @@ enum GameMode: CaseIterable, Hashable, Sendable, Codable {
 struct ModeRecord: Sendable {
     private let key: String
 
-    init(_ mode: GameMode, on challenge: DailyChallenge? = nil) {
-        key = mode.recordKey(on: challenge)
+    init(_ mode: GameMode, on challenge: DailyChallenge? = nil, week: WeeklyChallenge? = nil) {
+        if mode == .weekly, let week { key = week.recordKey }
+        else { key = mode.recordKey(on: challenge) }
     }
 
     func best(in defaults: UserDefaults = .standard) -> Int64 {

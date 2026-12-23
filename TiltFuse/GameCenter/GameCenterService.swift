@@ -34,6 +34,10 @@ final class GameCenterService: ObservableObject {
     private var started = false
     private var draining = false
     private var signInController: UIViewController?
+    weak var career: CareerStore?
+    private var syncingBadges = false
+    private var anotherSync = false
+    private static let ownerKey = "droprush.gameCenter.achievementOwner.v1"
 
     init() {
         if let data = UserDefaults.standard.data(forKey: Self.queueKey),
@@ -68,6 +72,7 @@ final class GameCenterService: ObservableObject {
     private func authenticationChanged(controller: UIViewController?, failed: Bool) {
         signInController = controller
         updateIdentity()
+        syncAchievements()
         if playerID != nil {
             signInController = nil
             connection = .connected
@@ -87,6 +92,7 @@ final class GameCenterService: ObservableObject {
 
     func refresh() {
         updateIdentity()
+        syncAchievements()
         if playerID != nil {
             connection = .connected
             retryPending()
@@ -158,11 +164,11 @@ final class GameCenterService: ObservableObject {
             attempted.append(item)
             guard let points = Int(exactly: item.score) else { queue.acknowledge(item); continue }
             do {
-                if item.mode == .daily {
-                    let board = try await loadBoard(.daily)
+                if item.mode == .daily || item.mode == .weekly {
+                    let board = try await loadBoard(item.mode)
                     guard isCurrentPlayer(identifier), item.isCurrent(at: .now),
-                          LeaderboardRules.matchesDailyOccurrence(start: board.startDate,
-                                                                  duration: board.duration, now: .now)
+                          LeaderboardRules.matches(item.mode, start: board.startDate,
+                                                  duration: board.duration, now: .now)
                     else { continue }
                     // Instance submission targets this occurrence, not tomorrow's base leaderboard.
                     try await board.submitScore(points, context: 0, player: GKLocalPlayer.local)
@@ -185,22 +191,85 @@ final class GameCenterService: ObservableObject {
         return board
     }
 
-    func rankings(for mode: GameMode, scope: RankingScope) async throws -> RankingSnapshot {
-        guard let playerID, isCurrentPlayer(playerID) else { throw Failure.unavailable }
-        let board = try await loadBoard(mode)
-        if mode == .daily,
-           !LeaderboardRules.matchesDailyOccurrence(start: board.startDate, duration: board.duration, now: .now) {
-            throw Failure.dailyUnavailable
+    /// One local career belongs to the first authenticated player on this
+    /// installation. Never replay their achievements into a switched account.
+    /// The owner ID stays in local preferences, outside the CloudKit snapshot.
+    func syncAchievements() {
+        guard let career else { return }
+        guard let playerID, isCurrentPlayer(playerID) else { career.setSync(.local); return }
+        let defaults = UserDefaults.standard
+        if let owner = defaults.string(forKey: Self.ownerKey), owner != playerID {
+            career.setSync(.differentAccount)
+            return
         }
+        if defaults.string(forKey: Self.ownerKey) == nil {
+            defaults.set(playerID, forKey: Self.ownerKey)
+        }
+        guard !syncingBadges else { anotherSync = true; return }
+        syncingBadges = true
+        career.setSync(.syncing)
+        Task { await synchronizeBadges(for: playerID) }
+    }
+
+    private func synchronizeBadges(for owner: String) async {
+        defer {
+            syncingBadges = false
+            if anotherSync {
+                anotherSync = false
+                syncAchievements()
+            }
+        }
+        guard let career, isCurrentPlayer(owner) else { return }
+        do {
+            let previous = try await GKAchievement.loadAchievements()
+            guard isCurrentPlayer(owner) else { return }
+            var remote: [String: Int] = [:]
+            for item in previous where item.percentComplete.isFinite {
+                let percent = max(0, min(100, item.percentComplete))
+                let points = item.isCompleted ? 10_000 : min(9_999, Int((percent * 100).rounded()))
+                remote[item.identifier] = max(points, remote[item.identifier] ?? 0)
+            }
+            career.restoreAchievements(remote)
+            let reports = career.summary.reports
+            var changes: [GKAchievement] = []
+            for (id, amount) in reports where amount > remote[id, default: 0] {
+                let achievement = GKAchievement(identifier: id)
+                achievement.percentComplete = Double(amount) / 100
+                achievement.showsCompletionBanner = false
+                changes.append(achievement)
+            }
+            if !changes.isEmpty {
+                guard isCurrentPlayer(owner) else { return }
+                try await GKAchievement.report(changes)
+            }
+            if isCurrentPlayer(owner) { career.setSync(.ready) }
+        } catch {
+            // Local progress is the durable outbox. Foreground, refresh or
+            // the next round retries only the positive differences.
+            if isCurrentPlayer(owner) { career.setSync(.pending) }
+        }
+    }
+
+    func rankings(for mode: GameMode, scope: RankingScope,
+                  yesterday: Bool = false) async throws -> RankingSnapshot {
+        guard let playerID, isCurrentPlayer(playerID) else { throw Failure.unavailable }
+        var board = try await loadBoard(mode)
+        if yesterday {
+            guard mode == .daily, isCurrentPlayer(playerID),
+                  LeaderboardRules.matches(.daily, start: board.startDate, duration: board.duration, now: .now),
+                  let previous = try await board.loadPreviousOccurrence() else { throw Failure.dailyUnavailable }
+            // GameKit can return the last day played, which may be older.
+            board = previous
+        }
+        guard LeaderboardRules.matches(mode, start: board.startDate, duration: board.duration,
+                                       now: .now, yesterday: yesterday) else { throw Failure.dailyUnavailable }
         guard isCurrentPlayer(playerID) else { throw Failure.accountChanged }
         let (own, entries, _) = try await board.loadEntries(
             for: scope == .global ? .global : .friendsOnly,
             timeScope: .allTime, range: NSRange(location: 1, length: 25))
         guard isCurrentPlayer(playerID) else { throw Failure.accountChanged }
-        if mode == .daily,
-           !LeaderboardRules.matchesDailyOccurrence(start: board.startDate, duration: board.duration, now: .now) {
-            throw Failure.dailyUnavailable
-        }
+        guard LeaderboardRules.matches(mode, start: board.startDate, duration: board.duration,
+                                       now: .now, yesterday: yesterday) else { throw Failure.dailyUnavailable }
         func row(_ entry: GKLeaderboard.Entry) -> RankingEntry {
             RankingEntry(id: entry.player.gamePlayerID, rank: entry.rank, name: entry.player.displayName,
                          score: Int64(entry.score), isLocal: entry.player.gamePlayerID == playerID)

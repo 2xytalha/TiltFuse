@@ -6,9 +6,25 @@ struct LeaderboardView: View {
     @Environment(\.gameLanguage) private var language
     @ObservedObject var service: GameCenterService
     let close: () -> Void
-    @State private var mode = GameMode.endless
-    @State private var scope = RankingScope.global
-    @State private var day = DailyChallenge(date: .now)
+    private let presented: Bool
+    @State private var mode: GameMode
+    @State private var scope: RankingScope
+    @State private var previous = false
+    @State private var today = LeaderboardRules.utcStart(of: .now)
+
+    init(service: GameCenterService, mode: GameMode = .endless, scope: RankingScope = .global,
+         presented: Bool = false, close: @escaping () -> Void) {
+        self.service = service
+        self.presented = presented
+        self.close = close
+        _mode = State(initialValue: mode)
+        _scope = State(initialValue: scope)
+    }
+
+    private var yesterday: Bool { mode == .daily && previous }
+    private var day: DailyChallenge {
+        DailyChallenge(date: yesterday ? today.addingTimeInterval(-86_400) : today)
+    }
     @State private var refreshSerial = 0
     @State private var snapshot: RankingSnapshot?
     @State private var loadedRequest: Request?
@@ -21,11 +37,13 @@ struct LeaderboardView: View {
         let playerID: String?
         let day: UInt64
         let serial: Int
+        let yesterday: Bool
     }
 
     private var request: Request {
-        Request(mode: mode, scope: scope, playerID: service.playerID,
-                day: mode == .daily ? day.dayUTC : 0, serial: refreshSerial)
+        Request(mode: mode, scope: yesterday ? .global : scope, playerID: service.playerID,
+                day: LeaderboardRules.occurrence(for: mode, at: today) ?? 0,
+                serial: refreshSerial, yesterday: yesterday)
     }
 
     var body: some View {
@@ -33,16 +51,25 @@ struct LeaderboardView: View {
             VStack(spacing: 12) {
                 RushHeader(title: language(.leaderboards), symbol: "trophy.fill",
                            accent: TiltFuseColors.rushBlue)
-                modeChoices
+                if !presented { modeChoices }
                 if mode == .daily {
+                    HStack(spacing: 6) {
+                        choice(CareerCopy.today.text(language), selected: !yesterday) { previous = false }
+                        choice(CareerCopy.yesterday.text(language), selected: yesterday) { previous = true }
+                    }
                     Text(day.dateLabel(in: language) + " · " + language(.gcDailyUTC))
                         .font(.system(.caption, design: .rounded, weight: .bold))
                         .foregroundStyle(TiltFuseColors.mutedInk)
                 }
+                if mode == .weekly {
+                    Text(WeeklyChallenge(date: today).event.title(in: language))
+                        .font(.system(.headline, design: .rounded, weight: .bold))
+                }
                 localCard
-                scopeChoices
+                if !yesterday { scopeChoices }
                 rankingContent
-                MenuAction(language(.home), symbol: "house.fill", primary: false, action: close)
+                MenuAction(language(presented ? .close : .home), symbol: presented ? "xmark" : "house.fill",
+                           primary: false, action: close)
             }
         }
         .onChange(of: service.connection, initial: true) { _, connection in
@@ -55,19 +82,21 @@ struct LeaderboardView: View {
         .task(id: request) { await fetch(request) }
         .task {
             service.refresh()
-            day = DailyChallenge(date: .now)
+            today = LeaderboardRules.utcStart(of: .now)
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(15)) } catch { return }
-                day = DailyChallenge(date: .now)
+                today = LeaderboardRules.utcStart(of: .now)
             }
         }
     }
 
     private var modeChoices: some View {
-        HStack(spacing: 5) {
+        let columns = [GridItem(.flexible(), spacing: 6), GridItem(.flexible())]
+        return LazyVGrid(columns: columns, spacing: 6) {
             choice(language(.endless), selected: mode == .endless) { mode = .endless }
             choice(language(.blitzShort), selected: mode == .blitz) { mode = .blitz }
             choice(language(.dailyShort), selected: mode == .daily) { mode = .daily }
+            choice(WeeklyCopy.short.text(language), selected: mode == .weekly) { mode = .weekly }
         }
     }
 
@@ -103,7 +132,7 @@ struct LeaderboardView: View {
             Label(language(.localBest), systemImage: "iphone")
                 .font(.system(.subheadline, design: .rounded, weight: .bold))
             Spacer(minLength: 6)
-            Text(language.number(ModeRecord(mode, on: day).best()))
+            Text(language.number(ModeRecord(mode, on: day, week: WeeklyChallenge(date: today)).best()))
                 .font(.system(.title3, design: .rounded, weight: .black))
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
         }
@@ -137,14 +166,17 @@ struct LeaderboardView: View {
                     ProgressView()
                     status(language(.gcLoading))
                 } else if failed {
-                    status(language(.gcUnavailable))
+                    status(yesterday ? CareerCopy.noYesterday.text(language) : language(.gcUnavailable))
                 } else if let snapshot {
                     ownCard(snapshot.own)
                     if snapshot.entries.isEmpty {
                         status(language(.gcNoEntries))
                     } else {
+                        if request.scope == .friends, snapshot.own != nil, mode == .daily {
+                            status(CareerCopy.differences.text(language))
+                        }
                         LazyVStack(spacing: 5) {
-                            ForEach(snapshot.entries) { entry in rankRow(entry) }
+                            ForEach(snapshot.entries) { entry in rankRow(entry, own: snapshot.own) }
                         }
                     }
                 }
@@ -190,7 +222,7 @@ struct LeaderboardView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func rankRow(_ entry: RankingEntry) -> some View {
+    private func rankRow(_ entry: RankingEntry, own: RankingEntry?) -> some View {
         HStack(spacing: 8) {
             Text("#\(language.number(Int64(entry.rank)))")
                 .font(.system(.headline, design: .rounded, weight: .black))
@@ -200,9 +232,18 @@ struct LeaderboardView: View {
                 .font(.system(.subheadline, design: .rounded, weight: .heavy))
                 .lineLimit(1)
             Spacer(minLength: 4)
-            Text(language.number(entry.score))
-                .font(.system(.subheadline, design: .rounded, weight: .black))
-                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(language.number(entry.score))
+                    .font(.system(.subheadline, design: .rounded, weight: .black))
+                if mode == .daily, request.scope == .friends, !entry.isLocal,
+                   let own, own.score >= 0, entry.score >= 0 {
+                    let delta = own.score - entry.score
+                    Text((delta > 0 ? "+" : "") + language.number(delta))
+                        .font(.system(.caption, design: .rounded, weight: .bold))
+                        .foregroundStyle(delta >= 0 ? TiltFuseColors.mint : TiltFuseColors.rushOrange)
+                }
+            }
+            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
         }
         .padding(11)
         .arcadeCard(16, fill: entry.isLocal ? TiltFuseColors.sky : .white,
@@ -217,7 +258,7 @@ struct LeaderboardView: View {
         loadedRequest = target
         guard target.playerID != nil else { return }
         do {
-            let result = try await service.rankings(for: target.mode, scope: target.scope)
+            let result = try await service.rankings(for: target.mode, scope: target.scope, yesterday: target.yesterday)
             guard !Task.isCancelled, request == target else { return }
             snapshot = result
         } catch {

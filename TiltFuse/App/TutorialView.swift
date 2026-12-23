@@ -68,6 +68,7 @@ struct TutorialView: View {
                         solved = false
                         lesson = next
                     } else {
+                        LocalStatsStore.shared.tutorialCompleted()
                         finish()
                     }
                 }

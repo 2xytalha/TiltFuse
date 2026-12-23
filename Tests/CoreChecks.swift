@@ -49,6 +49,9 @@ enum CoreChecks {
         CeilingChecks.run()
         LeaderboardChecks.run()
         CollectionChecks.run()
+        CareerChecks.run()
+        WeeklyChecks.run()
+        LocalStatsChecks.run()
         PerformanceChecks.run()
     }
 }

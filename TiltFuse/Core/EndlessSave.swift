@@ -11,6 +11,7 @@ struct EndlessProgress: Codable, Sendable {
     // Missing in v1.0 saves. A resumed game keeps its own level clock until it ends.
     var accelerated: Bool?
     var earnedStars: Int?
+    var career: CareerRound?
     var legacyTiming: Bool { accelerated != true }
 
     var valid: Bool {

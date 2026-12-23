@@ -12,7 +12,7 @@ enum FlyByBonus: String, CaseIterable, Hashable, Sendable, Codable {
             default: [.wipeout, .freeze]
             }
         case .blitz: [.extraTime, .frenzy]
-        case .daily: []
+        case .daily, .weekly: []
         }
     }
 
@@ -38,7 +38,7 @@ enum FlyByBonus: String, CaseIterable, Hashable, Sendable, Codable {
     static let frenzyFactor: Int64 = 3
     static func interval(in mode: GameMode, profile: DifficultyProfile) -> ClosedRange<Double>? {
         switch mode {
-        case .daily: nil
+        case .daily, .weekly: nil
         case .blitz: 30...45
         case .endless:
             switch profile.level {

@@ -84,6 +84,9 @@ struct MainMenu: View {
     let openSettings: () -> Void
     let openLeaderboards: () -> Void
     let openCollection: (CollectionPage) -> Void
+    let career: CareerStore
+    let openCareer: () -> Void
+    let openEvent: () -> Void
     @State private var endlessExpanded = false
 
     var body: some View {
@@ -118,7 +121,7 @@ struct MainMenu: View {
 
     private var modes: some View {
         VStack(spacing: 9) {
-            ForEach(GameMode.allCases, id: \.self) { mode in
+            ForEach(GameMode.primary, id: \.self) { mode in
                 if mode == .daily {
                     // Re-read the record after midnight even when the menu stays open.
                     TimelineView(.everyMinute) { context in
@@ -145,7 +148,11 @@ struct MainMenu: View {
 
     private var shortcuts: some View {
         let layout = wide ? AnyLayout(VStackLayout(spacing: 11)) : AnyLayout(HStackLayout(spacing: 8))
-        return VStack(spacing: 11) {
+        return VStack(spacing: 10) {
+            HStack(spacing: 8) {
+                CareerButton(store: career, open: openCareer)
+                WeeklyEntryButton(open: openEvent)
+            }
             layout {
                 shortcut(.dailyMissions, symbol: "checklist", ramp: TiltFuseColors.springGreenRamp) {
                     openCollection(.missions)
@@ -203,7 +210,7 @@ private struct ModeCard: View {
         switch mode {
         case .endless: TiltFuseColors.endlessMenu
         case .blitz: TiltFuseColors.goldRamp
-        case .daily: TiltFuseColors.dailyMenu
+        case .daily, .weekly: TiltFuseColors.dailyMenu
         }
     }
 
@@ -211,7 +218,7 @@ private struct ModeCard: View {
         switch mode {
         case .endless: "infinity"
         case .blitz: "bolt.fill"
-        case .daily: "calendar"
+        case .daily, .weekly: "calendar"
         }
     }
 
@@ -220,6 +227,7 @@ private struct ModeCard: View {
         case .endless: language(.endlessInfo)
         case .blitz: language(.blitzInfo)
         case .daily: language(.dailyInfo)
+        case .weekly: language(.weekly)
         }
     }
 

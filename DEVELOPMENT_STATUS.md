@@ -24,3 +24,10 @@ The preceding release configuration `06befbf` passed Swift, iOS type checks and 
 - Three tiers of missions grant 1, 2 and 3 stars. Attendance and completion each grant one more. The optional pickup and one-time streak bonus are separate. The week rotation defines reward names for the collection. Event play follows in the next checkpoint.
 - A real personal improvement, mission, collected star or completed Daily Seed can prompt for reminders. A first incidental score alone cannot. Live celebration never captures input.
 - Run the new migration, mission, streak and purchase checks. Next wire career, Game Center and weekly play. iCloud production schema, Apple metadata and device testing are outstanding.
+
+## Phase 3 · Career and social features
+
+- Phase 2 commit `f4173a0` passed all 70 checks, Swift 6 iOS type checking and the iPhone/iPad Release build in [51298013738](https://github.com/2xytalha/TiltFuse/actions/runs/51298013738).
+- Added career progression and 25 Game Center achievements. Accumulate counters by installation and mode, de-duplicate completed rounds and preserve the pending career tally in Endless saves. Daily invitations only accept the current dated ruleset. Friends, yesterday's global standings and sharing use the existing Daily Seed.
+- Weekly Game Center scoring needs a captured week, so this checkpoint includes the six event rules, UTC rollover tests and guarded score submission. The profile includes the private on-device statistics page. A separate macOS job generates the Apple artwork and catalog without uploading to Apple.
+- Next verify this commit, finish private CloudKit sync and conflict tests, update release guidance, verify simulator behavior, and review Apple account requirements.
