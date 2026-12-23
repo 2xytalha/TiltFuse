@@ -112,6 +112,29 @@ enum ReminderChecks {
             canRequestSystemPermission: true, milestone: true, loginStreak: 30, dailyStreak: 30
         ) == .none)
 
+        // Legacy v1.3.0 player who skipped the first prompt has explained=true and
+        // promptCount=0; migrate to effective count 1 so notDetermined users get
+        // the second-and-final ask at a 7-day login or daily streak.
+        precondition(ReminderPromptPolicy.effectivePromptCount(explained: false, storedPromptCount: 0) == 0)
+        precondition(ReminderPromptPolicy.effectivePromptCount(explained: true, storedPromptCount: 0) == 1)
+        precondition(ReminderPromptPolicy.effectivePromptCount(explained: true, storedPromptCount: 2) == 2)
+        precondition(ReminderPromptPolicy.stage(
+            explained: true, promptCount: 0, accepted: false,
+            canRequestSystemPermission: true, milestone: true, loginStreak: 6, dailyStreak: 6
+        ) == .none)
+        precondition(ReminderPromptPolicy.stage(
+            explained: true, promptCount: 0, accepted: false,
+            canRequestSystemPermission: true, milestone: false, loginStreak: 7, dailyStreak: 0
+        ) == .secondFinal)
+        precondition(ReminderPromptPolicy.stage(
+            explained: true, promptCount: 0, accepted: false,
+            canRequestSystemPermission: true, milestone: false, loginStreak: 2, dailyStreak: 7
+        ) == .secondFinal)
+        precondition(ReminderPromptPolicy.stage(
+            explained: true, promptCount: 0, accepted: false,
+            canRequestSystemPermission: false, milestone: true, loginStreak: 14, dailyStreak: 14
+        ) == .none)
+
         // If user denied system permission (canRequestSystemPermission == false), never ask again.
         precondition(ReminderPromptPolicy.stage(
             explained: false, promptCount: 0, accepted: false,
