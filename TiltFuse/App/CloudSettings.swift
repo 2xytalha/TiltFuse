@@ -27,7 +27,10 @@ struct CloudSettings: View {
             VStack(spacing: 14) {
                 RushHeader(title: CloudCopy.title.text(language), symbol: "icloud.fill", accent: TiltFuseColors.rushBlue)
                 VStack(alignment: .leading, spacing: 14) {
-                    Toggle(CloudCopy.title.text(language), isOn: Binding(get: { cloud.enabled }, set: cloud.setEnabled))
+                    Toggle(CloudCopy.title.text(language), isOn: Binding(
+                        get: { cloud.enabled },
+                        set: { enabled in cloud.setEnabled(enabled) }
+                    ))
                         .font(.system(.headline, design: .rounded, weight: .heavy))
                         .tint(TiltFuseColors.mint).disabled(cloud.busy)
                     Text(CloudCopy.detail.text(language))
@@ -47,7 +50,7 @@ struct CloudSettings: View {
                 .font(.system(.subheadline, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)
                 if cloud.enabled {
-                    MenuAction(CloudCopy.sync.text(language), symbol: "arrow.triangle.2.circlepath", action: cloud.refresh)
+                    MenuAction(CloudCopy.sync.text(language), symbol: "arrow.triangle.2.circlepath") { cloud.refresh() }
                         .disabled(cloud.busy)
                 }
                 MenuAction(CloudCopy.export.text(language), symbol: "square.and.arrow.up", primary: false) {

@@ -39,3 +39,9 @@ The career, social, rotation and statistics checkpoint `1850366` passed [5135220
 - Opt in under Career → iCloud. The private database uses `RushProgress`, one record `progress-v1`, one Bytes field `payload`. Refetch and recompute on a stale change tag. A signed-in wallet requires an online, confirmed purchase. Merging separately used pre-link local wallets preserves acquired items and offsets any excess against future credits.
 - Stats, in-progress Endless rounds, raw sensor data, local preferences and authentication identifiers do not enter this payload. All merges are outside active play. Privacy copy and local export are included.
 - Next run the cloud conflict tests and iOS build. The disposable simulator job exercises navigation, the localized menu, pause/resume and finished rounds. Apple-side service, signing and physical device checks remain open. Do not merge or upload yet.
+
+### Verification follow-up
+
+`c676d90` passed the core checks (75 PASS messages, including entitlement preflight) and iOS type checking. [51352794567](https://github.com/2xytalha/TiltFuse/actions/runs/51352794567) then hit a Swift 6.2.4 IR-generation crash for a Bool / isolated-actor closure during optimization. The simulator could not resolve a destination with the project's device-only platform list. Use explicit SwiftUI binding closures and enable both platforms in the temporary simulator source copy. Recheck both jobs, keeping Release optimization and strict concurrency enabled.
+
+See [the Apple setup guide](docs/Apple-1.3.0-TR.md) for the private schema, weekly leaderboard, 25 permanent IDs, artwork and signing instructions. Apple setup remains unconfirmed.

@@ -8,6 +8,9 @@ git archive HEAD | tar -x -C "$work/src"
 cd "$work/src"
 python3 - <<'PY'
 from pathlib import Path
+# Destination resolution precedes command-line build setting overrides.
+config = Path('Config/Base.xcconfig')
+config.write_text(config.read_text().replace('SUPPORTED_PLATFORMS = iphoneos', 'SUPPORTED_PLATFORMS = iphoneos iphonesimulator'))
 path = Path('TiltFuse/App/GameRoot.swift')
 source = path.read_text()
 hook = '            .environment(\\.gameLanguage, language)'
@@ -20,7 +23,7 @@ path.write_text(source + '\n' + Path('ci/SimulatorExercise.swift').read_text())
 PY
 xcodebuild -project TiltFuse.xcodeproj -scheme TiltFuse -configuration Debug \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-  SUPPORTED_PLATFORMS=iphonesimulator CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
   -derivedDataPath "$work/dd" -quiet build
 app="$work/dd/Build/Products/Debug-iphonesimulator/TiltFuse.app"
 test -s "$app/TiltFuse"
@@ -45,7 +48,7 @@ cleanup_simulator() {
   fi
 }
 trap cleanup_simulator EXIT
-while read -r family runtime model; do
+while read -r family runtime model <&3; do
   echo "$family · $model · $runtime"
   current="$(xcrun simctl create "DropRushChecks-$family" "$model" "$runtime")"
   xcrun simctl bootstatus "$current" -b
@@ -65,4 +68,4 @@ while read -r family runtime model; do
     exit 1
   fi
   cleanup_simulator
-done < "$work/selected"
+done 3< "$work/selected"
