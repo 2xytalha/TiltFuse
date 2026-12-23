@@ -46,12 +46,15 @@ enum EndlessSaveChecks {
                               contacted: false, protected: true, precise: true)
         let progress = EndlessProgress(scoring: scoring, health: health, preview: .coral,
                                        recordAtStart: 250, cues: RoundCueSignals())
-        var save = EndlessSave(progress: progress, clock: clock, blocks: [tile], cadence: SpawnCadence(),
-                              stages: stages, bonuses: bonus, recolorGate: RecolorMatchGate(),
-                              clusterFuse: ClusterFuse(), rescue: EndlessRescue(), hazard: CeilingHazard(),
-                              magneticContacts: [:], pendingGroups: [], fusing: [], pendingDamage: false,
-                              nextID: 7, spawnIndex: 2, spawnBlockedUntil: 0, nextRescueCheck: 0,
-                              unitsPerVelocity: 10, calibrated: true, preciseID: id, preciseUntil: clock.time + 1)
+        func snapshot(_ progress: EndlessProgress) -> EndlessSave {
+            return EndlessSave(progress: progress, clock: clock, blocks: [tile], cadence: SpawnCadence(),
+                                  stages: stages, bonuses: bonus, recolorGate: RecolorMatchGate(),
+                                  clusterFuse: ClusterFuse(), rescue: EndlessRescue(), hazard: CeilingHazard(),
+                                  magneticContacts: [:], pendingGroups: [], fusing: [], pendingDamage: false,
+                                  nextID: 7, spawnIndex: 2, spawnBlockedUntil: 0, nextRescueCheck: 0,
+                                  unitsPerVelocity: 10, calibrated: true, preciseID: id, preciseUntil: clock.time + 1)
+        }
+        var save = snapshot(progress)
         precondition(store.read() == nil)
         precondition(store.write(save))
         guard let restored = store.read() else { preconditionFailure("Missing saved round") }
@@ -89,8 +92,9 @@ enum EndlessSaveChecks {
         store.clear()
         store.enqueue(save)
         precondition(reopened.read()?.progress.scoring.score == scoring.score)
-        var newer = save
-        newer.progress.earnedStars = 2
+        var nextProgress = progress
+        nextProgress.earnedStars = 2
+        let newer = snapshot(nextProgress)
         for _ in 0..<8 { store.enqueue(save) }
         precondition(reopened.write(newer))
         precondition(store.read()?.progress.earnedStars == 2)

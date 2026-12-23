@@ -70,8 +70,8 @@ extension GameRoot {
         await settle(1100)
         precondition(scene?.view != nil && !manager.isGameOver)
         manager.resolve(sizes: [4], cleared: 2, at: 1.0, elapsed: 1.0)
-        let score = manager.score
-        precondition(score > 0)
+        let initialScore = manager.score
+        precondition(initialScore > 0)
         checkpoint("READY background")
         let marker = destination.appendingPathComponent("background.flag")
         for _ in 0..<450 {
@@ -83,11 +83,17 @@ extension GameRoot {
         precondition(UIApplication.shared.applicationState == .active && manuallyPaused)
         await settle(450)
         checkpoint("PASS background, foreground and automatic pause")
+        // simctl can take several seconds to capture SpriteKit and switch apps.
+        // New falling blocks can legitimately score in that interval.
+        let score = manager.score
+        precondition(score >= initialScore)
         let before = scene?.elapsed
         capture("paused")
         await settle(350)
-        precondition(scene?.elapsed == before)
-        precondition(EndlessSaveStore.device?.read()?.progress.scoring.score == score)
+        precondition(scene?.elapsed == before && manager.score == score)
+        guard let paused = EndlessSaveStore.device?.read() else { preconditionFailure("Missing paused round") }
+        precondition(paused.progress.scoring.score == score && paused.progress.health.remaining == manager.lives)
+        precondition(paused.clock.elapsed == before)
         returnToMainMenu()
         await settle(400)
         resumeSavedEndless()
@@ -97,7 +103,8 @@ extension GameRoot {
         precondition(scene?.view != nil && scene?.isPaused == false)
         manuallyPaused = true
         await settle(350)
-        precondition(EndlessSaveStore.device?.read()?.progress.scoring.score == score)
+        precondition(manager.score >= score && !manager.isGameOver && scene?.isPaused == true)
+        precondition(EndlessSaveStore.device?.read()?.progress.scoring.score == manager.score)
         manuallyPaused = false
         await settle(450)
         for _ in 0..<RoundLives.maximum { manager.damage() }
