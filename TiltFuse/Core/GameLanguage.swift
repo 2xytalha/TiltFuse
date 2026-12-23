@@ -114,6 +114,12 @@ enum GameText: CaseIterable, Sendable {
     case chainTip
     case crossTip
     case lineTip
+    case starsGuide
+    case starsGuideTip
+    case missionsGuide
+    case missionsGuideTip
+    case collectionGuide
+    case collectionGuideTip
 
     case leaderboards, worldwide, friends, yourRank, localBest
     case connectGameCenter, gcChecking, gcOffline, gcUnavailable, gcNoEntries
@@ -771,6 +777,54 @@ enum GameText: CaseIterable, Sendable {
                         fr: "En mode infini, tu perds une vie. En Blitz et défi du jour, tu as 3 s pour sauver le bloc.",
                         ja: "エンドレスではライフが1減るよ。ブリッツとデイリーでは3秒以内に戻そう。",
                         pt: "No infinito você perde uma vida. No Blitz e no diário, resgate o bloco em 3 s.")
+        case .starsGuide:
+            Translation(en: "Earn stars from daily check-ins, missions and flying stars.",
+                        tr: "Günlük girişler, görevler ve uçan yıldızlarla yıldız kazan.",
+                        es: "Gana estrellas con accesos diarios, misiones y estrellas voladoras.",
+                        de: "Verdiene Sterne durch tägliche Logins, Missionen und fliegende Sterne.",
+                        fr: "Gagne des étoiles grâce aux connexions, missions et étoiles volantes.",
+                        ja: "毎日ログイン、ミッション、飛んでくる星でスターを集めよう。",
+                        pt: "Ganhe estrelas com acessos diários, missões e estrelas voadoras.")
+        case .starsGuideTip:
+            Translation(en: "Spend stars on cosmetics anytime. Your lifetime star total never decreases.",
+                        tr: "Yıldızlarını istediğin zaman kozmetiklerde harca. Toplam kazandığın yıldız sayısı hiç düşmez.",
+                        es: "Gasta estrellas en cosméticos cuando quieras. Tu total histórico nunca baja.",
+                        de: "Gib Sterne jederzeit für Designs aus. Deine Gesamtzahl sinkt nie.",
+                        fr: "Dépense tes étoiles pour personnaliser le jeu. Ton total cumulé ne baisse jamais.",
+                        ja: "スターはいつでもアイテム解放に使えるよ。獲得合計は減りません。",
+                        pt: "Use estrelas em cosméticos quando quiser. Seu total acumulado nunca diminui.")
+        case .missionsGuide:
+            Translation(en: "Complete three new daily missions every day for star rewards.",
+                        tr: "Her gün üç yeni günlük görevi tamamla ve yıldız ödülleri kazan.",
+                        es: "Completa tres misiones diarias cada día para ganar estrellas.",
+                        de: "Schließe jeden Tag drei Tagesmissionen ab und sichere dir Sterne.",
+                        fr: "Termine trois nouvelles missions chaque jour pour remporter des étoiles.",
+                        ja: "毎日更新される3つのミッションを達成してスターをもらおう。",
+                        pt: "Conclua três novas missões diárias todos os dias para ganhar estrelas.")
+        case .missionsGuideTip:
+            Translation(en: "Rewards credit automatically as you play. Finish all three for an extra bonus star!",
+                        tr: "Ödüller oynadıkça otomatik eklenir. Üç görevi de bitirerek ekstra bonus yıldız kazan!",
+                        es: "Las recompensas se acreditan al jugar. ¡Completa las tres para una estrella extra!",
+                        de: "Belohnungen werden beim Spielen gutgeschrieben. Alle drei bringen einen Bonusstern!",
+                        fr: "Les récompenses s’ajoutent automatiquement. Termine les trois pour une étoile bonus !",
+                        ja: "報酬はプレイ中に自動で加算。3つ全部クリアでボーナススターも獲得！",
+                        pt: "As recompensas entram automaticamente ao jogar. Conclua as três para ganhar uma estrela bônus!")
+        case .collectionGuide:
+            Translation(en: "Customize blocks, trails, bursts and fields in Collection.",
+                        tr: "Koleksiyon’da blokları, kuyrukları, patlamaları ve oyun alanlarını özelleştir.",
+                        es: "Personaliza bloques, estelas, explosiones y tableros en Colección.",
+                        de: "Gestalte Blöcke, Spuren, Explosionen und Felder in der Sammlung.",
+                        fr: "Personnalise blocs, traînées, explosions et plateaux dans Collection.",
+                        ja: "コレクションでブロック、軌跡、バースト、フィールドをカスタマイズしよう。",
+                        pt: "Personalize blocos, rastros, explosões e tabuleiros na Coleção.")
+        case .collectionGuideTip:
+            Translation(en: "Unlock cosmetics with stars, login streaks and weekly events. Revisit this guide anytime in Settings.",
+                        tr: "Kozmetikleri yıldızlar, giriş serileri ve haftalık etkinliklerle aç. Bu rehbere istediğin zaman Ayarlar’dan ulaşabilirsin.",
+                        es: "Desbloquea diseños con estrellas, rachas y eventos semanales. Vuelve a esta guía cuando quieras en Ajustes.",
+                        de: "Schalte Designs mit Sternen, Serien und Wochenevents frei. Diese Anleitung findest du jederzeit in den Einstellungen.",
+                        fr: "Débloque des styles avec tes étoiles, séries et événements. Retrouve ce guide à tout moment dans Réglages.",
+                        ja: "スター、連続ログイン、週間イベントでアイテムを解放。設定からいつでも見返せます。",
+                        pt: "Libere itens com estrelas, sequências e eventos semanais. Acesse este guia quando quiser em Configurações.")
         case .settings:
             Translation(en: "Settings",
                         tr: "Ayarlar",

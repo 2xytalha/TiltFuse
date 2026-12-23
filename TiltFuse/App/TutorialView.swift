@@ -10,29 +10,17 @@ struct TutorialView: View {
     @State private var lesson = Lesson.steer
     @State private var solved = false
 
-    var body: some View {
-        RushPage {
-            VStack(spacing: 14) {
-                HStack {
-                    Text(language(.tutorial))
-                        .font(.system(.title2, design: .rounded, weight: .black))
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    Button {
-                        ArcadeFeedback.click()
-                        finish()
-                    } label: {
-                        Text(language(startingRound ? .skip : .close))
-                            .font(.system(.subheadline, design: .rounded, weight: .bold))
-                            .foregroundStyle(TiltFuseColors.rushBlue)
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 44)
-                            .arcadeCard(18)
-                    }
-                    .buttonStyle(ArcadePressStyle(cornerRadius: 18))
-                }
+    private var canAdvance: Bool { !lesson.isInteractive || solved }
 
-                HStack(spacing: 6) {
+    var body: some View {
+        RushPage(backTitle: language(startingRound ? .skip : .close), backSymbol: "xmark", onBack: finish) {
+            VStack(spacing: 14) {
+                Text(language(.tutorial))
+                    .font(.system(.title2, design: .rounded, weight: .black))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
+
+                HStack(spacing: 5) {
                     ForEach(Lesson.allCases, id: \.self) { step in
                         Capsule()
                             .fill(step.rawValue <= lesson.rawValue ? TiltFuseColors.rushBlue : Color.white)
@@ -42,41 +30,169 @@ struct TutorialView: View {
                         .font(.caption.bold()).monospacedDigit()
                 }
 
-                Text(language(lesson.message(solved: solved, tilt: tiltEnabled)))
+                Text(language(lesson.message(solved: lesson.isInteractive ? solved : false, tilt: tiltEnabled)))
                     .font(.system(.headline, design: .rounded, weight: .heavy))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(12)
-                    .frame(maxWidth: .infinity, minHeight: 88)
-                    .arcadeCard(22, fill: solved ? TiltFuseColors.mintWash : .white)
+                    .frame(maxWidth: .infinity, minHeight: 84)
+                    .arcadeCard(22, fill: lesson.isInteractive && solved ? TiltFuseColors.mintWash : .white)
 
-                PracticeBoard(lesson: lesson, tiltEnabled: tiltEnabled, theme: theme, solved: $solved)
-                    .id(lesson)
-                    .aspectRatio(7.0 / 6.0, contentMode: .fit)
-                    .frame(maxWidth: 400)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(language(lesson.message(solved: solved, tilt: tiltEnabled)))
-                    .accessibilityAction {
-                        if !solved { solved = true }
-                    }
-
-                let last = lesson == .ceiling
-                MenuAction(language(last ? (startingRound ? .play : .done) : .continueStep),
-                           symbol: last ? "checkmark" : "arrow.right") {
-                    guard solved else { return }
-                    if let next = Lesson(rawValue: lesson.rawValue + 1) {
-                        solved = false
-                        lesson = next
-                    } else {
-                        LocalStatsStore.shared.tutorialCompleted()
-                        finish()
-                    }
+                if lesson.isInteractive {
+                    PracticeBoard(lesson: lesson, tiltEnabled: tiltEnabled, theme: theme, solved: $solved)
+                        .id(lesson)
+                        .aspectRatio(7.0 / 6.0, contentMode: .fit)
+                        .frame(maxWidth: 400)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(language(lesson.message(solved: solved, tilt: tiltEnabled)))
+                        .accessibilityAction {
+                            if !solved { solved = true }
+                        }
+                } else {
+                    TutorialGuideCard(lesson: lesson, theme: theme)
+                        .id(lesson)
+                        .frame(maxWidth: 400)
                 }
-                .disabled(!solved)
+
+                let last = lesson == Lesson.allCases.last
+                HStack(spacing: 8) {
+                    if let previous = Lesson(rawValue: lesson.rawValue - 1) {
+                        MenuAction(language(.back), symbol: "arrow.left", primary: false) {
+                            lesson = previous
+                            solved = !previous.isInteractive
+                        }
+                    }
+                    MenuAction(language(last ? (startingRound ? .play : .done) : .continueStep),
+                               symbol: last ? "checkmark" : "arrow.right") {
+                        guard canAdvance else { return }
+                        if let next = Lesson(rawValue: lesson.rawValue + 1) {
+                            lesson = next
+                            solved = !next.isInteractive
+                        } else {
+                            LocalStatsStore.shared.tutorialCompleted()
+                            finish()
+                        }
+                    }
+                    .disabled(!canAdvance)
+                }
             }
         }
         .foregroundStyle(TiltFuseColors.ink)
         .background(TiltFuseColors.sky.ignoresSafeArea())
+    }
+}
+
+private struct TutorialGuideCard: View {
+    @Environment(\.gameLanguage) private var language
+    let lesson: Lesson
+    let theme: BlockTheme
+
+    var body: some View {
+        VStack(spacing: 14) {
+            switch lesson {
+            case .stars:
+                starsVisual
+            case .missions:
+                missionsVisual
+            case .collection:
+                collectionVisual
+            default:
+                EmptyView()
+            }
+            Text(language(lesson.message(solved: true, tilt: false)))
+                .font(.system(.subheadline, design: .rounded, weight: .bold))
+                .foregroundStyle(TiltFuseColors.mutedInk)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity)
+        .arcadeCard(22, fill: .white, accent: accent)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var accent: Color {
+        switch lesson {
+        case .stars: TiltFuseColors.gold
+        case .missions: TiltFuseColors.mint
+        default: TiltFuseColors.pink
+        }
+    }
+
+    private var starsVisual: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "star.circle.fill")
+                .font(.system(size: 52, weight: .bold))
+                .foregroundStyle(TiltFuseColors.gold)
+                .accessibilityHidden(true)
+            HStack(spacing: 8) {
+                guidePill(language(.loginBonus), symbol: "calendar", fill: TiltFuseColors.sky, ink: TiltFuseColors.rushBlue)
+                guidePill(CollectionCopy.missionsTab.text(language), symbol: "checklist", fill: TiltFuseColors.mintWash, ink: TiltFuseColors.mint)
+            }
+            guidePill(language(.blockThemes), symbol: "sparkles", fill: TiltFuseColors.cream, ink: TiltFuseColors.rushOrange)
+        }
+    }
+
+    private var missionsVisual: some View {
+        VStack(spacing: 9) {
+            missionPreviewRow(CollectionCopy.easy.text(language), reward: "+1", progress: 1.0, done: true)
+            missionPreviewRow(CollectionCopy.medium.text(language), reward: "+2", progress: 0.7, done: false)
+            missionPreviewRow(CollectionCopy.hard.text(language), reward: "+3", progress: 0.4, done: false)
+            HStack(spacing: 6) {
+                Image(systemName: "gift.fill")
+                Text(CollectionCopy.setBonus.text(language))
+                Spacer(minLength: 4)
+                Label("+1", systemImage: "star.fill")
+            }
+            .font(.system(.caption, design: .rounded, weight: .heavy))
+            .foregroundStyle(TiltFuseColors.rushOrange)
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .background(TiltFuseColors.cream, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+    }
+
+    private func missionPreviewRow(_ tier: String, reward: String, progress: Double, done: Bool) -> some View {
+        let tint = done ? TiltFuseColors.mint : TiltFuseColors.rushBlue
+        return VStack(spacing: 4) {
+            HStack {
+                Text(tier).foregroundStyle(tint)
+                Spacer()
+                Label(reward, systemImage: "star.fill").foregroundStyle(TiltFuseColors.rushOrange)
+                if done { Image(systemName: "checkmark.circle.fill").foregroundStyle(TiltFuseColors.mint) }
+            }
+            .font(.system(.caption, design: .rounded, weight: .heavy))
+            ProgressView(value: progress).tint(tint).accessibilityHidden(true)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 7)
+        .background(done ? TiltFuseColors.mintWash : TiltFuseColors.sky, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private var collectionVisual: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 10) {
+                ThemedBlockFace(color: .mint, theme: theme).frame(width: 44, height: 44)
+                ThemedBlockFace(color: .coral, theme: theme).frame(width: 44, height: 44)
+                ThemedBlockFace(color: .violet, theme: theme).frame(width: 44, height: 44)
+                ThemedBlockFace(color: .honey, theme: theme).frame(width: 44, height: 44)
+            }
+            .accessibilityHidden(true)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                ForEach(CosmeticCategory.allCases, id: \.self) { category in
+                    guidePill(category.name(language), symbol: category.symbol,
+                              fill: TiltFuseColors.iris, ink: TiltFuseColors.dailyInk)
+                }
+            }
+        }
+    }
+
+    private func guidePill(_ title: String, symbol: String, fill: Color, ink: Color) -> some View {
+        Label(title, systemImage: symbol)
+            .font(.system(.caption, design: .rounded, weight: .heavy))
+            .foregroundStyle(ink)
+            .lineLimit(1).minimumScaleFactor(0.75)
+            .padding(.horizontal, 10).padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+            .background(fill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
@@ -108,7 +224,7 @@ private struct PracticeBoard: View {
         case .three: TiltFuseColors.pink
         case .four: TiltFuseColors.mint
         case .five: TiltFuseColors.dailyInk
-        case .ceiling: TiltFuseColors.gold
+        case .ceiling, .stars, .missions, .collection: TiltFuseColors.gold
         }
     }
 
@@ -206,7 +322,7 @@ private struct PracticeBoard: View {
         case .three: .rose
         case .four: .mint
         case .five: .violet
-        case .ceiling: .honey
+        case .ceiling, .stars, .missions, .collection: .honey
         }
     }
 
