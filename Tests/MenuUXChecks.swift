@@ -7,7 +7,7 @@ enum MenuUXChecks {
     }
 
     private static func checkBadges() {
-        let day = Date(timeIntervalSince1970: 1_797_897_600) // Monday 2026-12-21 00:00 UTC
+        let day = Date(timeIntervalSince1970: 1_797_811_200) // Monday 2026-12-21 00:00 UTC
         let nextWeek = day.addingTimeInterval(WeeklyChallenge.duration)
         var progress = CollectionProgress(date: day)
         var career = CareerProgress()
@@ -64,7 +64,7 @@ enum MenuUXChecks {
     }
 
     private static func checkProgressiveUnlocks() {
-        let day = Date(timeIntervalSince1970: 1_797_897_600)
+        let day = Date(timeIntervalSince1970: 1_797_811_200)
         var fresh = CollectionProgress(date: day)
 
         // Brand-new player starts with Collection, Career and Weekly locked.
