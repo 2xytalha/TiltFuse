@@ -37,7 +37,7 @@ Dört fazın oyun kodu sürüm dalında. Son doğrulanmış kaynak `307d1f1`. En
 ## Doğrulanmamış işler
 
 - iPhone 16’da fiziksel 30–45 dakikalık tur, kare süreleri, ısı, pil ve Instruments bellek ölçümü. Fiziksel eğim, haptik, bildirim teslimi, gerçek eski beta üzerinden güncelleme ve iPad çoklu pencere davranışı [cihaz listesinde](docs/Progress-1.3.0.md#cihaz-kontrolleri).
-- Apple Developer üzerindeki App ID ve `iCloud.com.talhaates.droprush` ataması, Production şeması, yeni imzalama yetkileri ve gerçek iki cihazdaki bulut çakışması.
+- Yeni imzalama profili ve gerçek iki cihazdaki bulut çakışması. App ID’de Game Center, CloudKit ve tek konteyner (`iCloud.com.talhaates.droprush`) doğrulandı. `RushProgress.payload` alanı Production’da BYTES olarak doğrulandı. Yeni türde `_world` okuma ve `_icloud` genel oluşturma izinleri kapalı. Eski provisioning profilleri geçersiz olduğundan otomatik imzalama kullanılmalı.
 - Game Center’da `droprush.weekly.v1` için oyun içi test ve [25 kalıcı başarım kimliği](docs/GameCenter-1.3.md), imzalı hesaplarla arkadaşlar, dünkü tablo ve başarımların geri alınması. Mevcut üç tablo ve sertifikalar korunmalı.
 - [Gizlilik metni](docs/Privacy-Policy.md) depoda güncellendi. `my-webpage/droprush/privacy` kaynaklarında kontrol sırasında 19 Aralık sürümü vardı. Yayımlanan sayfanın içeriği, App Privacy ve `PRIVACY_POLICY_URL` birlikte doğrulanmalı.
 
