@@ -31,6 +31,18 @@ enum BonusChecks {
         var opening = FlyBySchedule()
         opening.update(at: 0, mode: .endless, profile: .initial, using: &random)
         precondition(opening.nextLaunch == nil && random.value == 42)
+        for _ in 0..<64 {
+            var replay = FlyBySchedule()
+            for t in 0...80 {
+                let seconds = Double(t)
+                replay.update(at: seconds, mode: .endless, profile: .at(elapsed: seconds), using: &random)
+                if let drop = replay.flight {
+                    precondition(drop.kind == .wipeout && (60...80).contains(t))
+                    break
+                }
+                precondition(t < 80)
+            }
+        }
         var early = FlyBySchedule()
         for t in 0...80 {
             early.update(at: Double(t), mode: .endless, profile: .at(elapsed: Double(t)), offerStar: true, using: &random)

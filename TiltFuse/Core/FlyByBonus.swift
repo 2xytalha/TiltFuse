@@ -107,7 +107,13 @@ struct FlyBySchedule: Sendable, Codable {
         }
         if time >= activeUntil { active = nil }
         if let flight, time >= flight.launchedAt + FlyByFlight.duration { self.flight = nil }
-        if nextLaunch == nil { nextLaunch = time + Double.random(in: interval, using: &random) }
+        if nextLaunch == nil {
+            // After today's star is claimed, replays still get an opening power.
+            let early = mode == .endless && !offerStar && profile.secondsPerLevel == 15 &&
+                profile.level == 5 && time <= 75 && starOffered != true
+            nextLaunch = early ? Double.random(in: time...79, using: &random)
+                : time + Double.random(in: interval, using: &random)
+        }
         guard let due = nextLaunch, time >= due, flight == nil, active == nil else { return }
         let pool = FlyByBonus.available(in: mode, profile: profile)
         let choices = pool.filter { $0 != lastKind }

@@ -45,7 +45,7 @@ struct DifficultyProfile: Equatable, Sendable, Codable {
         let seconds = elapsed.isFinite ? max(0, elapsed) : 0
         let step = Int(min(Double(maximumLevel - 1), seconds / (legacy ? 20 : 15)))
         let count = 3 + Self.unlockSteps.prefix { $0 <= step }.count
-        return Self(level: 1 + step, colorCount: count, paceStep: step, legacyTiming: legacy ? true : nil)
+        return Self(legacyTiming: legacy ? true : nil, level: 1 + step, colorCount: count, paceStep: step)
     }
 
     // A short, capped ramp with no stage changes or passive score boosts.
