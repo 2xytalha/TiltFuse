@@ -464,13 +464,13 @@ enum GameText: CaseIterable, Sendable {
                         ja: "Game Center に接続中…",
                         pt: "Conectando ao Game Center…")
         case .gcOffline:
-            Translation(en: "Sign in to view rankings. You can play offline.",
-                        tr: "Sıralamaları görmek için giriş yap. Çevrimdışı oynayabilirsin.",
-                        es: "Inicia sesión para ver la clasificación. Puedes jugar sin conexión.",
-                        de: "Melde dich für Ranglisten an. Du kannst offline spielen.",
-                        fr: "Connecte-toi pour voir les classements. Tu peux jouer hors ligne.",
-                        ja: "ランキングを見るにはサインインしてください。オフラインでも遊べます。",
-                        pt: "Entre para ver os rankings. Você pode jogar offline.")
+            Translation(en: "Sign in to Game Center to view rankings.",
+                        tr: "Sıralamaları görmek için Game Center’a giriş yap.",
+                        es: "Inicia sesión en Game Center para ver las clasificaciones.",
+                        de: "Melde dich bei Game Center an, um Ranglisten zu sehen.",
+                        fr: "Connecte-toi à Game Center pour voir les classements.",
+                        ja: "ランキングを見るには Game Center にサインインしてください。",
+                        pt: "Entre no Game Center para ver os rankings.")
         case .gcUnavailable:
             Translation(en: "Rankings unavailable. Try again later.",
                         tr: "Sıralamalara ulaşılamıyor. Daha sonra tekrar dene.",
