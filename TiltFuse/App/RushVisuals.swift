@@ -67,13 +67,19 @@ extension View {
             .overlay(shape.inset(by: 2).strokeBorder(.white.opacity(0.9), lineWidth: 1).allowsHitTesting(false))
     }
 
-    /// Subtle glossy upper highlight that keeps menu buttons bright and tactile
-    /// without reducing text contrast.
+    /// Crisp rim-only specular bevel that keeps menu buttons bright and tactile
+    /// without tinting or reducing contrast over label text.
     func arcadeGloss(cornerRadius: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         return overlay {
-            shape.fill(LinearGradient(colors: [.white.opacity(0.22), .clear],
-                                      startPoint: .top, endPoint: .center))
+            shape.inset(by: 2)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [.white.opacity(0.62), .clear, .black.opacity(0.14)],
+                        startPoint: .top, endPoint: .bottom
+                    ),
+                    lineWidth: 1.5
+                )
                 .allowsHitTesting(false)
         }
         .overlay(shape.strokeBorder(.white.opacity(0.92), lineWidth: 2).allowsHitTesting(false))

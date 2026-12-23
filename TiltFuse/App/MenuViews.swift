@@ -397,7 +397,7 @@ private struct ModeCard: View {
                         .lineLimit(mode == .daily ? 2 : 1).minimumScaleFactor(0.80)
                     Text(hasSave ? language(.resume) : detail)
                         .font(.system(.caption, design: .rounded, weight: .bold))
-                        .opacity(mode == .blitz ? 0.86 : 0.92)
+                        .opacity(mode == .blitz ? 0.88 : 1.0)
                         .lineLimit(2).minimumScaleFactor(0.86)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 5) {
