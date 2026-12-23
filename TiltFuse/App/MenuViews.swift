@@ -85,7 +85,8 @@ struct MainMenu: View {
     let openLeaderboards: () -> Void
     let openCollection: (CollectionPage) -> Void
     @ObservedObject var collection: CollectionStore
-    let career: CareerStore
+    @ObservedObject var career: CareerStore
+    @ObservedObject var menuUX: MenuUXStore
     let openCareer: () -> Void
     let openEvent: () -> Void
     @State private var endlessExpanded = false
@@ -94,25 +95,28 @@ struct MainMenu: View {
         let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 24)) : AnyLayout(VStackLayout(spacing: 14))
         let large = sizeClass == .regular
         return RushPage(animated: true, tapBackground: true, introFinished: introFinished) {
-            VStack(spacing: 14) {
-                topBar(large: large)
+            TimelineView(.everyMinute) { context in
+                let badges = menuUX.badges(collection: collection.progress, career: career.summary, now: context.date)
+                VStack(spacing: 14) {
+                    topBar(large: large, badges: badges)
 
-                layout {
-                    modes.frame(maxWidth: .infinity)
-                    shortcuts.frame(maxWidth: .infinity)
-                }
-                .opacity(introFinished ? 1 : 0)
-                .offset(y: introFinished || reduceMotion ? 0 : 8)
-                .overlay {
-                    if !introFinished {
-                        IntroBlocks().transition(.opacity).allowsHitTesting(false)
+                    layout {
+                        modes.frame(maxWidth: .infinity)
+                        shortcuts(badges: badges).frame(maxWidth: .infinity)
+                    }
+                    .opacity(introFinished ? 1 : 0)
+                    .offset(y: introFinished || reduceMotion ? 0 : 8)
+                    .overlay {
+                        if !introFinished {
+                            IntroBlocks().transition(.opacity).allowsHitTesting(false)
+                        }
                     }
                 }
             }
         }
     }
 
-    private func topBar(large: Bool) -> some View {
+    private func topBar(large: Bool, badges: MenuBadges) -> some View {
         VStack(spacing: 6) {
             HStack(spacing: 8) {
                 if collection.progress.stars > 0 {
@@ -133,6 +137,7 @@ struct MainMenu: View {
                         .arcadeCard(16, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
                     }
                     .buttonStyle(ArcadePressStyle(cornerRadius: 16))
+                    .menuBadgeDot(badges.collection, label: language(.newBadge))
                     .accessibilityLabel(language(.blockThemes))
                     .accessibilityValue(language.number(Int64(collection.progress.balance)))
                 }
@@ -192,29 +197,29 @@ struct MainMenu: View {
         }
     }
 
-    private var shortcuts: some View {
+    private func shortcuts(badges: MenuBadges) -> some View {
         VStack(spacing: 9) {
             HStack(spacing: 8) {
-                CareerButton(store: career, open: openCareer)
-                WeeklyEntryButton(open: openEvent)
+                CareerButton(store: career, badge: badges.career, open: openCareer)
+                WeeklyEntryButton(badge: badges.weekly, open: openEvent)
             }
             HStack(spacing: 8) {
                 shortcut(.dailyMissions, symbol: "checklist", ramp: TiltFuseColors.springGreenRamp,
-                         ink: TiltFuseColors.ink) {
+                         ink: TiltFuseColors.ink, badge: badges.missions) {
                     openCollection(.missions)
                 }
                 shortcut(.blockThemes, symbol: "square.grid.2x2.fill", ramp: TiltFuseColors.roseRamp,
-                         ink: TiltFuseColors.ink) {
+                         ink: TiltFuseColors.ink, badge: badges.collection) {
                     openCollection(.themes)
                 }
             }
             shortcut(.leaderboards, symbol: "trophy.fill", ramp: TiltFuseColors.turquoiseRamp,
-                     ink: TiltFuseColors.ink, action: openLeaderboards)
+                     ink: TiltFuseColors.ink, badge: false, action: openLeaderboards)
         }
     }
 
     private func shortcut(_ title: GameText, symbol: String, ramp: LinearGradient,
-                          ink: Color, action: @escaping () -> Void) -> some View {
+                          ink: Color, badge: Bool, action: @escaping () -> Void) -> some View {
         let radius: CGFloat = 19
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return Button {
@@ -241,6 +246,7 @@ struct MainMenu: View {
             .arcadeGloss(cornerRadius: radius)
         }
         .buttonStyle(ArcadePressStyle(cornerRadius: radius))
+        .menuBadgeDot(badge, label: language(.newBadge))
     }
 }
 

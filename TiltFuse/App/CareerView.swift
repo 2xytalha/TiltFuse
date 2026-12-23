@@ -3,6 +3,7 @@ import SwiftUI
 struct CareerButton: View {
     @Environment(\.gameLanguage) private var language
     @ObservedObject var store: CareerStore
+    var badge = false
     let open: () -> Void
 
     var body: some View {
@@ -31,6 +32,7 @@ struct CareerButton: View {
             .arcadeGloss(cornerRadius: 19)
         }
         .buttonStyle(ArcadePressStyle(cornerRadius: 19))
+        .menuBadgeDot(badge, label: language(.newBadge))
         .accessibilityValue(store.summary.title.text(language))
     }
 }

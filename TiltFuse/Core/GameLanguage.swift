@@ -101,6 +101,7 @@ enum GameText: CaseIterable, Sendable {
     case play
     case close
     case back
+    case newBadge
     case steer
     case dragOnly
     case matchThree
@@ -664,6 +665,14 @@ enum GameText: CaseIterable, Sendable {
                         fr: "Retour",
                         ja: "戻る",
                         pt: "Voltar")
+        case .newBadge:
+            Translation(en: "New!",
+                        tr: "Yeni!",
+                        es: "¡Nuevo!",
+                        de: "Neu!",
+                        fr: "Nouveau !",
+                        ja: "新着！",
+                        pt: "Novo!")
         case .steer:
             Translation(en: "Tilt right or drag the falling block to the target.",
                         tr: "Telefonu sağa eğ veya düşen bloğu hedefe sürükle.",

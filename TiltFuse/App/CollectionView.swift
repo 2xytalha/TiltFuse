@@ -23,21 +23,24 @@ struct CollectionView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject var store: CollectionStore
+    @ObservedObject var menuUX: MenuUXStore
     let close: () -> Void
     @State private var page: CollectionPage
     @State private var focused: Cosmetic
     @State private var confirm = false
     @State private var failed = false
 
-    init(store: CollectionStore, initialPage: CollectionPage, close: @escaping () -> Void) {
+    init(store: CollectionStore, menuUX: MenuUXStore, initialPage: CollectionPage, close: @escaping () -> Void) {
         self.store = store
+        self.menuUX = menuUX
         self.close = close
         _page = State(initialValue: initialPage)
         _focused = State(initialValue: .block(store.theme))
     }
 
     var body: some View {
-        RushPage(backTitle: language(.home), onBack: close) {
+        let badges = menuUX.badges(collection: store.progress, career: CareerProgress().summary)
+        return RushPage(backTitle: language(.home), onBack: close) {
             VStack(spacing: 12) {
                 RushHeader(title: language(page == .missions ? .dailyMissions : .blockThemes),
                            symbol: page == .missions ? "checklist" : "square.grid.2x2.fill",
@@ -47,9 +50,11 @@ struct CollectionView: View {
                     MenuAction(CollectionCopy.missionsTab.text(language), symbol: "checklist", primary: page == .missions) {
                         page = .missions
                     }
+                    .menuBadgeDot(page != .missions && badges.missions, label: language(.newBadge))
                     MenuAction(language(.blockThemes), symbol: "square.grid.2x2.fill", primary: page == .themes) {
                         page = .themes
                     }
+                    .menuBadgeDot(page != .themes && badges.collection, label: language(.newBadge))
                 }
                 wallet
                 if page == .missions {
@@ -60,9 +65,21 @@ struct CollectionView: View {
                 }
             }
         }
-        .onAppear { store.refresh() }
+        .onAppear {
+            store.refresh()
+            markViewed(page)
+        }
+        .onChange(of: page) { _, next in markViewed(next) }
+        .onChange(of: store.progress) { _, _ in markViewed(page) }
         .alert(CollectionCopy.error.text(language), isPresented: $failed) {
             Button(language(.close), role: .cancel) {}
+        }
+    }
+
+    private func markViewed(_ current: CollectionPage) {
+        switch current {
+        case .missions: menuUX.markMissionsSeen(collection: store.progress)
+        case .themes: menuUX.markCollectionSeen(collection: store.progress)
         }
     }
 

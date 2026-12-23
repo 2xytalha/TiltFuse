@@ -18,6 +18,7 @@ struct GameRoot: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(GameLanguage.storageKey) private var language = GameLanguage.preferred(Locale.preferredLanguages)
     @StateObject private var manager = GameManager()
+    @StateObject private var menuUX = MenuUXStore()
     @State private var scene: GameScene?
     @State private var renderBudget = RenderBudget.choose(
         lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, thermal: ProcessInfo.processInfo.thermalState)
@@ -139,7 +140,7 @@ struct GameRoot: View {
         } else if let section {
             extras(section)
         } else if let collectionPage {
-            CollectionView(store: manager.collection, initialPage: collectionPage) { self.collectionPage = nil }
+            CollectionView(store: manager.collection, menuUX: menuUX, initialPage: collectionPage) { self.collectionPage = nil }
         } else if showingSettings {
             settingsScreen
         } else {
@@ -147,7 +148,7 @@ struct GameRoot: View {
                      resumeEndless: resumeSavedEndless, openSettings: { showingSettings = true },
                      openLeaderboards: { showingLeaderboards = true },
                      openCollection: { collectionPage = $0 }, collection: manager.collection,
-                     career: manager.career, openCareer: { section = .profile },
+                     career: manager.career, menuUX: menuUX, openCareer: { section = .profile },
                      openEvent: { section = .event })
         }
     }
@@ -158,6 +159,8 @@ struct GameRoot: View {
         case .profile:
             CareerView(store: manager.career, stats: { section = .stats }, cloud: { section = .cloud },
                        close: { section = nil })
+                .onAppear { menuUX.markCareerSeen(career: manager.career.summary) }
+                .onChange(of: manager.career.summary) { _, summary in menuUX.markCareerSeen(career: summary) }
         case .stats:
             LocalStatsView(close: { section = .profile })
         case .cloud:
@@ -167,6 +170,7 @@ struct GameRoot: View {
                 section = nil
                 selectMode(.weekly)
             }, rankings: { section = .eventRanking }, close: { section = nil })
+                .onAppear { menuUX.markWeeklySeen() }
         case .eventRanking:
             LeaderboardView(service: manager.gameCenter, mode: .weekly, backTitle: .back) { section = .event }
         }
@@ -262,6 +266,7 @@ struct GameRoot: View {
                 manager.career.attach(to: manager.gameCenter, collection: manager.collection)
                 manager.gameCenter.start()
                 manager.collection.refresh()
+                menuUX.bootstrap(collection: manager.collection.progress, career: manager.career.summary)
                 refreshRenderBudget()
                 manager.haptics.enabled = hapticsEnabled
                 MenuTap.prepare()

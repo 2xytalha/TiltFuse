@@ -3,6 +3,7 @@ import SwiftUI
 /// A compact shortcut, independent from the three permanent game cards.
 struct WeeklyEntryButton: View {
     @Environment(\.gameLanguage) private var language
+    var badge = false
     let open: () -> Void
 
     var body: some View {
@@ -38,6 +39,7 @@ struct WeeklyEntryButton: View {
                 .arcadeGloss(cornerRadius: 19)
             }
             .buttonStyle(ArcadePressStyle(cornerRadius: 19))
+            .menuBadgeDot(badge, label: language(.newBadge))
             .accessibilityLabel(WeeklyCopy.title.text(language))
             .accessibilityValue(event.title(in: language))
         }

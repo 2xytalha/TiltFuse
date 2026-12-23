@@ -78,6 +78,24 @@ extension View {
         }
         .overlay(shape.strokeBorder(.white.opacity(0.92), lineWidth: 2).allowsHitTesting(false))
     }
+
+    /// Small notification dot shown on menu buttons when unseen rewards or
+    /// events are waiting.
+    func menuBadgeDot(_ visible: Bool, label: String) -> some View {
+        overlay(alignment: .topTrailing) {
+            if visible {
+                Circle()
+                    .fill(TiltFuseColors.pink)
+                    .frame(width: 12, height: 12)
+                    .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                    .shadow(color: TiltFuseColors.ink.opacity(0.24), radius: 2, y: 1)
+                    .offset(x: -4, y: 4)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .accessibilityHint(visible ? label : "")
+    }
 }
 
 /// One scroll container per menu. It centers short pages and gives compact
