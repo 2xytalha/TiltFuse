@@ -70,8 +70,22 @@ final class PowerEffects {
         }
     }
 
+    private static func stopActions(_ node: SKNode) {
+        node.removeAllActions()
+        for child in node.children { stopActions(child) }
+    }
+
+    private static func tearDown(_ node: SKNode) {
+        stopActions(node)
+        node.removeAllChildren()
+        node.removeFromParent()
+    }
+
     func show(_ power: FlyByBonus, camera: SKCameraNode, size: CGSize, animated: Bool) {
-        frame?.removeFromParent()
+        if let existing = frame {
+            Self.tearDown(existing)
+            frame = nil
+        }
         let rim = SKNode()
         rim.zPosition = 24
         camera.addChild(rim)
@@ -135,7 +149,9 @@ final class PowerEffects {
     func end(frozen: Bool, animated: Bool) {
         guard let rim = frame else { return }
         frame = nil
-        guard animated else { rim.removeFromParent(); return }
+        guard animated else { Self.tearDown(rim); return }
+        // Stop repeating pulse/drift actions on children before fading the rim out.
+        Self.stopActions(rim)
         transientLayer(on: rim.parent)
         rim.removeFromParent()
         transient.addChild(rim)
@@ -187,9 +203,10 @@ final class PowerEffects {
     }
 
     func clear() {
-        frame?.removeFromParent()
-        frame = nil
-        transient.removeAllChildren()
-        transient.removeFromParent()
+        if let existing = frame {
+            Self.tearDown(existing)
+            frame = nil
+        }
+        Self.tearDown(transient)
     }
 }
