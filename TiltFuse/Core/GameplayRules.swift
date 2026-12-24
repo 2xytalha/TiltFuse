@@ -46,9 +46,18 @@ enum ContactGeometry {
         let h = side / 2
         let k = h - side * BlockLayout.chamferFraction
         let c = cos(angle), s = sin(angle)
-        return [(-k,-h),(k,-h),(h,-k),(h,k),(k,h),(-k,h),(-h,k),(-h,-k)].map { x,y in
-            center + PlayVector(x: x*c-y*s, y: x*s+y*c)
-        }
+        let kc = k * c, ks = k * s, hc = h * c, hs = h * s
+        let x = center.x, y = center.y
+        return [
+            PlayVector(x: x - kc + hs, y: y - ks - hc),
+            PlayVector(x: x + kc + hs, y: y + ks - hc),
+            PlayVector(x: x + hc + ks, y: y + hs - kc),
+            PlayVector(x: x + hc - ks, y: y + hs + kc),
+            PlayVector(x: x + kc - hs, y: y + ks + hc),
+            PlayVector(x: x - kc - hs, y: y - ks + hc),
+            PlayVector(x: x - hc - ks, y: y - hs + kc),
+            PlayVector(x: x - hc + ks, y: y - hs - kc)
+        ]
     }
 
     /// Compute projection bounds in one pass instead of allocating two
@@ -65,55 +74,68 @@ enum ContactGeometry {
         return (lower, upper)
     }
 
+    private static func overlaps(_ a: [PlayVector], _ b: [PlayVector], along axis: PlayVector) -> Bool {
+        guard let aa = projection(a, axis: axis), let bb = projection(b, axis: axis) else { return false }
+        return min(aa.max, bb.max) - max(aa.min, bb.min) >= BlockLayout.minimumFaceOverlap
+    }
+
     static func hasFaceOverlap(_ a: [PlayVector], _ b: [PlayVector], angles: [Double]) -> Bool {
         for angle in angles {
             let c = cos(angle), s = sin(angle)
-            for axis in [PlayVector(x: c, y: s), PlayVector(x: -s, y: c)] {
-                if let aa = projection(a, axis: axis), let bb = projection(b, axis: axis),
-                   min(aa.max, bb.max) - max(aa.min, bb.min) >= BlockLayout.minimumFaceOverlap {
-                    return true
-                }
+            if overlaps(a, b, along: PlayVector(x: c, y: s)) ||
+                overlaps(a, b, along: PlayVector(x: -s, y: c)) {
+                return true
             }
         }
         return false
     }
 
+    private static func hasSeparatingAxis(from polygon: [PlayVector], _ a: [PlayVector], _ b: [PlayVector]) -> Bool {
+        let count = polygon.count
+        for i in 0..<count {
+            let next = i + 1 < count ? i + 1 : 0
+            let edge = polygon[next] - polygon[i]
+            let normal = PlayVector(x: -edge.y, y: edge.x)
+            if let aa = projection(a, axis: normal), let bb = projection(b, axis: normal),
+               aa.max < bb.min || bb.max < aa.min {
+                return true
+            }
+        }
+        return false
+    }
+
+    private static func minimumVertexEdgeDistanceSquared(_ points: [PlayVector], to edges: [PlayVector]) -> Double {
+        var answer = Double.infinity
+        let edgeCount = edges.count
+        for point in points {
+            for i in 0..<edgeCount {
+                let next = i + 1 < edgeCount ? i + 1 : 0
+                let p = edges[i], q = edges[next]
+                let edge = q - p
+                let lengthSquared = edge.dot(edge)
+                let offset = point - p
+                let distSquared: Double
+                if lengthSquared > 0 {
+                    let t = min(1, max(0, offset.dot(edge) / lengthSquared))
+                    let gap = point - (p + edge * t)
+                    distSquared = gap.dot(gap)
+                } else {
+                    distSquared = offset.dot(offset)
+                }
+                if distSquared < answer { answer = distSquared }
+            }
+        }
+        return answer
+    }
+
     static func distance(_ a: [PlayVector], _ b: [PlayVector]) -> Double {
         guard !a.isEmpty, !b.isEmpty else { return .infinity }
         // A separating axis exists exactly when convex polygons do not overlap.
-        var separated = false
-        for polygon in [a,b] {
-            for i in polygon.indices {
-                let edge = polygon[(i+1)%polygon.count] - polygon[i]
-                let normal = PlayVector(x: -edge.y, y: edge.x)
-                if let aa = projection(a, axis: normal), let bb = projection(b, axis: normal),
-                   aa.max < bb.min || bb.max < aa.min {
-                    separated = true
-                    break
-                }
-            }
-            if separated { break }
-        }
-        if !separated { return 0 }
-
+        guard hasSeparatingAxis(from: a, a, b) || hasSeparatingAxis(from: b, a, b) else { return 0 }
         // Work in squared distances, with a single square root at the end.
         // Board coordinates are finite and bounded by the scene/save validator.
-        func pointDistanceSquared(_ point: PlayVector, to p: PlayVector, _ q: PlayVector) -> Double {
-            let edge = q-p, lengthSquared = edge.dot(edge)
-            let offset = point-p
-            guard lengthSquared > 0 else { return offset.dot(offset) }
-            let t = min(1, max(0, offset.dot(edge)/lengthSquared))
-            let gap = point-(p+edge*t)
-            return gap.dot(gap)
-        }
-        var answer = Double.infinity
-        for (points, edges) in [(a,b),(b,a)] {
-            for point in points {
-                for i in edges.indices {
-                    answer = min(answer, pointDistanceSquared(point, to: edges[i], edges[(i+1)%edges.count]))
-                }
-            }
-        }
+        let answer = min(minimumVertexEdgeDistanceSquared(a, to: b),
+                         minimumVertexEdgeDistanceSquared(b, to: a))
         return sqrt(answer)
     }
 
