@@ -286,6 +286,10 @@ struct CareerSummary: Equatable, Sendable {
     static let rewardInterval = 5
     static let frameLevels = [25, 50, 75, 100]
 
+    /// Unrounded scored-round total from the merged per-installation ledger.
+    /// Do not derive this from XP or Game Center achievement percentages.
+    var completedRounds: Int { values[.firstRush, default: 0] }
+
     var milestoneStars: Int { level / Self.rewardInterval }
     var unlockedFrames: [Int] { Self.frameLevels.filter { $0 <= level } }
     var activeFrame: Int? { unlockedFrames.last }

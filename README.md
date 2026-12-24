@@ -4,7 +4,7 @@
 
 DropRush! iPhone ve iPad için fizik tabanlı bir eşleştirme oyunudur. Bloğu tut, sürükle ve fırlat. Aynı renkten üç bloğu bir araya getir. Dörtlü eşleşmeyle artı şeklinde bir alanı, beşli veya daha büyük bir eşleşmeyle bütün tahtayı temizle. Cihazını eğerek yerçekimini yönlendirebilirsin.
 
-**1.3.0** · iOS 17 ve üzeri · Swift 6 · SwiftUI ve SpriteKit · `com.talhaates.droprush`
+**1.4.0 (sürüm adayı)** · iOS 17 ve üzeri · Swift 6 · SwiftUI ve SpriteKit · `com.talhaates.droprush`
 
 [Değişiklikler](CHANGELOG.md) · [Geliştirme ve test durumu](DEVELOPMENT_STATUS.md) · [Apple hazırlığı](docs/Apple-1.3.0-TR.md) · [Gizlilik](docs/Privacy-Policy.md) · [Görsel kimlik](docs/DropRush-Brand.md)
 
@@ -16,7 +16,7 @@ DropRush! iPhone ve iPad için fizik tabanlı bir eşleştirme oyunudur. Bloğu 
 | 2 Dakikalık Blitz | İki dakikada en yüksek puanı topla. Kombolar ve Fever ile süre kazan. |
 | Günlük Meydan Okuma | Herkes için aynı sıradaki 100 bloğu bitir. Arkadaşlarınla karşılaştır ve o günün mücadelesini paylaş. |
 
-**Haftalık etkinlik** her pazartesi 00.00 UTC’de değişir. Altı farklı etkinlik iki dakikalık turlardan oluşur. Ana menüden hedefi, haftanın rekorunu, ödülü ve kalan süreyi görebilirsin.
+**Haftalık etkinlik** her pazartesi 00.00 UTC’de değişir. Altı farklı etkinlik iki dakikalık turlardan oluşur. Üç hedef kademesi Bronz, Gümüş ve Altın olarak gösterilir. Ana menüden haftanın rekorunu, ödülü ve kalan süreyi takip edebilirsin.
 
 **Koleksiyon** bölümünde blokları, kuyrukları, patlamaları ve oyun alanlarını ayrı ayrı seçebilirsin. Ömür boyu kazandığın yıldızlar, bakiyenden yıldız harcadığında azalmaz. Kozmetikler fiziği, puanlamayı veya gelecek blokları etkilemez.
 
@@ -24,15 +24,15 @@ DropRush! iPhone ve iPad için fizik tabanlı bir eşleştirme oyunudur. Bloğu 
 
 ## Kayıtlar ve iCloud
 
-Oyun internet olmadan çalışır. **Kariyer → iCloud eşzamanlama** başlangıçta kapalıdır. İlerlemeyi JSON olarak dışa aktarabilirsin. iCloud’u açtığında yıldızlar, açılan kozmetikler, kariyer, başarımlar, görevler, seriler ve rekorlar aynı hesabın cihazları arasında birleştirilir. Yarım kalan Sınırsız Akış turu, etkin görünüm, ayarlar ve istatistikler cihazda kalır.
+**Kariyer → iCloud eşzamanlama** başlangıçta kapalıdır. iCloud’u açtığında yıldızlar, açılan kozmetikler, kariyer, başarımlar, görevler, seriler ve rekorlar aynı hesabın cihazları arasında birleştirilir. Yarım kalan Sınırsız Akış turu, etkin görünüm, ayarlar ve istatistikler cihazda kalır.
 
-İlk bağlantıdan önce yerel bakiyeni çevrimdışı harcayabilirsin. Bağlantı kurulduktan sonra harcamalar için aynı iCloud hesabı, açık eşzamanlama ve internet gerekir. Çevrimdışıyken oynamaya, yıldız kazanmaya ve sahip olduğun görünümleri kullanmaya devam edebilirsin. [Çakışmalar ve çevrimdışı kullanım](docs/Progress-1.3.0.md) iki bağımsız kaydın ilk birleşmesindeki sınırları açıklar.
+İlk bağlantıdan önce yerel bakiyeni harcayabilirsin. Hesap bağlandıktan sonra normal satın alımlar eşzamanlamayla doğrulanır; doğrulanmış hesapta bağlantı kesintisi olursa sınırlı küçük satın alımlar daha sonra eşzamanlanabilir. [Ekonomi ve kayıt kuralları](docs/Integration-1.4.0-TR.md) birleştirme sınırlarını açıklar.
 
 ## Derleme ve test
 
 1. `TiltFuse.xcodeproj` dosyasını Xcode’da aç. Projenin ve şemanın teknik adı `TiltFuse` olarak korunur. Kaynak klasörü `TiltFuse/`, giriş ayarları `Config/` içindedir. Harici paket kurulumu gerekmez.
 2. macOS üzerinde Xcode 26.3, iOS 26.2 SDK ve Swift 6.2.x ile proje kökünde `RUNNER_TEMP="$(mktemp -d)" bash ci/verify.sh` çalıştır. Bu adım çekirdek testlerini, dağıtım betiklerinin sözdizimini, kimlikleri, ses dosyasını ve gizlilik bildirimini denetler.
-3. `release/1.3.0` dalındaki [Progression checks](.github/workflows/progression-checks.yml) ayrıca iOS hedefini katı eşzamanlılık kontrolleriyle derler, Release bağlantısını sınar ve Game Center görsellerini üretir. Simülatör adımı iPhone ve iPad’de geçici kaynak kopyasını kullanır. Test kodu dağıtım hedefine girmez.
+3. `release/1.4.0` dalındaki [Progression checks](.github/workflows/progression-checks.yml) ayrıca iOS hedefini katı eşzamanlılık kontrolleriyle derler, Release bağlantısını sınar ve Game Center görsellerini üretir. Simülatör adımı iPhone ve iPad’de geçici kaynak kopyasını kullanır. Test kodu dağıtım hedefine girmez.
 4. Fiziksel cihaz, iCloud ve Game Center kontrolleri için [test listesini](docs/Progress-1.3.0.md#cihaz-kontrolleri) kullan. Gerçek koşu sonuçları ve açık maddeler [durum dosyasında](DEVELOPMENT_STATUS.md) tutulur.
 
 ## Dağıtım

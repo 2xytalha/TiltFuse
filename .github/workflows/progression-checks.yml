@@ -1,7 +1,7 @@
 name: DropRush! · Progression checks
 'on':
   push:
-    branches: ['release/1.3.0', 'feature/codex-progression-economy']
+    branches: ['release/1.4.0']
 permissions:
   contents: read
 concurrency:
@@ -35,7 +35,7 @@ jobs:
           test -s "$app/PrivacyInfo.xcprivacy"
           test -s "$app/Assets.car"
           test -s "$app/bgm-32s.wav"
-          [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")" == 1.3.0 ]]
+          [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")" == 1.4.0 ]]
           [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" == com.talhaates.droprush ]]
   achievements:
     runs-on: macos-15
@@ -51,7 +51,7 @@ jobs:
           cp docs/gamecenter-1.3.json "$RUNNER_TEMP/Achievements/"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: DropRush-1.3.0-GameCenter
+          name: DropRush-1.4.0-GameCenter
           path: ${{ runner.temp }}/Achievements
           if-no-files-found: error
           retention-days: 30
@@ -67,7 +67,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: ${{ !cancelled() }}
         with:
-          name: DropRush-1.3.0-Simulator
+          name: DropRush-1.4.0-Simulator
           path: ${{ runner.temp }}/Previews
           if-no-files-found: warn
           retention-days: 7

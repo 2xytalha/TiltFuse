@@ -3,6 +3,8 @@ import SwiftUI
 /// A compact shortcut, independent from the three permanent game cards.
 struct WeeklyEntryButton: View {
     @Environment(\.gameLanguage) private var language
+    var badge = false
+    var isNew = false
     let open: () -> Void
 
     var body: some View {
@@ -30,14 +32,16 @@ struct WeeklyEntryButton: View {
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(TiltFuseColors.ink)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
                 .frame(maxWidth: .infinity, minHeight: 54)
-                .background(TiltFuseColors.goldRamp, in: RoundedRectangle(cornerRadius: 19))
-                .overlay(RoundedRectangle(cornerRadius: 19).strokeBorder(.white, lineWidth: 2))
+                .background(TiltFuseColors.goldRamp, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+                .arcadeGloss(cornerRadius: 19)
             }
             .buttonStyle(ArcadePressStyle(cornerRadius: 19))
+            .menuBadgeDot(badge && !isNew, label: language(.newBadge))
+            .menuNewPill(isNew, label: language(.newBadge))
             .accessibilityLabel(WeeklyCopy.title.text(language))
             .accessibilityValue(event.title(in: language))
         }
@@ -58,7 +62,7 @@ struct WeeklyView: View {
         TimelineView(.everyMinute) { context in
             let challenge = WeeklyChallenge(date: context.date)
             let event = challenge.event
-            RushPage {
+            RushPage(backTitle: language(.home), onBack: close) {
                 VStack(spacing: 14) {
                     RushHeader(title: event.title(in: language), symbol: event.symbol,
                                accent: TiltFuseColors.rushOrange, subtitle: WeeklyCopy.title.text(language))
@@ -86,7 +90,6 @@ struct WeeklyView: View {
                     }
                     MenuAction(language(.leaderboards), symbol: "trophy.fill", primary: false, action: rankings)
                         .disabled(!challenge.ranked)
-                    MenuAction(language(.home), symbol: "house.fill", primary: false, action: close)
                 }
             }
         }

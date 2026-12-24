@@ -100,6 +100,10 @@ enum GameText: CaseIterable, Sendable {
     case continueStep
     case play
     case close
+    case back
+    case newBadge
+    case unlockCollectionIntro
+    case unlockCareerWeeklyIntro
     case steer
     case dragOnly
     case matchThree
@@ -110,6 +114,12 @@ enum GameText: CaseIterable, Sendable {
     case chainTip
     case crossTip
     case lineTip
+    case starsGuide
+    case starsGuideTip
+    case missionsGuide
+    case missionsGuideTip
+    case collectionGuide
+    case collectionGuideTip
 
     case leaderboards, worldwide, friends, yourRank, localBest
     case connectGameCenter, gcChecking, gcOffline, gcUnavailable, gcNoEntries
@@ -121,7 +131,7 @@ enum GameText: CaseIterable, Sendable {
     case themeSelected, themeEquip, unlockAtStars
     case loginStreak, streakDays, loginBonus, streakHint, streakLock, themeAurora, themeWon, colorUnlocked
 
-    case starPickup, nearBest, toTheme, roundReward, notifyTitle, notifyBody
+    case starPickup, nearBest, toTheme, roundReward, notifyTitle, notifyBody, notifyStreakBody
 
     fileprivate var translation: Translation {
         switch self {
@@ -166,13 +176,21 @@ enum GameText: CaseIterable, Sendable {
                         ja: "毎日のお知らせ",
                         pt: "Lembretes diários")
         case .notifyBody:
-            Translation(en: "Get reminders for daily challenges, missions and saved games, including a silent late-night reminder.",
-                        tr: "Günlük meydan okuma, görevler ve kayıtlı turlar için hatırlatma al. Gece hatırlatması sessiz gelir.",
-                        es: "Recibe avisos de retos, misiones y partidas guardadas, con un aviso nocturno silencioso.",
-                        de: "Erinnerungen an Aufgaben, Herausforderungen und Spielstände. Nachts lautlos.",
-                        fr: "Rappels pour les défis, missions et parties sauvegardées. Silencieux la nuit.",
-                        ja: "デイリー、ミッション、セーブしたゲームをお知らせ。深夜の通知は無音です。",
-                        pt: "Receba avisos de desafios, missões e partidas salvas. À noite, sem som.")
+            Translation(en: "Get reminders to protect your streak, catch daily challenges, missions and saved games.",
+                        tr: "Serini korumak, günlük meydan okuma, görevler ve kayıtlı turlar için hatırlatma al.",
+                        es: "Recibe avisos para proteger tu racha, retos diarios, misiones y partidas guardadas.",
+                        de: "Erinnerungen zum Schutz deiner Serie sowie für Herausforderungen, Missionen und Spielstände.",
+                        fr: "Reçois des rappels pour protéger ta série, tes défis du jour, missions et parties sauvegardées.",
+                        ja: "連続記録の保護、デイリー、ミッション、セーブしたゲームのお知らせを受け取ろう。",
+                        pt: "Receba avisos para proteger sua sequência, desafios diários, missões e partidas salvas.")
+        case .notifyStreakBody:
+            Translation(en: "You built an impressive 7-day streak! Turn on reminders so an evening nudge keeps it safe.",
+                        tr: "Harika bir 7 günlük seri yakaladın! Akşam hatırlatmasıyla serini güvende tutmak için bildirimleri aç.",
+                        es: "¡Lograste una gran racha de 7 días! Activa los avisos para protegerla cada tarde.",
+                        de: "Starke 7-Tage-Serie! Aktiviere Erinnerungen, damit dich ein Abendhinweis schützt.",
+                        fr: "Superbe série de 7 jours ! Active les rappels pour recevoir un rappel le soir et la garder intacte.",
+                        ja: "7日連続記録を達成！夕方の通知をオンにして連続記録を守ろう。",
+                        pt: "Você alcançou uma ótima sequência de 7 dias! Ative os lembretes para protegê-la à noite.")
         case .loginStreak:
             Translation(en: "Login streak",
                         tr: "Giriş serisi",
@@ -446,13 +464,13 @@ enum GameText: CaseIterable, Sendable {
                         ja: "Game Center に接続中…",
                         pt: "Conectando ao Game Center…")
         case .gcOffline:
-            Translation(en: "Sign in to view rankings. You can play offline.",
-                        tr: "Sıralamaları görmek için giriş yap. Çevrimdışı oynayabilirsin.",
-                        es: "Inicia sesión para ver la clasificación. Puedes jugar sin conexión.",
-                        de: "Melde dich für Ranglisten an. Du kannst offline spielen.",
-                        fr: "Connecte-toi pour voir les classements. Tu peux jouer hors ligne.",
-                        ja: "ランキングを見るにはサインインしてください。オフラインでも遊べます。",
-                        pt: "Entre para ver os rankings. Você pode jogar offline.")
+            Translation(en: "Sign in to Game Center to view rankings.",
+                        tr: "Sıralamaları görmek için Game Center’a giriş yap.",
+                        es: "Inicia sesión en Game Center para ver las clasificaciones.",
+                        de: "Melde dich bei Game Center an, um Ranglisten zu sehen.",
+                        fr: "Connecte-toi à Game Center pour voir les classements.",
+                        ja: "ランキングを見るには Game Center にサインインしてください。",
+                        pt: "Entre no Game Center para ver os rankings.")
         case .gcUnavailable:
             Translation(en: "Rankings unavailable. Try again later.",
                         tr: "Sıralamalara ulaşılamıyor. Daha sonra tekrar dene.",
@@ -590,13 +608,13 @@ enum GameText: CaseIterable, Sendable {
                         ja: "Apple Game Center のプライバシー",
                         pt: "Privacidade do Apple Game Center")
         case .privacyDetails:
-            Translation(en: "DropRush! has no ads, tracking, analytics SDK or developer server. Settings, motion, timing, saved runs and play statistics stay on this device. Statistics include tutorial completion, round length, modes, losses, replays and return visits.\n\nIf you enable iCloud, your stars, collection, career, achievements, streaks and scores merge in your private Apple account. Export progress from your profile. Pausing sync keeps both copies.\n\nGame Center is optional. Apple processes scores, achievements, player IDs, display names and rankings. Other players may see results. Pending submissions are saved locally. You choose what to share. Delete the app to remove local data. Manage backups, iCloud and Game Center with Apple. For support, contact Talha Ateş above.",
-                        tr: "DropRush! reklam, takip, analiz SDK’sı veya geliştirici sunucusu kullanmaz. Ayarlar, hareket ve zamanlama verileri, kayıtlı tur ve oyun istatistikleri cihazında kalır. Öğreticiyi tamamlama, tur süresi, modlar, kayıplar, tekrarlar ve geri dönüşler burada tutulur.\n\niCloud’u açarsan yıldızların, koleksiyonun, kariyerin, başarımların, serilerin ve skorların özel iCloud alanında birleştirilir. İlerlemeyi profilinden dışa aktarabilirsin. Eşzamanlamayı duraklatırsan iki kopya da korunur.\n\nGame Center isteğe bağlıdır. Apple skorları, başarımları, oyuncu kimliklerini, görünen adları ve sıralamaları işler. Sonuçları başka oyuncular görebilir. Bekleyen gönderimler cihazında saklanır. Neyi paylaşacağını sen seçersin. Uygulamayı silmek yerel verileri kaldırır. Yedekleri, iCloud ve Game Center verilerini Apple ayarlarından yönetebilirsin. Destek için yukarıdaki bağlantılardan Talha Ateş’e ulaşabilirsin.",
-                        es: "DropRush! no usa anuncios, rastreo, SDK de análisis ni servidores propios. Los ajustes, el movimiento, los tiempos, las partidas guardadas y las estadísticas de tutorial, duración, modos, derrotas, repeticiones y visitas quedan en el dispositivo.\n\nSi activas iCloud, tus estrellas, colección, carrera, logros, rachas y puntuaciones se combinan en tu cuenta privada. Exporta tu progreso desde el perfil. Pausar conserva ambas copias.\n\nGame Center es opcional. Apple procesa puntuaciones, logros, identificadores, nombres y clasificaciones. Otros jugadores pueden ver resultados. Los envíos pendientes se guardan aquí. Tú decides qué compartir. Borra la app para eliminar los datos locales. Gestiona copias, iCloud y Game Center con Apple. Contacta con Talha Ateş mediante los enlaces de arriba.",
-                        de: "DropRush! nutzt keine Werbung, Tracking, Analyse-SDKs oder eigenen Server. Einstellungen, Bewegung, Zeitmessung, Spielstände und Statistiken zu Tutorial, Rundenzeit, Modi, Niederlagen, Wiederholungen und Besuchen bleiben auf diesem Gerät.\n\nMit iCloud werden Sterne, Sammlung, Karriere, Erfolge, Serien und Rekorde in deiner privaten iCloud zusammengeführt. Im Profil kannst du den Fortschritt exportieren. Beim Pausieren bleiben beide Kopien erhalten.\n\nGame Center ist optional. Apple verarbeitet Punkte, Erfolge, Spieler-IDs, Namen und Ranglisten. Ergebnisse können für andere sichtbar sein. Ausstehende Meldungen bleiben lokal. Du entscheidest, was du teilst. Lösche die App, um lokale Daten zu entfernen. Backups, iCloud und Game Center verwaltest du bei Apple. Kontakt zu Talha Ateş über die Links oben.",
-                        fr: "DropRush! est sans publicité, suivi, SDK d’analyse ni serveur du développeur. Réglages, mouvements, mesures du temps, sauvegardes et statistiques sur le tutoriel, la durée, les modes, les défaites, les replays et les visites restent sur cet appareil.\n\nSi tu actives iCloud, étoiles, collection, carrière, succès, séries et scores sont regroupés dans ton iCloud privé. Exporte ta progression depuis le profil. Une pause conserve les deux copies.\n\nGame Center est facultatif. Apple traite scores, succès, identifiants, noms et classements. Les autres joueurs peuvent voir les résultats. Les envois en attente sont conservés ici. Tu choisis quoi partager. Supprimer l’app efface les données locales. Gère les sauvegardes, iCloud et Game Center chez Apple. Contacte Talha Ateş via les liens ci-dessus.",
-                        ja: "DropRush! は広告、トラッキング、分析SDK、開発者サーバーを使用しません。設定、動き、時間計測、中断データ、チュートリアル完了、プレイ時間、モード、敗北、再プレイ、再訪の統計は端末内に保存されます。\n\niCloudを有効にすると、星、コレクション、キャリア、実績、連続記録、スコアが個人用iCloudで統合されます。プロフィールから進行状況を書き出せます。同期を一時停止しても両方のデータは残ります。\n\nGame Centerの利用は任意です。Appleはスコア、実績、プレイヤーID、表示名、順位を処理します。他のプレイヤーに結果が表示される場合があります。未送信の記録は端末に残ります。共有内容は自分で選べます。アプリを削除すると端末のデータが消えます。バックアップ、iCloud、Game CenterはAppleで管理してください。お問い合わせは上記のリンクからTalha Ateşまで。",
-                        pt: "DropRush! não usa anúncios, rastreamento, SDK de análise nem servidor próprio. Ajustes, movimento, tempo, partidas salvas e estatísticas de tutorial, duração, modos, derrotas, repetições e retornos ficam neste dispositivo.\n\nSe você ativar o iCloud, estrelas, coleção, carreira, conquistas, sequências e pontuações serão combinadas no seu iCloud privado. Exporte o progresso pelo perfil. Pausar mantém as duas cópias.\n\nO Game Center é opcional. A Apple processa pontuações, conquistas, IDs, nomes e classificações. Outros jogadores podem ver resultados. Envios pendentes ficam aqui. Você escolhe o que compartilhar. Excluir o app remove os dados locais. Gerencie backups, iCloud e Game Center com a Apple. Fale com Talha Ateş pelos links acima.")
+            Translation(en: "DropRush! has no ads, tracking, analytics SDK or developer server. Settings, motion, timing, saved runs and play statistics stay on this device. Statistics include tutorial completion, round length, modes, losses, replays and return visits.\n\nIf you enable iCloud, your stars, collection, career, achievements, streaks and scores merge in your private Apple account. Pausing sync keeps both copies.\n\nGame Center is optional. Apple processes scores, achievements, player IDs, display names and rankings. Other players may see results. Pending submissions are saved locally. You choose what to share. Delete the app to remove local data. Manage backups, iCloud and Game Center with Apple. For support, contact Talha Ateş above.",
+                        tr: "DropRush! reklam, takip, analiz SDK’sı veya geliştirici sunucusu kullanmaz. Ayarlar, hareket ve zamanlama verileri, kayıtlı tur ve oyun istatistikleri cihazında kalır. Öğreticiyi tamamlama, tur süresi, modlar, kayıplar, tekrarlar ve geri dönüşler burada tutulur.\n\niCloud’u açarsan yıldızların, koleksiyonun, kariyerin, başarımların, serilerin ve skorların özel iCloud alanında birleştirilir. Eşzamanlamayı duraklatırsan iki kopya da korunur.\n\nGame Center isteğe bağlıdır. Apple skorları, başarımları, oyuncu kimliklerini, görünen adları ve sıralamaları işler. Sonuçları başka oyuncular görebilir. Bekleyen gönderimler cihazında saklanır. Neyi paylaşacağını sen seçersin. Uygulamayı silmek yerel verileri kaldırır. Yedekleri, iCloud ve Game Center verilerini Apple ayarlarından yönetebilirsin. Destek için yukarıdaki bağlantılardan Talha Ateş’e ulaşabilirsin.",
+                        es: "DropRush! no usa anuncios, rastreo, SDK de análisis ni servidores propios. Los ajustes, el movimiento, los tiempos, las partidas guardadas y las estadísticas de tutorial, duración, modos, derrotas, repeticiones y visitas quedan en el dispositivo.\n\nSi activas iCloud, tus estrellas, colección, carrera, logros, rachas y puntuaciones se combinan en tu cuenta privada. Pausar conserva ambas copias.\n\nGame Center es opcional. Apple procesa puntuaciones, logros, identificadores, nombres y clasificaciones. Otros jugadores pueden ver resultados. Los envíos pendientes se guardan aquí. Tú decides qué compartir. Borra la app para eliminar los datos locales. Gestiona copias, iCloud y Game Center con Apple. Contacta con Talha Ateş mediante los enlaces de arriba.",
+                        de: "DropRush! nutzt keine Werbung, Tracking, Analyse-SDKs oder eigenen Server. Einstellungen, Bewegung, Zeitmessung, Spielstände und Statistiken zu Tutorial, Rundenzeit, Modi, Niederlagen, Wiederholungen und Besuchen bleiben auf diesem Gerät.\n\nMit iCloud werden Sterne, Sammlung, Karriere, Erfolge, Serien und Rekorde in deiner privaten iCloud zusammengeführt. Beim Pausieren bleiben beide Kopien erhalten.\n\nGame Center ist optional. Apple verarbeitet Punkte, Erfolge, Spieler-IDs, Namen und Ranglisten. Ergebnisse können für andere sichtbar sein. Ausstehende Meldungen bleiben lokal. Du entscheidest, was du teilst. Lösche die App, um lokale Daten zu entfernen. Backups, iCloud und Game Center verwaltest du bei Apple. Kontakt zu Talha Ateş über die Links oben.",
+                        fr: "DropRush! est sans publicité, suivi, SDK d’analyse ni serveur du développeur. Réglages, mouvements, mesures du temps, sauvegardes et statistiques sur le tutoriel, la durée, les modes, les défaites, les replays et les visites restent sur cet appareil.\n\nSi tu actives iCloud, étoiles, collection, carrière, succès, séries et scores sont regroupés dans ton iCloud privé. Une pause conserve les deux copies.\n\nGame Center est facultatif. Apple traite scores, succès, identifiants, noms et classements. Les autres joueurs peuvent voir les résultats. Les envois en attente sont conservés ici. Tu choisis quoi partager. Supprimer l’app efface les données locales. Gère les sauvegardes, iCloud et Game Center chez Apple. Contacte Talha Ateş via les liens ci-dessus.",
+                        ja: "DropRush! は広告、トラッキング、分析SDK、開発者サーバーを使用しません。設定、動き、時間計測、中断データ、チュートリアル完了、プレイ時間、モード、敗北、再プレイ、再訪の統計は端末内に保存されます。\n\niCloudを有効にすると、星、コレクション、キャリア、実績、連続記録、スコアが個人用iCloudで統合されます。同期を一時停止しても両方のデータは残ります。\n\nGame Centerの利用は任意です。Appleはスコア、実績、プレイヤーID、表示名、順位を処理します。他のプレイヤーに結果が表示される場合があります。未送信の記録は端末に残ります。共有内容は自分で選べます。アプリを削除すると端末のデータが消えます。バックアップ、iCloud、Game CenterはAppleで管理してください。お問い合わせは上記のリンクからTalha Ateşまで。",
+                        pt: "DropRush! não usa anúncios, rastreamento, SDK de análise nem servidor próprio. Ajustes, movimento, tempo, partidas salvas e estatísticas de tutorial, duração, modos, derrotas, repetições e retornos ficam neste dispositivo.\n\nSe você ativar o iCloud, estrelas, coleção, carreira, conquistas, sequências e pontuações serão combinadas no seu iCloud privado. Pausar mantém as duas cópias.\n\nO Game Center é opcional. A Apple processa pontuações, conquistas, IDs, nomes e classificações. Outros jogadores podem ver resultados. Envios pendentes ficam aqui. Você escolhe o que compartilhar. Excluir o app remove os dados locais. Gerencie backups, iCloud e Game Center com a Apple. Fale com Talha Ateş pelos links acima.")
         case .about:
             Translation(en: "About", tr: "Hakkında", es: "Acerca de", de: "Über",
                         fr: "À propos", ja: "このゲームについて", pt: "Sobre")
@@ -655,6 +673,38 @@ enum GameText: CaseIterable, Sendable {
                         fr: "Fermer",
                         ja: "閉じる",
                         pt: "Fechar")
+        case .back:
+            Translation(en: "Back",
+                        tr: "Geri",
+                        es: "Atrás",
+                        de: "Zurück",
+                        fr: "Retour",
+                        ja: "戻る",
+                        pt: "Voltar")
+        case .newBadge:
+            Translation(en: "New!",
+                        tr: "Yeni!",
+                        es: "¡Nuevo!",
+                        de: "Neu!",
+                        fr: "Nouveau !",
+                        ja: "新着！",
+                        pt: "Novo!")
+        case .unlockCollectionIntro:
+            Translation(en: "You earned your first star! Spend stars in Collection to unlock block themes, trails, bursts and fields.",
+                        tr: "İlk yıldızını kazandın! Koleksiyon’da yıldızlarınla yeni blok temaları, kuyruklar, patlamalar ve alanlar açabilirsin.",
+                        es: "¡Ganaste tu primera estrella! Usa tus estrellas en Colección para desbloquear temas, estelas, explosiones y tableros.",
+                        de: "Du hast deinen ersten Stern verdient! Schalte in der Sammlung mit Sternen Designs, Spuren, Explosionen und Felder frei.",
+                        fr: "Tu as gagné ta première étoile ! Débloque thèmes, traînées, explosions et plateaux dans Collection.",
+                        ja: "最初のスターを獲得！コレクションで星を使ってテーマやエフェクトを解放しよう。",
+                        pt: "Você ganhou sua primeira estrela! Use estrelas na Coleção para liberar temas, rastros, explosões e tabuleiros.")
+        case .unlockCareerWeeklyIntro:
+            Translation(en: "Career and Weekly Event are now open! Level up, earn achievements and compete in weekly rules.",
+                        tr: "Kariyer ve Haftalık Etkinlik açıldı! Seviye atla, başarımlar kazan ve her hafta özel kurallarla yarış.",
+                        es: "¡Carrera y Evento semanal ya están disponibles! Sube de nivel, consigue logros y compite cada semana.",
+                        de: "Karriere und Wochenevent sind jetzt frei! Steige im Level auf, sammle Erfolge und spiele wöchentliche Events.",
+                        fr: "Carrière et Événement hebdo sont débloqués ! Monte de niveau, gagne des succès et relève les défis de la semaine.",
+                        ja: "キャリアと週間イベントが解放されました！レベルを上げて実績を獲得し、毎週のイベントに挑戦しよう。",
+                        pt: "Carreira e Evento semanal foram liberados! Suba de nível, ganhe conquistas e dispute os eventos da semana.")
         case .steer:
             Translation(en: "Tilt right or drag the falling block to the target.",
                         tr: "Telefonu sağa eğ veya düşen bloğu hedefe sürükle.",
@@ -735,6 +785,54 @@ enum GameText: CaseIterable, Sendable {
                         fr: "En mode infini, tu perds une vie. En Blitz et défi du jour, tu as 3 s pour sauver le bloc.",
                         ja: "エンドレスではライフが1減るよ。ブリッツとデイリーでは3秒以内に戻そう。",
                         pt: "No infinito você perde uma vida. No Blitz e no diário, resgate o bloco em 3 s.")
+        case .starsGuide:
+            Translation(en: "Earn stars from daily check-ins, missions and flying stars.",
+                        tr: "Günlük girişler, görevler ve uçan yıldızlarla yıldız kazan.",
+                        es: "Gana estrellas con accesos diarios, misiones y estrellas voladoras.",
+                        de: "Verdiene Sterne durch tägliche Logins, Missionen und fliegende Sterne.",
+                        fr: "Gagne des étoiles grâce aux connexions, missions et étoiles volantes.",
+                        ja: "毎日ログイン、ミッション、飛んでくる星でスターを集めよう。",
+                        pt: "Ganhe estrelas com acessos diários, missões e estrelas voadoras.")
+        case .starsGuideTip:
+            Translation(en: "Spend stars on cosmetics anytime. Your lifetime star total never decreases.",
+                        tr: "Yıldızlarını istediğin zaman kozmetiklerde harca. Toplam kazandığın yıldız sayısı hiç düşmez.",
+                        es: "Gasta estrellas en cosméticos cuando quieras. Tu total histórico nunca baja.",
+                        de: "Gib Sterne jederzeit für Designs aus. Deine Gesamtzahl sinkt nie.",
+                        fr: "Dépense tes étoiles pour personnaliser le jeu. Ton total cumulé ne baisse jamais.",
+                        ja: "スターはいつでもアイテム解放に使えるよ。獲得合計は減りません。",
+                        pt: "Use estrelas em cosméticos quando quiser. Seu total acumulado nunca diminui.")
+        case .missionsGuide:
+            Translation(en: "Complete three new daily missions every day for star rewards.",
+                        tr: "Her gün üç yeni günlük görevi tamamla ve yıldız ödülleri kazan.",
+                        es: "Completa tres misiones diarias cada día para ganar estrellas.",
+                        de: "Schließe jeden Tag drei Tagesmissionen ab und sichere dir Sterne.",
+                        fr: "Termine trois nouvelles missions chaque jour pour remporter des étoiles.",
+                        ja: "毎日更新される3つのミッションを達成してスターをもらおう。",
+                        pt: "Conclua três novas missões diárias todos os dias para ganhar estrelas.")
+        case .missionsGuideTip:
+            Translation(en: "Rewards credit automatically as you play. Finish all three for an extra bonus star!",
+                        tr: "Ödüller oynadıkça otomatik eklenir. Üç görevi de bitirerek ekstra bonus yıldız kazan!",
+                        es: "Las recompensas se acreditan al jugar. ¡Completa las tres para una estrella extra!",
+                        de: "Belohnungen werden beim Spielen gutgeschrieben. Alle drei bringen einen Bonusstern!",
+                        fr: "Les récompenses s’ajoutent automatiquement. Termine les trois pour une étoile bonus !",
+                        ja: "報酬はプレイ中に自動で加算。3つ全部クリアでボーナススターも獲得！",
+                        pt: "As recompensas entram automaticamente ao jogar. Conclua as três para ganhar uma estrela bônus!")
+        case .collectionGuide:
+            Translation(en: "Customize blocks, trails, bursts and fields in Collection.",
+                        tr: "Koleksiyon’da blokları, kuyrukları, patlamaları ve oyun alanlarını özelleştir.",
+                        es: "Personaliza bloques, estelas, explosiones y tableros en Colección.",
+                        de: "Gestalte Blöcke, Spuren, Explosionen und Felder in der Sammlung.",
+                        fr: "Personnalise blocs, traînées, explosions et plateaux dans Collection.",
+                        ja: "コレクションでブロック、軌跡、バースト、フィールドをカスタマイズしよう。",
+                        pt: "Personalize blocos, rastros, explosões e tabuleiros na Coleção.")
+        case .collectionGuideTip:
+            Translation(en: "Unlock cosmetics with stars, login streaks and weekly events. Revisit this guide anytime in Settings.",
+                        tr: "Kozmetikleri yıldızlar, giriş serileri ve haftalık etkinliklerle aç. Bu rehbere istediğin zaman Ayarlar’dan ulaşabilirsin.",
+                        es: "Desbloquea diseños con estrellas, rachas y eventos semanales. Vuelve a esta guía cuando quieras en Ajustes.",
+                        de: "Schalte Designs mit Sternen, Serien und Wochenevents frei. Diese Anleitung findest du jederzeit in den Einstellungen.",
+                        fr: "Débloque des styles avec tes étoiles, séries et événements. Retrouve ce guide à tout moment dans Réglages.",
+                        ja: "スター、連続ログイン、週間イベントでアイテムを解放。設定からいつでも見返せます。",
+                        pt: "Libere itens com estrelas, sequências e eventos semanais. Acesse este guia quando quiser em Configurações.")
         case .settings:
             Translation(en: "Settings",
                         tr: "Ayarlar",

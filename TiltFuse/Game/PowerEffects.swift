@@ -10,14 +10,29 @@ final class PowerEffects {
     private static let frost = edgeTexture(frozen: true)
     private static let flame = edgeTexture(frozen: false)
 
+    private static let clearPixel = SKTexture(data: Data([0, 0, 0, 0]), size: CGSize(width: 1, height: 1))
+
+    private static func makeTexture(size: CGSize, draw: (CGContext) -> Void) -> SKTexture {
+        let scale: CGFloat = 2
+        guard let context = CGContext(data: nil, width: Int(ceil(size.width * scale)),
+                                      height: Int(ceil(size.height * scale)), bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return clearPixel }
+        context.scaleBy(x: scale, y: scale)
+        context.clear(CGRect(origin: .zero, size: size))
+        context.translateBy(x: 0, y: size.height)
+        context.scaleBy(x: 1, y: -1)
+        draw(context)
+        guard let cgImage = context.makeImage() else { return clearPixel }
+        let texture = SKTexture(cgImage: cgImage)
+        texture.filteringMode = .linear
+        return texture
+    }
+
     private static func edgeTexture(frozen: Bool) -> SKTexture {
         // A narrow strip is repeated on all four sides. Its alpha falls off
         // toward the field, leaving the tiles and the hazard stripe readable.
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 2
-        let size = CGSize(width: 36, height: 640)
-        let image = UIGraphicsImageRenderer(size: size, format: format).image { output in
-            let c = output.cgContext
+        return makeTexture(size: CGSize(width: 36, height: 640)) { c in
             let base = FlyByVisuals.color(frozen ? .freeze : .frenzy)
             let light: SKColor = frozen ? .cyan : .orange
             let tones = [base.withAlphaComponent(0.85), light.withAlphaComponent(0.24),
@@ -53,7 +68,6 @@ final class PowerEffects {
                 }
             }
         }
-        return SKTexture(image: image)
     }
 
     func show(_ power: FlyByBonus, camera: SKCameraNode, size: CGSize, animated: Bool) {
@@ -101,22 +115,18 @@ final class PowerEffects {
         }
     }
 
-    private static let fractures: SKTexture = {
-        let image = UIGraphicsImageRenderer(size: CGSize(width: 34, height: 340)).image { renderer in
-            let context = renderer.cgContext
-            context.setStrokeColor(UIColor.white.cgColor)
-            context.setLineWidth(1.5)
-            for i in -2...2 {
-                let y = CGFloat(170 + i * 66)
-                context.move(to: CGPoint(x: 0, y: y))
-                context.addLine(to: CGPoint(x: 12, y: y - 13))
-                context.addLine(to: CGPoint(x: 9, y: y - 21))
-                context.addLine(to: CGPoint(x: 29, y: y - 32))
-            }
-            context.strokePath()
+    private static let fractures: SKTexture = makeTexture(size: CGSize(width: 34, height: 340)) { context in
+        context.setStrokeColor(UIColor.white.cgColor)
+        context.setLineWidth(1.5)
+        for i in -2...2 {
+            let y = CGFloat(170 + i * 66)
+            context.move(to: CGPoint(x: 0, y: y))
+            context.addLine(to: CGPoint(x: 12, y: y - 13))
+            context.addLine(to: CGPoint(x: 9, y: y - 21))
+            context.addLine(to: CGPoint(x: 29, y: y - 32))
         }
-        return SKTexture(image: image)
-    }()
+        context.strokePath()
+    }
 
     func lastSecond() {
         frame?.run(.sequence([.fadeAlpha(to: 0.4, duration: 0.18), .fadeIn(withDuration: 0.16)]))

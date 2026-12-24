@@ -1,6 +1,6 @@
 enum CloudCopy: CaseIterable {
     case title, detail, spend, local, paused, working, synced, account, invalid, offline
-    case sync, export, exportFailure
+    case sync
 
     func text(_ language: GameLanguage) -> String {
         func row(_ en: String, _ tr: String, _ es: String, _ de: String,
@@ -61,12 +61,6 @@ enum CloudCopy: CaseIterable {
                        "Sauvegardé ici. Vérifie iCloud et ta connexion.", "端末に保存しました。iCloudと接続を確認してください。", "Salvo aqui. Confira o iCloud e a conexão.")
         case .sync:
             return row("Sync now", "Şimdi eşzamanla", "Sincronizar ahora", "Jetzt abgleichen", "Synchroniser", "今すぐ同期", "Sincronizar agora")
-        case .export:
-            return row("Export progress", "İlerlemeyi dışa aktar", "Exportar progreso", "Fortschritt exportieren",
-                       "Exporter ma progression", "進行状況を書き出す", "Exportar progresso")
-        case .exportFailure:
-            return row("Couldn’t export progress.", "İlerleme dışa aktarılamadı.", "No se pudo exportar el progreso.",
-                       "Export fehlgeschlagen.", "Échec de l’exportation.", "書き出せませんでした。", "Não foi possível exportar o progresso.")
         }
     }
 }

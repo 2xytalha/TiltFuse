@@ -1,5 +1,17 @@
 # DropRush! sürüm geçmişi
 
+## 1.4.0 — Sürüm adayı
+
+- Daha sade ana menü, sabit geri dönüş düğmeleri, mevcut paletten daha canlı butonlar ve dört bildirim rozeti.
+- İlk yıldızla Koleksiyon; üç tamamlanan turla Kariyer ve Haftalık etkinlik açılır. Mevcut oyuncular erişimlerini korur. Eğitimde yıldız, görev ve koleksiyon tanıtılır.
+- Akşam seri hatırlatması, azaltılmış bildirim sıklığı ve uygun bir anda ikinci izin ön ekranı; gece Blitz hatırlatması kaldırıldı.
+- Her beş kariyer seviyesinde bir yıldız, 25/50/75/100. seviyelerde profil çerçevesi; haftalık Bronz/Gümüş/Altın kademeleri ve tekrar ödülü.
+- Zor zincir görevi 7 yerine 6; ilk sıralamalı haftalık dönem 28 Aralık 2026 00.00 UTC.
+- iPad kuyruk ve özel güç izleri için ölçeğe uyumlu çizim; profil veri dışa aktarma kaldırıldı.
+- İsteğe bağlı iCloud için doğrulanmış hesaba ait sınırlı ertelenmiş satın alımlar ve eski kayıtların okunması. Aynı hesabın tüm cihazlarında 1.4.0 kullanılması önerilir.
+
+Fiziksel cihaz ve Apple servisleri doğrulaması bekliyor. [Geliştirme durumu](DEVELOPMENT_STATUS.md).
+
 ## 1.3.0
 
 Sürümün test ve dağıtım durumu [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) dosyasında izlenir.

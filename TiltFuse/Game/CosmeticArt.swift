@@ -21,16 +21,40 @@ enum CosmeticArt {
     private static let aqua = UIColor(red: 0.03, green: 0.83, blue: 0.75, alpha: 1)
     private static let spectrum: [UIColor] = [pink, .orange, amber, aqua, azure, violet]
 
+    private static let clearPixel = SKTexture(data: Data([0, 0, 0, 0]), size: CGSize(width: 1, height: 1))
+
+    private static func raster(size: CGSize, draw: (CGContext) -> Void) -> CGImage? {
+        let scale: CGFloat = 2
+        guard let context = CGContext(data: nil, width: Int(ceil(size.width * scale)),
+                                      height: Int(ceil(size.height * scale)), bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.scaleBy(x: scale, y: scale)
+        context.clear(CGRect(origin: .zero, size: size))
+        // Match UIKit top-down coordinate space for existing cosmetic artwork.
+        context.translateBy(x: 0, y: size.height)
+        context.scaleBy(x: 1, y: -1)
+        draw(context)
+        return context.makeImage()
+    }
+
+    private static func sample(size: CGSize, draw: (CGContext) -> Void) -> Sample {
+        guard let cgImage = raster(size: size, draw: draw) else {
+            return Sample(image: UIImage(), texture: clearPixel)
+        }
+        let texture = SKTexture(cgImage: cgImage)
+        texture.filteringMode = .linear
+        return Sample(image: UIImage(cgImage: cgImage, scale: 2, orientation: .up), texture: texture)
+    }
+
     private static func image(size: CGSize, draw: (CGContext) -> Void) -> UIImage {
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 2
-        format.opaque = false
-        return UIGraphicsImageRenderer(size: size, format: format).image { draw($0.cgContext) }
+        guard let cgImage = raster(size: size, draw: draw) else { return UIImage() }
+        return UIImage(cgImage: cgImage, scale: 2, orientation: .up)
     }
 
     static func ribbon(_ style: TrailStyle) -> Sample {
         if let cached = trails[style] { return cached }
-        let source = image(size: CGSize(width: 36, height: 210)) { c in
+        let result = sample(size: CGSize(width: 36, height: 210)) { c in
             c.setLineCap(.round)
             c.setLineJoin(.round)
             switch style {
@@ -98,14 +122,13 @@ enum CosmeticArt {
                 c.drawLinearGradient(fade, start: .zero, end: CGPoint(x: 0, y: 210), options: [])
             }
         }
-        let result = Sample(image: source, texture: SKTexture(image: source))
         trails[style] = result
         return result
     }
 
     static func particle(_ style: BurstStyle) -> Sample {
         if let cached = particles[style] { return cached }
-        let source = image(size: CGSize(width: 16, height: 16)) { c in
+        let result = sample(size: CGSize(width: 16, height: 16)) { c in
             c.translateBy(x: 8, y: 8)
             switch style {
             case .classic, .crystal:
@@ -151,7 +174,6 @@ enum CosmeticArt {
                 c.fillEllipse(in: CGRect(x: -2, y: -2, width: 4, height: 4))
             }
         }
-        let result = Sample(image: source, texture: SKTexture(image: source))
         particles[style] = result
         return result
     }

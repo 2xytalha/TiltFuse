@@ -36,7 +36,7 @@ def source():
     config = Path("Config/Base.xcconfig").read_text().splitlines()
     require(f"PRODUCT_BUNDLE_IDENTIFIER = {BUNDLE}" in config, "Unexpected app identifier")
     require("TARGETED_DEVICE_FAMILY = 1,2" in config, "Expected iPhone and iPad support")
-    require("MARKETING_VERSION = 1.3.0" in config, "Update the release checklist for this version")
+    require("MARKETING_VERSION = 1.4.0" in config, "Update the release checklist for this version")
 
 
 if __name__ == "__main__":

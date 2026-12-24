@@ -178,15 +178,4 @@ final class ProgressCloud: ObservableObject {
         defaults.set(spent, forKey: Self.deferredSpentKey)
         return false
     }
-
-    // Transitional compatibility: the Antigravity branch removes the only
-    // export caller in CloudSettings. Delete this method at integration.
-    func export() -> Data? {
-        guard let collection, let career else { return nil }
-        let latest = ProgressSnapshot(collection: collection.progress, career: career.progress,
-                                      records: ProgressSnapshot.recordValues())
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return try? encoder.encode(latest)
-    }
 }

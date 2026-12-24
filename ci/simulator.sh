@@ -76,11 +76,22 @@ while read -r family runtime model <&3; do
     if [[ "$switched" == 0 ]] && grep -q '^READY background' "$folder/checks.txt" 2>/dev/null; then
       xcrun simctl io "$current" screenshot "$RUNNER_TEMP/Previews/$family/playing.png"
       xcrun simctl launch "$current" com.apple.Preferences
-      for wait_step in {1..20}; do
+      for wait_step in {1..60}; do
         if [[ -s "$folder/background.flag" ]]; then break; fi
+        if [[ "$wait_step" == 25 ]]; then
+          # Preferences may open without taking foreground on a busy simulator.
+          # Try a different system app; still require a real background callback.
+          xcrun simctl launch "$current" com.apple.mobilesafari || true
+        fi
         sleep 1
       done
-      test -s "$folder/background.flag"
+      if [[ ! -s "$folder/background.flag" ]]; then
+        cp "$folder"/*.png "$RUNNER_TEMP/Previews/$family/" || true
+        cat "$folder/checks.txt" || true
+        xcrun simctl spawn "$current" log show --last 3m --style compact --predicate 'process == "TiltFuse"' | tail -50 || true
+        echo "::error::Simulator did not deliver a background scene transition"
+        exit 1
+      fi
       xcrun simctl launch "$current" "$bundle"
       switched=1
     fi

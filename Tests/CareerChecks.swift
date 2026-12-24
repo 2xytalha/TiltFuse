@@ -40,11 +40,12 @@ enum CareerChecks {
         precondition(run == restored)
         precondition(!a.finish(run, mode: .endless, score: 0, combo: 4, seconds: 5, level: 2,
                                personalBest: false, daily: nil))
-        precondition(a.summary.xp == 0)
+        precondition(a.summary.xp == 0 && a.summary.completedRounds == 0)
         precondition(a.finish(restored, mode: .endless, score: 30_000, combo: 4, seconds: 5, level: 2,
                               personalBest: true, daily: nil))
         precondition(a.summary.earned == Set([CareerBadge.firstRush, .chainReaction, .blastOff, .cleanSweep].map(\.id)))
         precondition(a.summary.xp == 25 + 14 + 4 + 10 + 40 + 4 * 50)
+        precondition(a.summary.completedRounds == 1)
         let once = a
         precondition(!a.finish(run, mode: .endless, score: 90_000, combo: 8, seconds: 800, level: 55,
                                personalBest: true, daily: nil))
@@ -64,7 +65,7 @@ enum CareerChecks {
         let c = a
         a.merge(b)
         b.merge(c)
-        precondition(a == b)
+        precondition(a == b && a.summary.completedRounds == 2)
         a.merge(b)
         a.restoreAchievements([CareerBadge.collector.id: 10_000, CareerBadge.regular.id: 1120])
         precondition(a == b)

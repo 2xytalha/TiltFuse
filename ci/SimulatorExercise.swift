@@ -40,6 +40,17 @@ extension GameRoot {
         musicVolume = 0
         effectsVolume = 0
         checkpoint("Launch")
+        precondition(!menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
+        menuUX.evaluateUnlocks(completedRounds: 1, collection: manager.collection.progress)
+        precondition(!menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
+        menuUX.evaluateUnlocks(completedRounds: 2, collection: manager.collection.progress)
+        precondition(!menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
+        capture("menu-locked")
+        menuUX.evaluateUnlocks(completedRounds: 3, collection: manager.collection.progress)
+        precondition(menuUX.isUnlocked(.career) && menuUX.isUnlocked(.weekly))
+        finishedRounds = 3
+        menuUX.markAnnounced(MenuFeature.allCases)
+        checkpoint("PASS menu progression gates")
         for locale in GameLanguage.allCases {
             language = locale
             await settle(320)
@@ -82,7 +93,7 @@ extension GameRoot {
         precondition(initialScore > 0)
         checkpoint("READY background")
         let marker = destination.appendingPathComponent("background.flag")
-        for _ in 0..<450 {
+        for _ in 0..<1200 {
             if FileManager.default.fileExists(atPath: marker.path),
                UIApplication.shared.applicationState == .active, manuallyPaused { break }
             await settle(100)

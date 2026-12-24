@@ -1,29 +1,12 @@
 import SwiftUI
-import UniformTypeIdentifiers
-
-private struct ProgressDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.json] }
-    let data: Data
-    init(_ data: Data) { self.data = data }
-    init(configuration: ReadConfiguration) throws {
-        guard let bytes = configuration.file.regularFileContents else { throw CocoaError(.fileReadCorruptFile) }
-        data = bytes
-    }
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: data)
-    }
-}
 
 struct CloudSettings: View {
     @Environment(\.gameLanguage) private var language
     @ObservedObject var cloud: ProgressCloud
     let close: () -> Void
-    @State private var document: ProgressDocument?
-    @State private var exporting = false
-    @State private var failed = false
 
     var body: some View {
-        RushPage {
+        RushPage(backTitle: language(.back), onBack: close) {
             VStack(spacing: 14) {
                 RushHeader(title: CloudCopy.title.text(language), symbol: "icloud.fill", accent: TiltFuseColors.rushBlue)
                 VStack(alignment: .leading, spacing: 14) {
@@ -53,19 +36,7 @@ struct CloudSettings: View {
                     MenuAction(CloudCopy.sync.text(language), symbol: "arrow.triangle.2.circlepath") { cloud.refresh() }
                         .disabled(cloud.busy)
                 }
-                MenuAction(CloudCopy.export.text(language), symbol: "square.and.arrow.up", primary: false) {
-                    document = cloud.export().map(ProgressDocument.init)
-                    failed = document == nil
-                    exporting = !failed
-                }
-                if failed { Text(CloudCopy.exportFailure.text(language)).foregroundStyle(TiltFuseColors.pink) }
-                MenuAction(language(.close), symbol: "chevron.backward", primary: false, action: close)
             }
-        }
-        .fileExporter(isPresented: $exporting, document: document, contentType: .json,
-                      defaultFilename: "DropRush") { result in
-            if case .failure = result { failed = true }
-            document = nil
         }
     }
 }

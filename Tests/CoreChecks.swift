@@ -53,6 +53,8 @@ enum CoreChecks {
         WeeklyChecks.run()
         LocalStatsChecks.run()
         CloudChecks.run()
+        MenuUXChecks.run()
+        ReminderChecks.run()
         PerformanceChecks.run()
     }
 }

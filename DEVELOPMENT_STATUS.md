@@ -1,3 +1,17 @@
+# DropRush! 1.4.0 · Sürüm adayı
+
+- Entegrasyon dalı: `release/1.4.0`. Antigravity menü/UX ve Codex ekonomi/ilerleme dallarının birleştirilmiş hali.
+- Eski oyuncu veri kimlikleri, Bundle ID ve TestFlight iş akışı korunur. Main'e aktarılmadı; test sonuçları bekleniyor.
+- [Entegrasyon kuralları](docs/Integration-1.4.0-TR.md) · [Derleme sonuçları](https://github.com/2xytalha/TiltFuse/actions/workflows/progression-checks.yml?query=branch%3Arelease%2F1.4.0)
+- Son değişikliklerde sabit geri butonları, CloudKit birleşiminden gelen tur sayısıyla menü açılması ve artık kullanılmayan JSON dışa aktarma kodu bir araya getirildi.
+- Fiziksel iPad efektleri, bildirim teslimi, gerçek eski beta yükseltmesi, iki cihazlı iCloud ve bağlantı kesintisi ayrıca doğrulanmalıdır. Web gizlilik metni yayın öncesinde eşleştirilmelidir.
+
+---
+
+## Geçmiş kayıt: 1.3.0
+
+Aşağıdaki bilgiler ilgili sürümün geliştirme dönemine aittir; güncel 1.4.0 durumu yukarıdadır.
+
 # DropRush! 1.3.0 · Geliştirme durumu
 
 **Dal** `release/1.3.0` · **Uygulama** `com.talhaates.droprush` · **Hedef** iOS 17 ve üzeri, iPhone ve iPad

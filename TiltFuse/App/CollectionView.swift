@@ -23,32 +23,39 @@ struct CollectionView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject var store: CollectionStore
+    @ObservedObject var menuUX: MenuUXStore
     let close: () -> Void
     @State private var page: CollectionPage
     @State private var focused: Cosmetic
     @State private var confirm = false
     @State private var failed = false
 
-    init(store: CollectionStore, initialPage: CollectionPage, close: @escaping () -> Void) {
+    init(store: CollectionStore, menuUX: MenuUXStore, initialPage: CollectionPage, close: @escaping () -> Void) {
         self.store = store
+        self.menuUX = menuUX
         self.close = close
         _page = State(initialValue: initialPage)
         _focused = State(initialValue: .block(store.theme))
     }
 
     var body: some View {
-        RushPage {
+        let badges = menuUX.badges(collection: store.progress, career: CareerProgress().summary)
+        return RushPage(backTitle: language(.home), onBack: close) {
             VStack(spacing: 12) {
                 RushHeader(title: language(page == .missions ? .dailyMissions : .blockThemes),
                            symbol: page == .missions ? "checklist" : "square.grid.2x2.fill",
                            accent: TiltFuseColors.rushBlue)
-                let tabs = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-                tabs {
-                    MenuAction(CollectionCopy.missionsTab.text(language), symbol: "checklist", primary: page == .missions) {
-                        page = .missions
-                    }
-                    MenuAction(language(.blockThemes), symbol: "square.grid.2x2.fill", primary: page == .themes) {
-                        page = .themes
+                if menuUX.isUnlocked(.collection) || page == .themes {
+                    let tabs = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+                    tabs {
+                        MenuAction(CollectionCopy.missionsTab.text(language), symbol: "checklist", primary: page == .missions) {
+                            page = .missions
+                        }
+                        .menuBadgeDot(page != .missions && badges.missions, label: language(.newBadge))
+                        MenuAction(language(.blockThemes), symbol: "square.grid.2x2.fill", primary: page == .themes) {
+                            page = .themes
+                        }
+                        .menuBadgeDot(page != .themes && badges.collection, label: language(.newBadge))
                     }
                 }
                 wallet
@@ -58,12 +65,23 @@ struct CollectionView: View {
                 } else {
                     catalog
                 }
-                MenuAction(language(.home), symbol: "house.fill", primary: false, action: close)
             }
         }
-        .onAppear { store.refresh() }
+        .onAppear {
+            store.refresh()
+            markViewed(page)
+        }
+        .onChange(of: page) { _, next in markViewed(next) }
+        .onChange(of: store.progress) { _, _ in markViewed(page) }
         .alert(CollectionCopy.error.text(language), isPresented: $failed) {
             Button(language(.close), role: .cancel) {}
+        }
+    }
+
+    private func markViewed(_ current: CollectionPage) {
+        switch current {
+        case .missions: menuUX.markMissionsSeen(collection: store.progress)
+        case .themes: menuUX.markCollectionSeen(collection: store.progress)
         }
     }
 
@@ -269,8 +287,9 @@ struct CollectionView: View {
                     } label: {
                         Text(CollectionCopy.spend.text(language) + " · " + price)
                             .font(.system(.subheadline, design: .rounded, weight: .heavy))
-                            .foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 44)
-                            .background(TiltFuseColors.springGreenRamp, in: RoundedRectangle(cornerRadius: 14))
+                            .foregroundStyle(TiltFuseColors.ink).frame(maxWidth: .infinity, minHeight: 44)
+                            .background(TiltFuseColors.springGreenRamp, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .arcadeGloss(cornerRadius: 14)
                     }
                     .buttonStyle(ArcadePressStyle(cornerRadius: 14))
                     .disabled(store.purchasing != nil)

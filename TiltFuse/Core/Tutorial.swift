@@ -3,6 +3,14 @@ import Foundation
 /// Seven columns, six rows. Coordinates are measured from the top left.
 enum Lesson: Int, CaseIterable, Sendable {
     case steer, three, four, five, ceiling
+    case stars, missions, collection
+
+    var isInteractive: Bool {
+        switch self {
+        case .steer, .three, .four, .five, .ceiling: true
+        case .stars, .missions, .collection: false
+        }
+    }
 
     var target: CGPoint {
         switch self {
@@ -37,6 +45,9 @@ enum Lesson: Int, CaseIterable, Sendable {
         case .four: solved ? .crossTip : .matchFour
         case .five: solved ? .clear : .matchFive
         case .ceiling: solved ? .lineTip : .touchLine
+        case .stars: solved ? .starsGuideTip : .starsGuide
+        case .missions: solved ? .missionsGuideTip : .missionsGuide
+        case .collection: solved ? .collectionGuideTip : .collectionGuide
         }
     }
 }

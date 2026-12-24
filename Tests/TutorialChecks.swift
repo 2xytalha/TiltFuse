@@ -18,6 +18,8 @@ enum TutorialChecks {
         precondition(Lesson.steer.message(solved: false, tilt: false) == .dragOnly)
         precondition(!Lesson.steer.accepts(.init(x: 5, y: 1)))
         precondition(!Lesson.ceiling.accepts(.init(x: 3, y: 1)))
-        print("PASS tutorial targets, match layouts and tilt fallback")
+        precondition(Lesson.allCases.filter(\.isInteractive).count == 5)
+        precondition(Lesson.allCases.filter { !$0.isInteractive } == [.stars, .missions, .collection])
+        print("PASS tutorial targets, match layouts, tilt fallback and progression guides")
     }
 }

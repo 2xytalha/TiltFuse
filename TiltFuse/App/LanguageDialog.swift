@@ -19,23 +19,12 @@ struct LanguageDialog: View {
     let close: () -> Void
 
     var body: some View {
-        RushPage {
+        RushPage(backTitle: language(.back), onBack: close) {
             VStack(spacing: 8) {
                 HStack {
                     Text("🌍").accessibilityHidden(true)
                     Text(language(.language)).accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Button {
-                        ArcadeFeedback.click()
-                        close()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.headline)
-                            .frame(width: 44, height: 44)
-                            .background(TiltFuseColors.rose, in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(language(.close))
                 }
                 .font(.system(.title2, design: .rounded, weight: .black))
                 ForEach(GameLanguage.allCases, id: \.self) { option in

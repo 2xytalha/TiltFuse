@@ -34,13 +34,13 @@ enum TiltFuseColors {
         return LinearGradient(colors: [color(from), color(to)], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
-    static let endlessMenu = menuRamp(0x1764D0, 0x124BB2)
-    static let goldRamp = menuRamp(0xC54A06, 0xAB3606)
-    static let dailyMenu = menuRamp(0x8042DA, 0x612BBF)
-    static let springGreenRamp = menuRamp(0x087B60, 0x056650)
-    static let roseRamp = menuRamp(0xCA3069, 0xAB2058)
-    static let turquoiseRamp = menuRamp(0x08758D, 0x085D80)
-    static let settingsMenu = menuRamp(0x215BB8, 0x164596)
+    static let endlessMenu = menuRamp(0x1370E0, 0x0C52BA)
+    static let goldRamp = menuRamp(0xFFE05C, 0xFFB524)
+    static let dailyMenu = menuRamp(0x7946E0, 0x5A2AC2)
+    static let springGreenRamp = menuRamp(0x76F5A2, 0x32DA7F)
+    static let roseRamp = menuRamp(0xFFA5CA, 0xFF6DA8)
+    static let turquoiseRamp = menuRamp(0x6AF7F0, 0x24D8DF)
+    static let settingsMenu = menuRamp(0x1D74DC, 0x1254B8)
 
     static let canvas = LinearGradient(
         colors: [Color(red: 0.73, green: 0.93, blue: 1), sky, cream],
@@ -66,6 +66,60 @@ extension View {
             .overlay(shape.strokeBorder(accent.opacity(0.48), lineWidth: 1.5).allowsHitTesting(false))
             .overlay(shape.inset(by: 2).strokeBorder(.white.opacity(0.9), lineWidth: 1).allowsHitTesting(false))
     }
+
+    /// Crisp rim-only specular bevel that keeps menu buttons bright and tactile
+    /// without tinting or reducing contrast over label text.
+    func arcadeGloss(cornerRadius: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        return overlay {
+            shape.inset(by: 2)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [.white.opacity(0.62), .clear, .black.opacity(0.14)],
+                        startPoint: .top, endPoint: .bottom
+                    ),
+                    lineWidth: 1.5
+                )
+                .allowsHitTesting(false)
+        }
+        .overlay(shape.strokeBorder(.white.opacity(0.92), lineWidth: 2).allowsHitTesting(false))
+    }
+
+    /// Small notification dot shown on menu buttons when unseen rewards or
+    /// events are waiting.
+    func menuBadgeDot(_ visible: Bool, label: String) -> some View {
+        overlay(alignment: .topTrailing) {
+            if visible {
+                Circle()
+                    .fill(TiltFuseColors.pink)
+                    .frame(width: 12, height: 12)
+                    .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                    .shadow(color: TiltFuseColors.ink.opacity(0.24), radius: 2, y: 1)
+                    .offset(x: -4, y: 4)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .accessibilityHint(visible ? label : "")
+    }
+
+    /// Compact one-time "New!" pill for a freshly unlocked menu section.
+    func menuNewPill(_ visible: Bool, label: String) -> some View {
+        overlay(alignment: .topTrailing) {
+            if visible {
+                Text(label)
+                    .font(.system(size: 10, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(TiltFuseColors.pink, in: Capsule())
+                    .overlay(Capsule().strokeBorder(.white, lineWidth: 1.5))
+                    .offset(x: -4, y: -7)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
 }
 
 /// One scroll container per menu. It centers short pages and gives compact
@@ -81,12 +135,19 @@ struct RushPage<Content: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     private let tapBackground: Bool
     private let introFinished: Bool
+    private let backTitle: String?
+    private let backSymbol: String
+    private let onBack: (() -> Void)?
 
     init(animated: Bool = false, tapBackground: Bool = false, introFinished: Bool = true,
-         @ViewBuilder content: () -> Content) {
+         backTitle: String? = nil, backSymbol: String = "chevron.backward",
+         onBack: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
         self.tapBackground = tapBackground
         self.introFinished = introFinished
         self.animated = animated
+        self.backTitle = backTitle
+        self.backSymbol = backSymbol
+        self.onBack = onBack
         self.content = content()
     }
 
@@ -94,14 +155,17 @@ struct RushPage<Content: View>: View {
         GeometryReader { geometry in
             let width = geometry.size.width
             let wide = animated && width >= 760 && width > geometry.size.height
+            let maxWidth: CGFloat = wide ? 900 : (width >= 600 ? 530 : 390)
+            let horizontalPadding: CGFloat = width < 360 ? 12 : 22
             ScrollView {
                 content
                     .environment(\.wideMenu, wide)
                     .dynamicTypeSize(width >= 600 && typeSize == .large ? .xLarge : typeSize)
-                    .frame(maxWidth: wide ? 900 : (width >= 600 ? 530 : 390))
-                    .padding(.horizontal, width < 360 ? 12 : 22)
-                    .padding(.vertical, 18)
-                    .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+                    .frame(maxWidth: maxWidth)
+                    .padding(.horizontal, horizontalPadding)
+                    .padding(.top, onBack == nil ? 18 : 8)
+                    .padding(.bottom, 18)
+                    .frame(maxWidth: .infinity, minHeight: onBack == nil ? geometry.size.height : 0)
                     .background {
                         if tapBackground {
                             Color.clear.contentShape(Rectangle())
@@ -112,6 +176,46 @@ struct RushPage<Content: View>: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let onBack, let backTitle {
+                    HStack {
+                        Button {
+                            ArcadeFeedback.click()
+                            onBack()
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: backSymbol)
+                                    .font(.system(.subheadline, design: .rounded, weight: .black))
+                                Text(backTitle)
+                                    .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
+                            }
+                            .foregroundStyle(TiltFuseColors.rushBlue)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 44)
+                            .arcadeCard(16, fill: .white, accent: TiltFuseColors.rushBlue)
+                        }
+                        .buttonStyle(ArcadePressStyle(cornerRadius: 16))
+                        .accessibilityLabel(backTitle)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(maxWidth: maxWidth)
+                    .padding(.horizontal, horizontalPadding)
+                    .padding(.top, 8)
+                    .padding(.bottom, 6)
+                    .frame(maxWidth: .infinity)
+                    .background {
+                        LinearGradient(
+                            colors: [TiltFuseColors.sky.opacity(0.92), TiltFuseColors.sky.opacity(0)],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                        .ignoresSafeArea(edges: .top)
+                        .allowsHitTesting(false)
+                    }
+                }
+            }
+            .accessibilityAction(.escape) { onBack?() }
         }
         .background {
             RushBackdrop(animated: animated && introFinished).ignoresSafeArea()

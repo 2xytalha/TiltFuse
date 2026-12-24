@@ -13,9 +13,9 @@
 
 - Antigravity: menü, bildirimler, eğitim, iPad efektleri ve dışa aktarma arayüzünü kaldırma.
 - Codex: kariyer, koleksiyon, haftalık, CloudKit, GameManager tur sonu ve ödül içeriği.
-- CareerView.swift / WeeklyView.swift içinde Codex sadece ödül ve profil içeriğini değiştirdi. Navigasyon değişikliği varsa çatışmayı elle çöz; ödül görüntülerini ve sabit geri düğmesini birlikte koru.
-- Antigravity CloudSettings.swift içindeki FileDocument, fileExporter ve export çağrısını kaldırınca ProgressCloud.export(), CloudCopy.export ve CloudCopy.exportFailure kaldırılmalı.
-- GameLanguage.swift ve web gizlilik sayfasında dışa aktarma ile ilgili artık geçerli olmayan metinleri temizle. Gerçek bağlantı/hesap/gizlilik bilgilerini koru.
-- Antigravity rozetleri için mevcut CollectionProgress.stars, balance, owns(_:), weeklyTier(for:) ve CareerStore.summary.earned erişilebilir. Kariyer ve genel yıldız ödülleri otomatik olarak yayınlanır.
-- CI doğrulamaları için yalnız özellik dalı progression-checks tetikleyicisine eklenmiştir. Main/TestFlight tetikleyicisi değişmemiştir.
-- GitHub Actions doğrulaması, iPhone/iPad simülatör, eski kayıt yükseltmesi, CloudKit iki cihaz ve uçak modu kontrolleri tamamlanmadan main'e birleştirme veya TestFlight yükleme yapılmamalı.
+- Sabit geri düğmeleri ile yeni ödül görüntüleri birlikte tutuldu. JSON dışa aktarma fonksiyonu ve ilgili çeviriler de kaldırıldı.
+- Bulut üzerinden birleşen kariyer tur sayısı, yerel tamamlanan tur sayısıyla birlikte açılma eşiğinde kullanılır.
+- Mevcut görev ödülleri otomatik verilir; rozet henüz görülmemiş tamamlanmayı gösterir.
+- Yerel gizlilik metni güncellendi; herkese açık politika da dağıtımdan önce eşleştirilmelidir.
+- CI `release/1.4.0` dalında çalışır. Main/TestFlight tetikleyicisi değişmedi.
+- CI, eski kayıt yükseltmesi, gerçek iPad efektleri, iki cihaz ve bağlantı kesintisi kontrolleri bekleniyor. Main ve TestFlight henüz başlatılmadı.
