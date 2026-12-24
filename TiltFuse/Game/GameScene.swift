@@ -169,7 +169,7 @@ final class GameScene: SKScene {
         scene.language = language
         scene.theme = theme
         scene.trailStyle = manager.collection.progress.trail
-        scene.burstRenderer.style = manager.collection.progress.burst
+        scene.burstRenderer.configure(style: manager.collection.progress.burst)
         scene.scaleMode = .aspectFit
         scene.backgroundColor = .clear
         scene.physicsWorld.gravity = CGVector(dx: 0, dy: CGFloat(JuiceTuning.gravity))
@@ -375,6 +375,25 @@ final class GameScene: SKScene {
         isPaused = true
     }
 
+    private func makeTrailEmitter() -> SKEmitterNode {
+        let stars = SKEmitterNode()
+        stars.particleTexture = ArcadeTextures.sparkle
+        stars.particleColorBlendFactor = 1
+        stars.particleBlendMode = .alpha
+        stars.particleLifetime = 0.67
+        stars.position = .zero
+        stars.particlePositionRange = .zero
+        stars.particleScale = 0.52
+        stars.particleScaleRange = 0.24
+        stars.particleAlphaSequence = SKKeyframeSequence(keyframeValues: [0, 1, 0], times: [0, 0.35, 1])
+        stars.emissionAngle = .pi / 2
+        stars.emissionAngleRange = 0.29
+        stars.particleSpeed = 350
+        stars.particleRotationSpeed = 3
+        stars.zPosition = 0.2
+        return stars
+    }
+
     private func startTrail(_ block: BlockNode) {
         guard block.childNode(withName: "descent") == nil else { return }
         let tint = BlockNode.tint(block.blockColor)
@@ -391,33 +410,22 @@ final class GameScene: SKScene {
         ribbon.zPosition = -0.5
         block.addChild(ribbon)
 
-        let stars = trailPool.popLast() ?? SKEmitterNode()
+        let stars = trailPool.popLast() ?? makeTrailEmitter()
+        if stars.parent != nil { stars.removeFromParent() }
         stars.isHidden = false
         stars.alpha = 1
-        stars.particleTexture = ArcadeTextures.sparkle
         stars.particleColor = tint
-        stars.particleColorBlendFactor = 1
-        stars.particleBlendMode = .alpha
         stars.particleBirthRate = CGFloat(renderBudget.trailSparkleRate)
-        stars.particleLifetime = 0.67
-        stars.position = .zero
-        stars.particlePositionRange = .zero
-        stars.particleScale = 0.52
-        stars.particleScaleRange = 0.24
-        stars.particleAlphaSequence = SKKeyframeSequence(keyframeValues: [0, 1, 0], times: [0, 0.35, 1])
-        stars.emissionAngle = .pi / 2
-        stars.emissionAngleRange = 0.29
-        stars.particleSpeed = 350
-        stars.particleRotationSpeed = 3
-        stars.zPosition = 0.2
         ribbon.addChild(stars)
         stars.resetSimulation()
     }
 
     private func stopTrail(_ block: BlockNode) {
         guard let ribbon = block.childNode(withName: "descent") else { return }
+        ribbon.removeAllActions()
         ribbon.isHidden = true
         for case let stars as SKEmitterNode in ribbon.children {
+            stars.removeAllActions()
             stars.particleBirthRate = 0
             stars.resetSimulation()
         }
@@ -502,6 +510,29 @@ final class GameScene: SKScene {
         view?.isPaused = false
     }
 
+    // GameRoot owns pause/resume and explicit disposal. Do not suspend here
+    // on a transient SKView detachment: the same active scene may be rebound
+    // without GameRoot's isPlaying value changing.
+    private static func stopEffectsRecursively(_ node: SKNode) {
+        node.removeAllActions()
+        if let emitter = node as? SKEmitterNode {
+            emitter.particleBirthRate = 0
+            emitter.resetSimulation()
+        }
+        for child in node.children { stopEffectsRecursively(child) }
+    }
+
+    private static func removeEffectNode(_ node: SKNode?) {
+        guard let node else { return }
+        stopEffectsRecursively(node)
+        node.removeAllChildren()
+        node.removeFromParent()
+    }
+
+    private func removeCameraEffect(named name: String) {
+        Self.removeEffectNode(boardCamera.childNode(withName: name))
+    }
+
     /// A real exit/restart, never a pause. Detach the previous scene so no
     /// queued input, particles or contact callbacks can touch a new round.
     func dispose() {
@@ -513,6 +544,10 @@ final class GameScene: SKScene {
         manager = nil
         clearBonusVisuals()
         burstRenderer.clear()
+        for block in blocks.values {
+            stopTrail(block)
+            block.physicsBody = nil
+        }
         trailPool.removeAll()
         fragments.removeAll()
         labels.removeAll()
@@ -527,11 +562,9 @@ final class GameScene: SKScene {
         magneticContacts.removeAll()
         fusingIDs.removeAll()
         blocks.removeAll()
-        @MainActor func cancelActions(_ node: SKNode) {
-            node.removeAllActions()
-            for child in node.children { cancelActions(child) }
-        }
-        cancelActions(self)
+        Self.stopEffectsRecursively(self)
+        physicsBody = nil
+        ceiling.physicsBody = nil
         boardCamera.removeAllChildren()
         camera = nil
         removeAllChildren()
@@ -637,7 +670,7 @@ final class GameScene: SKScene {
         bonuses.update(at: clock.activeTime, mode: manager.mode, profile: manager.difficulty,
                        offerStar: manager.canCollectStar, using: &bonusRandom)
         if shownFlight != bonuses.flight?.launchedAt {
-            bonusNode?.removeFromParent()
+            Self.removeEffectNode(bonusNode)
             bonusNode = nil
             shownFlight = bonuses.flight?.launchedAt
             if let flight = bonuses.flight {
@@ -661,15 +694,15 @@ final class GameScene: SKScene {
 
     private func clearBonusVisuals() {
         powerEffects.clear()
-        boardCamera.childNode(withName: "colorUnlock")?.removeFromParent()
-        bonusNode?.removeFromParent()
+        removeCameraEffect(named: "colorUnlock")
+        Self.removeEffectNode(bonusNode)
         bonusNode = nil
         shownFlight = nil
-        powerStatus?.removeFromParent()
+        Self.removeEffectNode(powerStatus)
         powerStatus = nil
         shownPower = nil
         shownPowerSeconds = 0
-        boardCamera.childNode(withName: "bonusBanner")?.removeFromParent()
+        removeCameraEffect(named: "bonusBanner")
     }
 
     private func collectBonus(launchedAt: Double) {
@@ -754,7 +787,7 @@ final class GameScene: SKScene {
     }
 
     private func showColorUnlock(_ color: BlockColor) {
-        boardCamera.childNode(withName: "colorUnlock")?.removeFromParent()
+        removeCameraEffect(named: "colorUnlock")
         let card = SKShapeNode(rectOf: CGSize(width: 186, height: 50), cornerRadius: 17)
         card.name = "colorUnlock"
         card.fillColor = .white
@@ -809,7 +842,7 @@ final class GameScene: SKScene {
     }
 
     private func showBonusBanner(_ kind: FlyByBonus) {
-        boardCamera.childNode(withName: "bonusBanner")?.removeFromParent()
+        removeCameraEffect(named: "bonusBanner")
         let banner = SKShapeNode(rectOf: CGSize(width: 310, height: kind == .wipeout ? 92 : 64), cornerRadius: 24)
         banner.name = "bonusBanner"
         banner.fillColor = .white
@@ -859,7 +892,7 @@ final class GameScene: SKScene {
             }
         }
         if power == .frenzy, seconds == 1, animatePower { powerEffects.lastSecond() }
-        powerStatus?.removeFromParent()
+        Self.removeEffectNode(powerStatus)
         powerStatus = nil
         shownPower = power
         shownPowerSeconds = seconds
@@ -882,12 +915,29 @@ final class GameScene: SKScene {
 
     private func freezeFinishedRound() {
         clearBonusVisuals()
+        removeCameraEffect(named: "stageBanner")
+        removeCameraEffect(named: "fever")
+        removeCameraEffect(named: "levelPulse")
         bonuses = FlyBySchedule()
+        if let heldID = hold?.id { blocks[heldID]?.highlight(false) }
+        for id in fusingIDs { blocks[id]?.setFusing(false) }
+        fusingIDs.removeAll()
+        for id in incoming.keys {
+            if let block = blocks[id] { stopTrail(block) }
+        }
+        fragments.removeAll()
+        burstRenderer.clear()
+        cameraShake.reset()
+        boardCamera.position = cameraCenter
         physicsWorld.speed = 0
         isPaused = true
+        view?.isPaused = true
         activeTouch = nil
         hold = nil
+        aimPlan = nil
         inputs.removeAll()
+        motionSamples.removeAll(keepingCapacity: true)
+        _ = recorder.drain()
         pendingGroups.removeAll()
         clusterFuse = ClusterFuse()
         recolorGate = RecolorMatchGate()
@@ -926,6 +976,7 @@ final class GameScene: SKScene {
         pendingDamage = false
         _ = recorder.drain()
         ceilingHazard = CeilingHazard()
+        overflow = BoardOverflow()
         rescue = EndlessRescue()
         magneticContacts.removeAll()
         fusingIDs.removeAll()
@@ -944,6 +995,9 @@ final class GameScene: SKScene {
             retire(block, delay: delay, level: 2)
         }
         blocks.removeAll()
+        incoming.removeAll()
+        incomingContacts.removeAll()
+        spawnProtected.removeAll()
         emitFragments()
         cameraShake.begin(level: 2, reduceMotion: reduceMotion)
         manager?.haptics.pop(level: 2)
@@ -997,7 +1051,7 @@ final class GameScene: SKScene {
 
     private func showAnnouncement(title: GameText, subtitle: GameText, factor: ScoreFactor?,
                                   accent: SKColor, centered: Bool, duration: Double) {
-        boardCamera.childNode(withName: "stageBanner")?.removeFromParent()
+        removeCameraEffect(named: "stageBanner")
         let height: CGFloat = factor == nil ? 112 : 145
         let banner = SKShapeNode(rectOf: CGSize(width: 324, height: height), cornerRadius: 26)
         banner.name = "stageBanner"
@@ -1055,7 +1109,7 @@ final class GameScene: SKScene {
 
     private func showBoardPulse(_ accent: SKColor) {
         if !reduceMotion {
-            boardCamera.childNode(withName: "levelPulse")?.removeFromParent()
+            removeCameraEffect(named: "levelPulse")
             let pulse = SKShapeNode(rectOf: CGSize(width: size.width - 6, height: size.height - 6), cornerRadius: 18)
             pulse.name = "levelPulse"
             pulse.fillColor = accent.withAlphaComponent(0.10)
@@ -1102,8 +1156,11 @@ final class GameScene: SKScene {
                 expiry >= clock.time && blocks[edge.low] != nil && blocks[edge.high] != nil
             }
         }
-        let candidates = blocks.values.filter { $0.id != hold?.id && incoming[$0.id] == nil }
-        let groups = Dictionary(grouping: candidates, by: \.blockColor)
+        var groups: [BlockColor: [BlockNode]] = [:]
+        let heldID = hold?.id
+        for (id, block) in blocks where id != heldID && incoming[id] == nil {
+            groups[block.blockColor, default: []].append(block)
+        }
         var impulses: [BlockID: PlayVector] = [:]
         for group in groups.values where group.count >= 2 {
             let ordered = group.sorted { $0.id < $1.id }
@@ -1119,8 +1176,9 @@ final class GameScene: SKScene {
                     let reach = captured ? ColorMagnet.captureReach : ColorMagnet.reach
                     let limit = 2 * BlockLayout.radius + reach
                     guard abs(offset.x) <= limit, abs(offset.y) <= limit else { continue }
-                    let distance = offset.length
-                    guard distance > 0, distance <= limit else { continue }
+                    let distanceSquared = offset.x * offset.x + offset.y * offset.y
+                    guard distanceSquared > 0, distanceSquared <= limit * limit else { continue }
+                    let distance = sqrt(distanceSquared)
                     if outlines[first.id] == nil {
                         outlines[first.id] = ContactGeometry.corners(
                             center: .init(x: Double(first.position.x), y: Double(first.position.y)),
@@ -1351,11 +1409,11 @@ final class GameScene: SKScene {
         }
         // Retire the visuals in this simulation pass, even during hitstop.
         // Changes to the guided body itself remain deferred to update().
-        for id in incoming.keys {
+        let wall = physicsBody.map { ObjectIdentifier($0) }
+        let roof = ceiling.physicsBody.map { ObjectIdentifier($0) }
+        for id in incoming.keys where !incomingContacts.contains(id) {
             guard let block = blocks[id], let body = block.physicsBody else { continue }
             let identifier = ObjectIdentifier(body)
-            let wall = physicsBody.map { ObjectIdentifier($0) }
-            let roof = ceiling.physicsBody.map { ObjectIdentifier($0) }
             if body.allContactedBodies().contains(where: {
                 $0.categoryBitMask & PhysicsCategory.block != 0
             }) || events.contains(where: { event in
@@ -1589,7 +1647,7 @@ final class GameScene: SKScene {
     }
 
     private func showFever(earnedTime: Double) {
-        boardCamera.childNode(withName: "fever")?.removeFromParent()
+        removeCameraEffect(named: "fever")
         let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         label.name = "fever"
         label.fontSize = 31

@@ -1,10 +1,20 @@
-# DropRush! 1.4.0 · Sürüm adayı
+# DropRush! 1.4.1 · Sürüm adayı
+
+- Sürüm dalı: `release/1.4.1`. Temel: 1.4.0 `565323195a8e58ceb3df05595d441b2b0914e0f0`.
+- Codex ana menüsü: `d50d3a8715aa409eac723875b33b9f11c5c2c18a`; Antigravity performans dalı: `b5b3543f34b328b8d5a997a1b279ee09b9e144e1`. Her iki geçmiş birleştirme commit'inde korunur.
+- Entegrasyonda patlama havuzunun tüm kapasitesi tur başlamadan hazırlanır; geçici SKView ayrılmasında turu ikinci kez askıya alma kaldırılır. Temas geometrisi ve efekt temizliği iyileştirmeleri korunur.
+- [Birleşik kontroller](https://github.com/2xytalha/TiltFuse/actions/workflows/progression-checks.yml?query=branch%3Arelease%2F1.4.1): verify, simulator ve achievements. Sürüm dalından Apple'a yükleme yapılmaz.
+- Fiziksel iPad kuyruk/özel güç görünümü, iPhone ve iPad gerçek FPS/bellek, bildirim teslimi ve iki cihazlı CloudKit doğrulaması hâlâ beta cihazlarında yapılmalıdır. Gizlilik davranışı 1.4.0 ile aynıdır.
+
+---
+
+# Geçmiş kayıt: DropRush! 1.4.0
 
 - Entegrasyon dalı: `release/1.4.0`. Antigravity menü/UX ve Codex ekonomi/ilerleme dallarının birleştirilmiş hali.
-- Eski oyuncu veri kimlikleri, Bundle ID ve TestFlight iş akışı korunur. Main'e aktarılmadı; test sonuçları bekleniyor.
+- Eski oyuncu veri kimlikleri, Bundle ID ve TestFlight iş akışı korunur. Main'e 565323195a8e58ceb3df05595d441b2b0914e0f0 ile aktarıldı; build 47 Apple'a yüklendi. TestFlight'ta fiziksel cihaz doğrulaması henüz yapılmadı.
 - [Entegrasyon kuralları](docs/Integration-1.4.0-TR.md) · [Derleme sonuçları](https://github.com/2xytalha/TiltFuse/actions/workflows/progression-checks.yml?query=branch%3Arelease%2F1.4.0)
 - Son değişikliklerde sabit geri butonları, CloudKit birleşiminden gelen tur sayısıyla menü açılması ve artık kullanılmayan JSON dışa aktarma kodu bir araya getirildi.
-- Fiziksel iPad efektleri, bildirim teslimi, gerçek eski beta yükseltmesi, iki cihazlı iCloud ve bağlantı kesintisi ayrıca doğrulanmalıdır. Web gizlilik metni yayın öncesinde eşleştirilmelidir.
+- Fiziksel iPad efektleri, bildirim teslimi, gerçek eski beta yükseltmesi, iki cihazlı iCloud ve bağlantı kesintisi ayrıca doğrulanmalıdır. Web gizlilik metni 765579b504155f3d1e3be162a379aca70c934807 ile güncellendi.
 
 ---
 

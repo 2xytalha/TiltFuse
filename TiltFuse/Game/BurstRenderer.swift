@@ -8,52 +8,63 @@ final class BurstRenderer {
         let end: Double
     }
 
+    private static let classicTexture = BurstRenderer.makeShardTexture()
+
     private var available: [SKEmitterNode] = []
     private var active: [Active] = []
     private var time = 0.0
-    private let classic = BurstRenderer.makeShardTexture()
-    var style = BurstStyle.classic {
+    var style: BurstStyle {
         didSet {
             guard style != oldValue else { return }
-            let texture = style == .classic ? classic : CosmeticArt.particle(style).texture
-            // Style is captured at scene creation. A burst never allocates
-            // an extra emitter or changes the particle count or cleanup time.
-            for emitter in available {
-                emitter.particleTexture = texture
-                emitter.particleColorBlendFactor = style == .classic ? 1 : 0
-                emitter.particleRotationSpeed = style == .confetti ? 13 : (style == .lotus ? 3 : 7)
-                emitter.yAcceleration = style == .confetti ? -410 : (style == .supernova ? -55 : -280)
-                emitter.particleScale = style == .corona ? 0.67 : 0.52
-            }
+            // Style is captured at scene creation. Update any pooled emitters
+            // without allocating extra emitters or changing cleanup timing.
+            for emitter in available { applyStyle(to: emitter) }
         }
     }
 
-    init() {
-        let texture = classic
-        for _ in 0..<JuiceTuning.particlePoolCapacity {
-            let emitter = SKEmitterNode()
-            emitter.particleTexture = texture
-            emitter.particleColorBlendFactor = 1
-            emitter.particleBlendMode = .alpha
-            emitter.particleLifetime = CGFloat(JuiceTuning.shardLifetime)
-            emitter.particleLifetimeRange = CGFloat(JuiceTuning.shardLifetimeRange)
-            emitter.particleAlphaSequence = SKKeyframeSequence(
-                keyframeValues: [1.0, 0.82, 0.0], times: [0, 0.35, 1])
-            emitter.particleScale = 0.52
-            emitter.particleScaleRange = 0.52
-            emitter.particleScaleSpeed = -0.6
-            emitter.particleRotationRange = .pi * 2
-            emitter.particleRotationSpeed = 7
-            emitter.particlePositionRange = CGVector(dx: BlockNode.side * 0.64, dy: BlockNode.side * 0.64)
-            emitter.yAcceleration = -280
-            emitter.zPosition = 22
-            available.append(emitter)
+    init(style: BurstStyle = .classic) {
+        self.style = style
+        available.reserveCapacity(JuiceTuning.particlePoolCapacity)
+    }
+
+    func configure(style: BurstStyle) {
+        self.style = style
+        // Warm the existing bounded pool outside play. Allocating emitters
+        // mid-combo would reintroduce a hitch on large simultaneous clears.
+        while available.count + active.count < JuiceTuning.particlePoolCapacity {
+            available.append(makeEmitter())
         }
+    }
+
+    private func makeEmitter() -> SKEmitterNode {
+        let emitter = SKEmitterNode()
+        emitter.particleBlendMode = .alpha
+        emitter.particleLifetime = CGFloat(JuiceTuning.shardLifetime)
+        emitter.particleLifetimeRange = CGFloat(JuiceTuning.shardLifetimeRange)
+        emitter.particleAlphaSequence = SKKeyframeSequence(
+            keyframeValues: [1.0, 0.82, 0.0], times: [0, 0.35, 1])
+        emitter.particleScaleRange = 0.52
+        emitter.particleScaleSpeed = -0.6
+        emitter.particleRotationRange = .pi * 2
+        emitter.particlePositionRange = CGVector(dx: BlockNode.side * 0.64, dy: BlockNode.side * 0.64)
+        emitter.zPosition = 22
+        applyStyle(to: emitter)
+        return emitter
+    }
+
+    private func applyStyle(to emitter: SKEmitterNode) {
+        let texture = style == .classic ? Self.classicTexture : CosmeticArt.particle(style).texture
+        emitter.particleTexture = texture
+        emitter.particleColorBlendFactor = style == .classic ? 1 : 0
+        emitter.particleRotationSpeed = style == .confetti ? 13 : (style == .lotus ? 3 : 7)
+        emitter.yAcceleration = style == .confetti ? -410 : (style == .supernova ? -55 : -280)
+        emitter.particleScale = style == .corona ? 0.67 : 0.52
     }
 
     func burst(in parent: SKNode, at position: CGPoint, color: SKColor,
                velocity: CGVector, level: Int, reduceMotion: Bool, budget: RenderBudget) {
         guard let emitter = available.popLast() else { return }
+        if emitter.parent != nil { emitter.removeFromParent() }
         emitter.position = position
         emitter.particleColor = color
         emitter.particleBirthRate = CGFloat(JuiceTuning.shardBirthRate)
@@ -70,8 +81,8 @@ final class BurstRenderer {
             }
         }
         emitter.particleSpeedRange = reduceMotion ? 20 : 52
-        emitter.resetSimulation()
         parent.addChild(emitter)
+        emitter.resetSimulation()
         active.append(Active(emitter: emitter, end: time + JuiceTuning.shardCleanupTime))
     }
 
@@ -89,9 +100,11 @@ final class BurstRenderer {
     }
 
     private func recycle(_ emitter: SKEmitterNode) {
+        emitter.removeAllActions()
         emitter.particleBirthRate = 0
         emitter.resetSimulation()
         emitter.removeFromParent()
+        applyStyle(to: emitter)
         available.append(emitter)
     }
 

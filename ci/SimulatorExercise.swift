@@ -142,6 +142,9 @@ extension GameRoot {
         capture("result")
         restart()
         precondition(!manager.isGameOver && manager.score == 0)
+        await settle(600)
+        precondition(scene?.view != nil && scene?.isPaused == false && scene?.view?.isPaused == false)
+        checkpoint("PASS restarted scene resumes after game over")
         returnToMainMenu()
         await settle(400)
         for mode in [GameMode.blitz, .weekly, .daily] {
@@ -168,7 +171,7 @@ extension GameRoot {
                 let probe = GameScene.makeDemo(manager: manager, language: .en)
                 retired = probe
                 probe.dispose()
-                precondition(probe.children.isEmpty && probe.physicsWorld.contactDelegate == nil)
+                precondition(probe.children.isEmpty && probe.physicsWorld.contactDelegate == nil && probe.physicsBody == nil)
             }
         }
         await settle(350)

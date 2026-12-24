@@ -1,6 +1,14 @@
 # DropRush! sürüm geçmişi
 
-## 1.4.0 — Sürüm adayı
+## 1.4.1 — Menü ve performans güncellemesi (sürüm adayı)
+
+- Ana ekran, oyun modları ve ilerleme kısayolları olarak yeniden düzenlendi. Mevcut canlı palet korunarak Blitz'in turuncu görünümü geri getirildi; tüm menü yazıları açık yüzeylerde aynı koyu mürekkep paletini kullanıyor.
+- Kademeli açılış, bildirim rozetleri, yedi dil ve kaydedilen Sınırsız Akış turuna devam etme korundu. Dar ekranlarda ve büyük erişilebilirlik yazılarında tek sütun; geniş ekranlarda daha geniş yerleşim.
+- Temas geometrisindeki geçici tahsisler azaltıldı, özel güç simgeleri önbelleğe alındı, kuyruk ve patlama kaynaklarının temizliği güçlendirildi. Patlama havuzu yoğun eşleşmeler sırasında yeni tahsis yapmaz.
+- Geometri eşdeğerliği, kare-zamanı ve donma/süre davranışı için regresyon kontrolleri genişletildi. Fiziksel iPad ve gerçek cihaz performans ölçümü henüz yapılmadı.
+- Oyuncu ekonomisi, kayıtlar, CloudKit davranışı ve gizlilik uygulamaları değişmedi.
+
+## 1.4.0
 
 - Daha sade ana menü, sabit geri dönüş düğmeleri, mevcut paletten daha canlı butonlar ve dört bildirim rozeti.
 - İlk yıldızla Koleksiyon; üç tamamlanan turla Kariyer ve Haftalık etkinlik açılır. Mevcut oyuncular erişimlerini korur. Eğitimde yıldız, görev ve koleksiyon tanıtılır.
