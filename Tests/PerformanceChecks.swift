@@ -96,15 +96,32 @@ enum PerformanceChecks {
                                    y: Double.random(in: -140...140, using: &rng))
             let a = ReferenceGeometry.corners(center: center, angle: angle)
             let b = ReferenceGeometry.corners(center: center + delta, angle: otherAngle)
+            let optA = ContactGeometry.corners(center: center, angle: angle)
+            let optB = ContactGeometry.corners(center: center + delta, angle: otherAngle)
+            precondition(optA.count == a.count && optB.count == b.count)
+            for idx in a.indices {
+                precondition(abs(optA[idx].x - a[idx].x) < 0.000001 && abs(optA[idx].y - a[idx].y) < 0.000001)
+                precondition(abs(optB[idx].x - b[idx].x) < 0.000001 && abs(optB[idx].y - b[idx].y) < 0.000001)
+            }
             let original = ReferenceGeometry.distance(a, b)
-            let optimized = ContactGeometry.distance(a, b)
+            let optimized = ContactGeometry.distance(optA, optB)
             precondition(abs(original - optimized) < 0.000001)
             precondition(ReferenceGeometry.hasFaceOverlap(a, b, angles: [angle, otherAngle]) ==
-                         ContactGeometry.hasFaceOverlap(a, b, angles: [angle, otherAngle]))
+                         ContactGeometry.hasFaceOverlap(optA, optB, angles: [angle, otherAngle]))
             let originalCeiling = (a.map(\.y).max() ?? center.y) >= CeilingLayout.dangerY(height: 640) - CeilingLayout.contactTolerance
             precondition(CeilingLayout.touching(center: center, angle: angle, height: 640) == originalCeiling)
         }
-        print("PASS 800 deterministic rotated polygon distances, overlap and ceiling comparisons")
+        precondition(ContactGeometry.distance([], ContactGeometry.corners(center: .zero, angle: 0)) == .infinity)
+        let sameSquare = ContactGeometry.corners(center: PlayVector(x: 180, y: 200), angle: 0.4)
+        precondition(ContactGeometry.distance(sameSquare, sameSquare) == 0)
+        // DescentContact: a block trailing above must not slow a descending block below.
+        let lowerCenter = PlayVector(x: 180, y: 300)
+        let lowerPoly = ContactGeometry.corners(center: lowerCenter, angle: 0)
+        let trailingAbove = PlayVector(x: 180, y: 380)
+        let restingBelow = PlayVector(x: 180, y: 220)
+        precondition(DescentContact.clearance(from: lowerCenter, polygon: lowerPoly, to: trailingAbove, angle: 0) == .infinity)
+        precondition(abs(DescentContact.clearance(from: lowerCenter, polygon: lowerPoly, to: restingBelow, angle: 0) - (80 - BlockLayout.side)) < 0.0001)
+        print("PASS 800 deterministic rotated polygon vertex/distance/overlap, ceiling and descent clearance checks")
 
         // Compare optimized connected components with the unoptimized
         // all-pairs graph, including transient true contacts and mixed colors.
@@ -149,6 +166,37 @@ enum PerformanceChecks {
         precondition(scan.pairs.isEmpty && scan.geometryPasses == 4)
         print("PASS cached resting fuse, immediate contacts, movement and forced invalidation")
 
+        // Fly-by power-up trail tangent and progress invariants across the board.
+        let sceneWidth = Double(RoundLayout.sceneSize.width)
+        let sceneHeight = Double(RoundLayout.sceneSize.height)
+        for direction in [true, false] {
+            let flight = FlyByFlight(kind: .freeze, launchedAt: 10.0, leftToRight: direction)
+            var lastProgress = -1.0
+            for step in 0...10 {
+                let sampleTime = 10.0 + FlyByFlight.duration * Double(step) / 10.0
+                let progress = flight.progress(at: sampleTime)
+                precondition(progress >= lastProgress && progress >= 0 && progress <= 1)
+                lastProgress = progress
+                let tangent = flight.tangent(at: sampleTime, width: sceneWidth, height: sceneHeight)
+                precondition(tangent.x.isFinite && tangent.y.isFinite && tangent.length > 0)
+                precondition(direction ? tangent.x > 0 : tangent.x < 0)
+            }
+        }
+
+        // FrameTiming ignores invalid deltas and resets cleanly after each 10s window.
+        var frameTiming = FrameTiming()
+        precondition(frameTiming.observe(delta: 0) == nil)
+        precondition(frameTiming.observe(delta: -0.5) == nil)
+        precondition(frameTiming.observe(delta: .nan) == nil)
+        precondition(frameTiming.observe(delta: .infinity) == nil)
+        var report: FrameTiming.Report?
+        for i in 0..<600 {
+            report = frameTiming.observe(delta: i == 10 ? 0.040 : (1.0 / 60.0))
+            if report != nil { break }
+        }
+        precondition(report != nil && report!.slow == 1 && report!.worstMS == 40 && report!.fps >= 58 && report!.fps <= 61)
+        precondition(frameTiming.observe(delta: 1.0 / 60.0) == nil)
+
         // 45 simulated active minutes at 60 Hz, with a repeated stationary
         // graph. This is a domain stress test, NOT a measured device FPS test.
         var longScan = RestingMatchScanner()
@@ -170,7 +218,14 @@ enum PerformanceChecks {
         clock.resume()
         clock.advance(to: 9_100)
         precondition(abs(clock.elapsed - 2_700) < 0.000001)
-        print("PASS simulated 45-minute clock and stationary board; \(due) due scans, one geometry pass, no paused-time drift")
+        // Verify freeze holds elapsed while advancing active/simulation time.
+        let activeBeforeFreeze = clock.activeTime
+        let elapsedBeforeFreeze = clock.elapsed
+        clock.freezeProgress(seconds: 2.0)
+        clock.advance(to: 9_101)
+        precondition(clock.progressFrozen && abs(clock.elapsed - elapsedBeforeFreeze) < 0.000001)
+        precondition(abs((clock.activeTime - activeBeforeFreeze) - 1.0) < 0.000001)
+        print("PASS simulated 45-minute clock, fly-by trail vectors, frame timing and freeze/pause lifecycle")
     }
 
     private static func referenceGroups(_ poses: [MatchPose], physical: Set<ContactEdge>) -> [[BlockID]] {
