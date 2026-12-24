@@ -1,0 +1,54 @@
+"""Numerical checks of the live dashboard palette (WCAG AA, normal text)."""
+from pathlib import Path
+import re
+
+visuals = Path("TiltFuse/App/RushVisuals.swift").read_text()
+menu = Path("TiltFuse/App/MenuViews.swift").read_text()
+dashboard = menu.split("struct MainMenu: View", 1)[1].split("struct PlayOptions: View", 1)[0]
+
+
+def color(name):
+    match = re.search(
+        rf"static let {name} = Color\(red: ([\d.]+), green: ([\d.]+), blue: ([\d.]+)\)",
+        visuals,
+    )
+    assert match, f"Missing explicit palette color: {name}"
+    return tuple(float(component) for component in match.groups())
+
+
+def linear(component):
+    return component / 12.92 if component <= 0.04045 else ((component + 0.055) / 1.055) ** 2.4
+
+
+def luminance(rgb):
+    return sum(weight * linear(component) for weight, component in zip((0.2126, 0.7152, 0.0722), rgb))
+
+
+def contrast(first, second):
+    light, dark = sorted((luminance(first), luminance(second)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+white = (1, 1, 1)
+canvas_blue = (0.73, 0.93, 1)
+for name, surface in (("white", white), ("sky", color("sky")), ("rose", color("rose")),
+                      ("cream", color("cream")), ("canvas blue", canvas_blue)):
+    ratio = contrast(color("ink"), surface)
+    assert ratio >= 4.5, f"Dashboard ink on {name}: {ratio:.2f}:1"
+    print(f"Ink on {name}: {ratio:.2f}:1")
+
+ratio = contrast(color("mutedInk"), white)
+assert ratio >= 4.5, f"Secondary dashboard text on white: {ratio:.2f}:1"
+print(f"Secondary ink on white: {ratio:.2f}:1")
+
+# The old orange is exclusive to Blitz; Weekly keeps the current yellow/gold.
+assert "static let blitzMenu = menuRamp(0xC54A06, 0xAB3606)" in visuals
+assert "static let goldRamp = menuRamp(0xFFE05C, 0xFFB524)" in visuals
+assert "case .blitz: TiltFuseColors.blitzMenu" in dashboard
+assert "case .endless: TiltFuseColors.endlessMenu" in dashboard
+assert "case .daily, .weekly: TiltFuseColors.dailyMenu" in dashboard
+assert "ramp: TiltFuseColors.goldRamp" in Path("TiltFuse/App/WeeklyView.swift").read_text()
+assert not re.search(r"foregroundStyle\((?:Color\.)?(?:white|black|primary)\)", dashboard), (
+    "Dashboard text must use the fixed ink palette, not white/black/system text"
+)
+print("PASS dashboard text contrast, Blitz orange and independent weekly gold")

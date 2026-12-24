@@ -1,7 +1,7 @@
 name: DropRush! · Progression checks
 'on':
   push:
-    branches: ['release/1.4.0']
+    branches: ['release/1.4.0', 'feature/codex-1.4.1-menu']
 permissions:
   contents: read
 concurrency:
@@ -15,6 +15,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Check dashboard color separation and text contrast
+        run: python3 ci/check-dashboard-contrast.py
       - name: Exercise gameplay, storage, localization and audio
         run: bash ci/verify.sh
       - name: Typecheck iOS views and services without packaging an app

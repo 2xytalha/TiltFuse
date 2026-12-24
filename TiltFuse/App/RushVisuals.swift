@@ -35,6 +35,8 @@ enum TiltFuseColors {
     }
 
     static let endlessMenu = menuRamp(0x1370E0, 0x0C52BA)
+    // Restore the original Blitz orange independently of the weekly gold.
+    static let blitzMenu = menuRamp(0xC54A06, 0xAB3606)
     static let goldRamp = menuRamp(0xFFE05C, 0xFFB524)
     static let dailyMenu = menuRamp(0x7946E0, 0x5A2AC2)
     static let springGreenRamp = menuRamp(0x76F5A2, 0x32DA7F)
@@ -134,15 +136,18 @@ struct RushPage<Content: View>: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
     private let tapBackground: Bool
+    private let dashboard: Bool
     private let introFinished: Bool
     private let backTitle: String?
     private let backSymbol: String
     private let onBack: (() -> Void)?
 
     init(animated: Bool = false, tapBackground: Bool = false, introFinished: Bool = true,
+         dashboard: Bool = false,
          backTitle: String? = nil, backSymbol: String = "chevron.backward",
          onBack: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
         self.tapBackground = tapBackground
+        self.dashboard = dashboard
         self.introFinished = introFinished
         self.animated = animated
         self.backTitle = backTitle
@@ -155,7 +160,8 @@ struct RushPage<Content: View>: View {
         GeometryReader { geometry in
             let width = geometry.size.width
             let wide = animated && width >= 760 && width > geometry.size.height
-            let maxWidth: CGFloat = wide ? 900 : (width >= 600 ? 530 : 390)
+            let maxWidth: CGFloat = dashboard ? (wide ? 960 : (width >= 600 ? 680 : 420))
+                : (wide ? 900 : (width >= 600 ? 530 : 390))
             let horizontalPadding: CGFloat = width < 360 ? 12 : 22
             ScrollView {
                 content
@@ -163,9 +169,10 @@ struct RushPage<Content: View>: View {
                     .dynamicTypeSize(width >= 600 && typeSize == .large ? .xLarge : typeSize)
                     .frame(maxWidth: maxWidth)
                     .padding(.horizontal, horizontalPadding)
-                    .padding(.top, onBack == nil ? 18 : 8)
+                    .padding(.top, dashboard && introFinished ? 10 : (onBack == nil ? 18 : 8))
                     .padding(.bottom, 18)
-                    .frame(maxWidth: .infinity, minHeight: onBack == nil ? geometry.size.height : 0)
+                    .frame(maxWidth: .infinity, minHeight: onBack == nil ? geometry.size.height : 0,
+                           alignment: dashboard && introFinished ? .top : .center)
                     .background {
                         if tapBackground {
                             Color.clear.contentShape(Rectangle())

@@ -99,6 +99,7 @@ enum GameText: CaseIterable, Sendable {
     case done
     case continueStep
     case play
+    case menuProgress
     case close
     case back
     case newBadge
@@ -657,6 +658,14 @@ enum GameText: CaseIterable, Sendable {
                         fr: "Continuer",
                         ja: "次へ",
                         pt: "Continuar")
+        case .menuProgress:
+            Translation(en: "Progress",
+                        tr: "İlerleme",
+                        es: "Progreso",
+                        de: "Fortschritt",
+                        fr: "Progression",
+                        ja: "進捗",
+                        pt: "Progresso")
         case .play:
             Translation(en: "Play",
                         tr: "Oyna",

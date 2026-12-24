@@ -46,9 +46,17 @@ extension GameRoot {
         menuUX.evaluateUnlocks(completedRounds: 2, collection: manager.collection.progress)
         precondition(!menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
         capture("menu-locked")
+        if !menuUX.isUnlocked(.collection) {
+            _ = manager.collection.collectStar()
+            menuUX.evaluateUnlocks(completedRounds: 2, collection: manager.collection.progress)
+        }
+        precondition(menuUX.isUnlocked(.collection))
         menuUX.evaluateUnlocks(completedRounds: 3, collection: manager.collection.progress)
         precondition(menuUX.isUnlocked(.career) && menuUX.isUnlocked(.weekly))
         finishedRounds = 3
+        precondition(menuUX.hasNewPill(.career) && menuUX.hasNewPill(.weekly))
+        await settle(400)
+        capture("menu-new")
         menuUX.markAnnounced(MenuFeature.allCases)
         checkpoint("PASS menu progression gates")
         for locale in GameLanguage.allCases {
@@ -115,6 +123,8 @@ extension GameRoot {
         precondition(paused.clock.elapsed == before)
         returnToMainMenu()
         await settle(400)
+        precondition(savedEndless != nil)
+        capture("menu-saved")
         resumeSavedEndless()
         precondition(manager.score == score && manager.mode == .endless)
         checkpoint("Endless pause, persistence and resume")

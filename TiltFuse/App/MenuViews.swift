@@ -74,8 +74,7 @@ struct SettingsRow: View {
 
 struct MainMenu: View {
     @Environment(\.gameLanguage) private var language
-    @Environment(\.wideMenu) private var wide
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let introFinished: Bool
     let savedEndless: EndlessSave?
@@ -91,28 +90,239 @@ struct MainMenu: View {
     let openEvent: () -> Void
     @State private var endlessExpanded = false
 
+    private enum Destination: Hashable {
+        case missions, collection, career, weekly, rankings
+    }
+
     var body: some View {
-        let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 24)) : AnyLayout(VStackLayout(spacing: 14))
-        let large = sizeClass == .regular
-        return RushPage(animated: true, tapBackground: true, introFinished: introFinished) {
-            TimelineView(.everyMinute) { context in
-                let badges = menuUX.badges(collection: collection.progress, career: career.summary, now: context.date)
-                VStack(spacing: 14) {
-                    topBar(large: large, badges: badges)
+        GeometryReader { geometry in
+            let wide = geometry.size.width >= 760 && geometry.size.width > geometry.size.height
+            let narrow = geometry.size.width < 370
+            RushPage(animated: true, tapBackground: true, introFinished: introFinished, dashboard: true) {
+                if introFinished {
+                    TimelineView(.everyMinute) { context in
+                        let badges = menuUX.badges(collection: collection.progress, career: career.summary, now: context.date)
+                        let layout = wide && !typeSize.isAccessibilitySize
+                            ? AnyLayout(HStackLayout(alignment: .top, spacing: 20))
+                            : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
 
-                    if introFinished, !menuUX.pendingAnnouncements.isEmpty {
-                        unlockAnnouncement(menuUX.pendingAnnouncements)
+                        VStack(alignment: .leading, spacing: 14) {
+                            header(wide: wide, badges: badges)
+                            if !menuUX.pendingAnnouncements.isEmpty {
+                                unlockAnnouncement(menuUX.pendingAnnouncements, narrow: narrow)
+                            }
+                            layout {
+                                modes(now: context.date, narrow: narrow)
+                                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                                destinations(badges: badges, narrow: narrow)
+                                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                            }
+                        }
+                        .transition(.opacity)
                     }
+                } else {
+                    // Keep the original launch illustration and wordmark, independently
+                    // of the dashboard's size and whichever systems are unlocked.
+                    VStack(spacing: 26) {
+                        wordmark
+                            .frame(maxWidth: 290, maxHeight: 180)
+                        IntroBlocks()
+                    }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityHidden(true)
+                }
+            }
+        }
+    }
 
-                    layout {
-                        modes.frame(maxWidth: .infinity)
-                        shortcuts(badges: badges).frame(maxWidth: .infinity)
+    private var wordmark: some View {
+        Image("DropRushWordmark")
+            .resizable()
+            .scaledToFit()
+            .accessibilityLabel("Drop Rush")
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func header(wide: Bool, badges: MenuBadges) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                wordmark.frame(width: wide ? 194 : 144, height: wide ? 82 : 72)
+                Spacer(minLength: 0)
+                headerActions(badges: badges)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                wordmark.frame(maxWidth: 190, maxHeight: 82)
+                headerActions(badges: badges)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+        .padding(.bottom, 2)
+    }
+
+    private func headerActions(badges: MenuBadges) -> some View {
+        HStack(spacing: 8) {
+            if menuUX.isUnlocked(.collection) {
+                Button {
+                    ArcadeFeedback.click()
+                    openCollection(.themes)
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "star.fill")
+                            .foregroundStyle(TiltFuseColors.rushOrange)
+                            .accessibilityHidden(true)
+                        Text(language.number(Int64(collection.progress.balance)))
+                            .monospacedDigit()
+                            .lineLimit(1).minimumScaleFactor(0.65)
                     }
-                    .opacity(introFinished ? 1 : 0)
-                    .offset(y: introFinished || reduceMotion ? 0 : 8)
-                    .overlay {
-                        if !introFinished {
-                            IntroBlocks().transition(.opacity).allowsHitTesting(false)
+                    .font(.system(.subheadline, design: .rounded, weight: .black))
+                    .foregroundStyle(TiltFuseColors.ink)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 48)
+                    .arcadeCard(16, fill: .white, accent: TiltFuseColors.gold)
+                }
+                .buttonStyle(ArcadePressStyle(cornerRadius: 16))
+                .menuBadgeDot(badges.collection, label: language(.newBadge))
+                .accessibilityLabel(language(.blockThemes))
+                .accessibilityValue(language.number(Int64(collection.progress.balance)))
+                .accessibilityIdentifier("home.wallet")
+            }
+            Button {
+                ArcadeFeedback.click()
+                openSettings()
+            } label: {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 20, weight: .heavy))
+                    .foregroundStyle(TiltFuseColors.ink)
+                    .frame(width: 48, height: 48)
+                    .arcadeCard(16, fill: .white, accent: TiltFuseColors.rushBlue)
+            }
+            .buttonStyle(ArcadePressStyle(cornerRadius: 16))
+            .accessibilityLabel(language(.settings))
+            .accessibilityIdentifier("home.settings")
+        }
+    }
+
+    private func heading(_ title: String) -> some View {
+        Text(title)
+            .font(.system(.title3, design: .rounded, weight: .black))
+            .foregroundStyle(TiltFuseColors.ink)
+            .accessibilityAddTraits(.isHeader)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 3)
+    }
+
+    @ViewBuilder
+    private func unlockAnnouncement(_ pending: [MenuFeature], narrow: Bool) -> some View {
+        let showingCollection = pending.contains(.collection)
+        let features: [MenuFeature] = showingCollection ? [.collection] : pending
+        let title = showingCollection
+            ? language(.newBadge) + " · " + language(.blockThemes)
+            : language(.newBadge) + " · " + CareerCopy.career.text(language) + " & " + WeeklyCopy.short.text(language)
+        let detail = language(showingCollection ? .unlockCollectionIntro : .unlockCareerWeeklyIntro)
+        let ramp = showingCollection ? TiltFuseColors.roseRamp : TiltFuseColors.dailyMenu
+        let layout = typeSize.isAccessibilitySize || narrow
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+
+        layout {
+            HStack(alignment: .top, spacing: 9) {
+                DashboardGlyph(symbol: showingCollection ? "sparkles" : "star.circle.fill", ramp: ramp)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(.system(.subheadline, design: .rounded, weight: .black))
+                    Text(detail)
+                        .font(.system(.caption, design: .rounded, weight: .semibold))
+                        .foregroundStyle(TiltFuseColors.mutedInk)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Button {
+                ArcadeFeedback.click()
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
+                    menuUX.markAnnounced(features)
+                }
+            } label: {
+                Text(language(.done))
+                    .font(.system(.subheadline, design: .rounded, weight: .black))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .background(TiltFuseColors.sky, in: Capsule())
+            }
+            .buttonStyle(ArcadePressStyle(cornerRadius: 22))
+        }
+        .foregroundStyle(TiltFuseColors.ink)
+        .padding(12)
+        .arcadeCard(20, fill: .white, accent: showingCollection ? TiltFuseColors.pink : TiltFuseColors.dailyInk)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func modes(now: Date, narrow: Bool) -> some View {
+        let hasSave = savedEndless != nil
+        let today = DailyChallenge(date: now)
+        return VStack(alignment: .leading, spacing: 9) {
+            heading(language(.play))
+            DashboardModeCard(mode: .endless, day: nil, featured: true, hasSave: hasSave, expanded: endlessExpanded) { selected in
+                if hasSave {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) { endlessExpanded.toggle() }
+                } else {
+                    start(selected)
+                }
+            }
+            if hasSave && endlessExpanded {
+                let layout = typeSize.isAccessibilitySize || narrow
+                    ? AnyLayout(VStackLayout(spacing: 8))
+                    : AnyLayout(HStackLayout(spacing: 8))
+                layout {
+                    DashboardAction(title: language(.resume), symbol: "play.fill", action: resumeEndless)
+                        .accessibilityIdentifier("home.endless.resume")
+                    DashboardAction(title: language(.newGame), symbol: "plus", action: { start(.endless) })
+                        .accessibilityIdentifier("home.endless.new")
+                }
+            }
+
+            if typeSize.isAccessibilitySize || narrow {
+                DashboardModeCard(mode: .blitz, day: nil, featured: true, start: start)
+                DashboardModeCard(mode: .daily, day: today, featured: true, start: start).id(today.dayUTC)
+            } else {
+                Grid(horizontalSpacing: 9, verticalSpacing: 9) {
+                    GridRow {
+                        DashboardModeCard(mode: .blitz, day: nil, featured: false, start: start)
+                        DashboardModeCard(mode: .daily, day: today, featured: false, start: start).id(today.dayUTC)
+                    }
+                }
+            }
+        }
+    }
+
+    private var availableDestinations: [Destination] {
+        var items: [Destination] = [.missions]
+        if menuUX.isUnlocked(.collection) { items.append(.collection) }
+        if menuUX.isUnlocked(.career) { items.append(.career) }
+        if menuUX.isUnlocked(.weekly) { items.append(.weekly) }
+        items.append(.rankings)
+        return items
+    }
+
+    private func destinations(badges: MenuBadges, narrow: Bool) -> some View {
+        let items = availableDestinations
+        return VStack(alignment: .leading, spacing: 9) {
+            heading(language(.menuProgress))
+            if typeSize.isAccessibilitySize || narrow {
+                ForEach(items, id: \.self) { item in destination(item, badges: badges) }
+            } else {
+                // Pair only unlocked destinations. The last odd item spans the
+                // whole row instead of leaving a dead tile or hiding a route.
+                Grid(horizontalSpacing: 9, verticalSpacing: 9) {
+                    ForEach(Array(stride(from: 0, to: items.count, by: 2)), id: \.self) { index in
+                        GridRow {
+                            destination(items[index], badges: badges)
+                                .gridCellColumns(index + 1 == items.count ? 2 : 1)
+                            if index + 1 < items.count {
+                                destination(items[index + 1], badges: badges)
+                            }
                         }
                     }
                 }
@@ -121,225 +331,146 @@ struct MainMenu: View {
     }
 
     @ViewBuilder
-    private func unlockAnnouncement(_ pending: [MenuFeature]) -> some View {
-        let showingCollection = pending.contains(.collection)
-        let features: [MenuFeature] = showingCollection ? [.collection] : pending
-        let title = showingCollection
-            ? language(.newBadge) + " · " + language(.blockThemes)
-            : language(.newBadge) + " · " + CareerCopy.career.text(language) + " & " + WeeklyCopy.short.text(language)
-        let detail = language(showingCollection ? .unlockCollectionIntro : .unlockCareerWeeklyIntro)
-        let symbol = showingCollection ? "sparkles" : "star.circle.fill"
-        let accent = showingCollection ? TiltFuseColors.pink : TiltFuseColors.dailyInk
-        let fill = showingCollection ? TiltFuseColors.rose : TiltFuseColors.iris
-
-        HStack(alignment: .center, spacing: 10) {
-            Image(systemName: symbol)
-                .font(.system(size: 18, weight: .black))
-                .foregroundStyle(.white)
-                .frame(width: 36, height: 36)
-                .background(accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(.subheadline, design: .rounded, weight: .black))
-                    .foregroundStyle(accent)
-                Text(detail)
-                    .font(.system(.caption, design: .rounded, weight: .semibold))
-                    .foregroundStyle(TiltFuseColors.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+    private func destination(_ item: Destination, badges: MenuBadges) -> some View {
+        switch item {
+        case .missions:
+            DashboardShortcut(title: language(.dailyMissions), symbol: "checklist",
+                              ramp: TiltFuseColors.springGreenRamp, badge: badges.missions) {
+                openCollection(.missions)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button {
-                ArcadeFeedback.click()
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
-                    menuUX.markAnnounced(features)
-                }
-            } label: {
-                Text(language(.done))
-                    .font(.system(.caption, design: .rounded, weight: .black))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 36)
-                    .background(accent, in: Capsule())
+            .accessibilityIdentifier("home.missions")
+        case .collection:
+            DashboardShortcut(title: language(.blockThemes), symbol: "square.grid.2x2.fill",
+                              ramp: TiltFuseColors.roseRamp, badge: badges.collection,
+                              isNew: menuUX.hasNewPill(.collection)) {
+                openCollection(.themes)
             }
-            .buttonStyle(ArcadePressStyle(cornerRadius: 18))
+            .accessibilityIdentifier("home.collection")
+        case .career:
+            CareerButton(store: career, badge: badges.career,
+                         isNew: menuUX.hasNewPill(.career), open: openCareer)
+                .accessibilityIdentifier("home.career")
+        case .weekly:
+            WeeklyEntryButton(badge: badges.weekly, isNew: menuUX.hasNewPill(.weekly), open: openEvent)
+                .accessibilityIdentifier("home.weekly")
+        case .rankings:
+            DashboardShortcut(title: language(.leaderboards), symbol: "trophy.fill",
+                              ramp: TiltFuseColors.turquoiseRamp, action: openLeaderboards)
+                .accessibilityIdentifier("home.rankings")
         }
-        .padding(12)
-        .arcadeCard(20, fill: fill, accent: accent)
-        .accessibilityElement(children: .contain)
-    }
-
-    private func topBar(large: Bool, badges: MenuBadges) -> some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 8) {
-                if menuUX.isUnlocked(.collection) {
-                    Button {
-                        ArcadeFeedback.click()
-                        openCollection(.themes)
-                    } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: "star.fill")
-                                .foregroundStyle(TiltFuseColors.rushOrange)
-                            Text(language.number(Int64(collection.progress.balance)))
-                                .monospacedDigit()
-                                .foregroundStyle(TiltFuseColors.ink)
-                        }
-                        .font(.system(.subheadline, design: .rounded, weight: .black))
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .arcadeCard(16, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
-                    }
-                    .buttonStyle(ArcadePressStyle(cornerRadius: 16))
-                    .menuBadgeDot(badges.collection, label: language(.newBadge))
-                    .accessibilityLabel(language(.blockThemes))
-                    .accessibilityValue(language.number(Int64(collection.progress.balance)))
-                }
-                Spacer(minLength: 8)
-                Button {
-                    ArcadeFeedback.click()
-                    openSettings()
-                } label: {
-                    Image(systemName: "gearshape.fill")
-                        .font(.system(size: 19, weight: .heavy))
-                        .foregroundStyle(TiltFuseColors.rushBlue)
-                        .frame(width: 46, height: 46)
-                        .arcadeCard(16, fill: .white, accent: TiltFuseColors.rushBlue)
-                }
-                .buttonStyle(ArcadePressStyle(cornerRadius: 16))
-                .accessibilityLabel(language(.settings))
-            }
-            .opacity(introFinished ? 1 : 0)
-
-            Image("DropRushWordmark")
-                .resizable()
-                .scaledToFit()
-                .frame(maxWidth: wide ? 240 : (large ? 320 : 254),
-                       maxHeight: wide ? 132 : (large ? 196 : 156))
-                .padding(.horizontal, 16)
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel("Drop Rush")
-                .accessibilityAddTraits(.isHeader)
-        }
-    }
-
-    private var modes: some View {
-        VStack(spacing: 10) {
-            ForEach(GameMode.primary, id: \.self) { mode in
-                if mode == .daily {
-                    // Re-read the record after midnight even when the menu stays open.
-                    TimelineView(.everyMinute) { context in
-                        let today = DailyChallenge(date: context.date)
-                        ModeCard(mode: mode, day: today, start: start).id(today.dayUTC)
-                    }
-                } else {
-                    ModeCard(mode: mode, day: nil, hasSave: mode == .endless && savedEndless != nil,
-                             expanded: endlessExpanded && mode == .endless) { selected in
-                        if selected == .endless, savedEndless != nil {
-                            withAnimation(.easeInOut(duration: 0.18)) { endlessExpanded.toggle() }
-                        } else { start(selected) }
-                    }
-                    if mode == .endless, endlessExpanded, savedEndless != nil {
-                        HStack(spacing: 8) {
-                            MenuAction(language(.newGame), symbol: "plus") { start(.endless) }
-                            MenuAction(language(.resume), symbol: "play.fill", action: resumeEndless)
-                        }
-                        .padding(.horizontal, 4)
-                    }
-                }
-            }
-        }
-    }
-
-    private func shortcuts(badges: MenuBadges) -> some View {
-        let collectionOpen = menuUX.isUnlocked(.collection)
-        let careerOpen = menuUX.isUnlocked(.career)
-        let weeklyOpen = menuUX.isUnlocked(.weekly)
-        return VStack(spacing: 9) {
-            if careerOpen || weeklyOpen {
-                HStack(spacing: 8) {
-                    if careerOpen {
-                        CareerButton(store: career, badge: badges.career,
-                                     isNew: menuUX.hasNewPill(.career), open: openCareer)
-                    }
-                    if weeklyOpen {
-                        WeeklyEntryButton(badge: badges.weekly,
-                                          isNew: menuUX.hasNewPill(.weekly), open: openEvent)
-                    }
-                }
-            }
-            if collectionOpen {
-                HStack(spacing: 8) {
-                    shortcut(.dailyMissions, symbol: "checklist", ramp: TiltFuseColors.springGreenRamp,
-                             ink: TiltFuseColors.ink, badge: badges.missions) {
-                        openCollection(.missions)
-                    }
-                    shortcut(.blockThemes, symbol: "square.grid.2x2.fill", ramp: TiltFuseColors.roseRamp,
-                             ink: TiltFuseColors.ink, badge: badges.collection,
-                             isNew: menuUX.hasNewPill(.collection)) {
-                        openCollection(.themes)
-                    }
-                }
-                shortcut(.leaderboards, symbol: "trophy.fill", ramp: TiltFuseColors.turquoiseRamp,
-                         ink: TiltFuseColors.ink, badge: false, action: openLeaderboards)
-            } else {
-                HStack(spacing: 8) {
-                    shortcut(.dailyMissions, symbol: "checklist", ramp: TiltFuseColors.springGreenRamp,
-                             ink: TiltFuseColors.ink, badge: badges.missions) {
-                        openCollection(.missions)
-                    }
-                    shortcut(.leaderboards, symbol: "trophy.fill", ramp: TiltFuseColors.turquoiseRamp,
-                             ink: TiltFuseColors.ink, badge: false, action: openLeaderboards)
-                }
-            }
-        }
-    }
-
-    private func shortcut(_ title: GameText, symbol: String, ramp: LinearGradient,
-                          ink: Color, badge: Bool, isNew: Bool = false,
-                          action: @escaping () -> Void) -> some View {
-        let radius: CGFloat = 19
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        return Button {
-            ArcadeFeedback.click()
-            action()
-        } label: {
-            HStack(spacing: 7) {
-                Image(systemName: symbol)
-                    .font(.system(size: 16, weight: .black))
-                    .frame(width: 26, height: 26)
-                    .accessibilityHidden(true)
-                Text(language(title))
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.78)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .font(.system(.subheadline, design: .rounded, weight: .heavy))
-            .foregroundStyle(ink)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, minHeight: 54)
-            .background(ramp, in: shape)
-            .arcadeGloss(cornerRadius: radius)
-        }
-        .buttonStyle(ArcadePressStyle(cornerRadius: radius))
-        .menuBadgeDot(badge && !isNew, label: language(.newBadge))
-        .menuNewPill(isNew, label: language(.newBadge))
     }
 }
 
-private struct ModeCard: View {
+/// Every dashboard label is dark ink on an opaque, light surface. The original
+/// vivid ramps are reserved for artwork, never used as text backgrounds.
+private struct DashboardGlyph: View {
+    let symbol: String
+    let ramp: LinearGradient
+    var size: CGFloat = 44
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .fill(ramp)
+            .overlay {
+                Image(systemName: symbol)
+                    .font(.system(size: size >= 44 ? 17 : 15, weight: .heavy))
+                    .foregroundStyle(TiltFuseColors.ink)
+                    .frame(width: size - 12, height: size - 12)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 10))
+            }
+            .frame(width: size, height: size)
+            .arcadeGloss(cornerRadius: 14)
+            .accessibilityHidden(true)
+    }
+}
+
+struct DashboardShortcut: View {
     @Environment(\.gameLanguage) private var language
+    let title: String
+    var subtitle: String? = nil
+    let symbol: String
+    let ramp: LinearGradient
+    var badge = false
+    var isNew = false
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            ArcadeFeedback.click()
+            action()
+        } label: {
+            HStack(spacing: 8) {
+                DashboardGlyph(symbol: symbol, ramp: ramp, size: 38)
+                    .menuBadgeDot(badge && !isNew, label: language(.newBadge))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(.system(.caption, design: .rounded, weight: .semibold))
+                            .foregroundStyle(TiltFuseColors.mutedInk)
+                    }
+                    if isNew {
+                        Text(language(.newBadge))
+                            .font(.system(.caption2, design: .rounded, weight: .black))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(TiltFuseColors.rose, in: Capsule())
+                            .accessibilityHidden(true)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(.leading)
+            }
+            .foregroundStyle(TiltFuseColors.ink)
+            .padding(10)
+            .frame(maxWidth: .infinity, minHeight: 66, maxHeight: .infinity, alignment: .leading)
+            .arcadeCard(19, fill: .white, accent: TiltFuseColors.rim)
+        }
+        .buttonStyle(ArcadePressStyle(cornerRadius: 19))
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(badge || isNew ? language(.newBadge) : "")
+    }
+}
+
+private struct DashboardAction: View {
+    let title: String
+    let symbol: String
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            ArcadeFeedback.click()
+            action()
+        } label: {
+            Label(title, systemImage: symbol)
+                .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(TiltFuseColors.ink)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .arcadeCard(15, fill: .white, accent: TiltFuseColors.rushBlue)
+        }
+        .buttonStyle(ArcadePressStyle(cornerRadius: 15))
+    }
+}
+
+private struct DashboardModeCard: View {
+    @Environment(\.gameLanguage) private var language
+    @Environment(\.dynamicTypeSize) private var typeSize
     let mode: GameMode
+    let featured: Bool
     let hasSave: Bool
     let expanded: Bool
     let start: (GameMode) -> Void
-    // A private-cloud merge may improve this score while the menu stays open.
     @AppStorage private var record: Int
 
-    init(mode: GameMode, day: DailyChallenge?, hasSave: Bool = false, expanded: Bool = false,
-         start: @escaping (GameMode) -> Void) {
+    init(mode: GameMode, day: DailyChallenge?, featured: Bool,
+         hasSave: Bool = false, expanded: Bool = false, start: @escaping (GameMode) -> Void) {
         self.mode = mode
+        self.featured = featured
         self.hasSave = hasSave
         self.expanded = expanded
         self.start = start
@@ -349,17 +480,9 @@ private struct ModeCard: View {
     private var ramp: LinearGradient {
         switch mode {
         case .endless: TiltFuseColors.endlessMenu
-        case .blitz: TiltFuseColors.goldRamp
+        case .blitz: TiltFuseColors.blitzMenu
         case .daily, .weekly: TiltFuseColors.dailyMenu
         }
-    }
-
-    private var foreground: Color {
-        mode == .blitz ? TiltFuseColors.ink : .white
-    }
-
-    private var badgeFill: Color {
-        mode == .blitz ? TiltFuseColors.ink.opacity(0.12) : TiltFuseColors.ink.opacity(0.24)
     }
 
     private var symbol: String {
@@ -380,54 +503,117 @@ private struct ModeCard: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
-        Button {
+        let horizontal = featured && !typeSize.isAccessibilitySize
+        let shape = RoundedRectangle(cornerRadius: 23, style: .continuous)
+        return Button {
             ArcadeFeedback.click()
             start(mode)
         } label: {
-            HStack(spacing: 11) {
-                Image(systemName: symbol)
-                    .font(.system(size: 21, weight: .black, design: .rounded))
-                    .frame(width: 42, height: 42)
-                    .background(badgeFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(language(mode.title))
-                        .font(.system(.title3, design: .rounded, weight: .black))
-                        .lineLimit(mode == .daily ? 2 : 1).minimumScaleFactor(0.80)
-                    Text(hasSave ? language(.resume) : detail)
-                        .font(.system(.caption, design: .rounded, weight: .bold))
-                        .opacity(mode == .blitz ? 0.88 : 1.0)
-                        .lineLimit(2).minimumScaleFactor(0.86)
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 5) {
-                        Image(systemName: "trophy.fill").accessibilityHidden(true)
-                        Text(language(mode.recordLabel))
-                        Text(language.number(Int64(record))).monospacedDigit()
+            if horizontal {
+                copy
+                    .padding(12)
+                    .padding(.leading, 82)
+                    .frame(minHeight: 104, alignment: .center)
+                    .background(alignment: .leading) {
+                        artwork(horizontal: true).frame(width: 82)
                     }
-                    .lineLimit(1).minimumScaleFactor(0.67)
-                    .font(.system(.caption, design: .rounded, weight: .heavy))
-                    .padding(.horizontal, 9).padding(.vertical, 4)
-                    .background(badgeFill, in: Capsule())
-                    .padding(.top, 1)
+                    .background(.white, in: shape)
+                .clipShape(shape)
+                .overlay(shape.strokeBorder(TiltFuseColors.rim.opacity(0.42), lineWidth: 1.5).allowsHitTesting(false))
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    artwork(horizontal: false)
+                        .frame(height: 50)
+                    copy
+                        .padding(11)
+                        .frame(maxHeight: .infinity, alignment: .topLeading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: hasSave ? (expanded ? "chevron.up" : "chevron.down") : "play.fill")
-                    .font(.system(size: 14, weight: .black))
-                    .frame(width: 32, height: 32)
-                    .background(badgeFill, in: Circle())
-                    .accessibilityHidden(true)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(.white, in: shape)
+                .clipShape(shape)
+                .overlay(shape.strokeBorder(TiltFuseColors.rim.opacity(0.42), lineWidth: 1.5).allowsHitTesting(false))
             }
-            .foregroundStyle(foreground)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 11)
-            .frame(maxWidth: .infinity, minHeight: 92)
-            .background(ramp, in: shape)
-            .arcadeGloss(cornerRadius: 24)
         }
-        .buttonStyle(ArcadePressStyle(cornerRadius: 24))
+        .buttonStyle(ArcadePressStyle(cornerRadius: 23))
         .accessibilityElement(children: .combine)
         .accessibilityHint(language(hasSave ? (expanded ? .hideOptions : .showOptions) : .startHint))
+        .accessibilityIdentifier("home.mode." + String(describing: mode))
+    }
+
+    private func artwork(horizontal: Bool) -> some View {
+        ZStack {
+            ramp
+            // The original block vocabulary keeps the cards tied to the game.
+            // The tiles are lightweight SwiftUI faces rather than live scenes.
+            RushBlockFace(tint: TiltFuseColors.gold)
+                .frame(width: 30, height: 30)
+                .rotationEffect(.degrees(18))
+                .offset(x: horizontal ? 23 : -36, y: horizontal ? -35 : -19)
+                .opacity(0.52)
+            RushBlockFace(tint: TiltFuseColors.electric)
+                .frame(width: 25, height: 25)
+                .rotationEffect(.degrees(-20))
+                .offset(x: horizontal ? -24 : 45, y: horizontal ? 35 : 18)
+                .opacity(0.68)
+            Image(systemName: symbol)
+                .font(.system(size: horizontal ? 26 : 20, weight: .black, design: .rounded))
+                .foregroundStyle(TiltFuseColors.ink)
+                .frame(width: horizontal ? 48 : 36, height: horizontal ? 48 : 36)
+                .background(.white, in: RoundedRectangle(cornerRadius: horizontal ? 16 : 12))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .trailing) {
+            if !horizontal {
+                playGlyph
+                    .padding(.trailing, 8)
+            }
+        }
+        .clipped()
+        .accessibilityHidden(true)
+    }
+
+    private var playGlyph: some View {
+        Image(systemName: hasSave ? (expanded ? "chevron.up" : "chevron.down") : "play.fill")
+            .font(.system(size: 11, weight: .black))
+            .foregroundStyle(TiltFuseColors.ink)
+            .frame(width: 26, height: 26)
+            .background(.white, in: Circle())
+            .accessibilityHidden(true)
+    }
+
+    private var copy: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .center, spacing: 5) {
+                Text(language(mode.title))
+                    .font(.system(featured ? .title3 : .headline, design: .rounded, weight: .black))
+                    .fixedSize(horizontal: false, vertical: true)
+                if featured && !typeSize.isAccessibilitySize {
+                    Spacer(minLength: 0)
+                    Image(systemName: hasSave ? (expanded ? "chevron.up" : "chevron.down") : "play.fill")
+                        .font(.system(size: 11, weight: .black))
+                        .frame(width: 26, height: 26)
+                        .background(TiltFuseColors.sky, in: Circle())
+                        .accessibilityHidden(true)
+                }
+            }
+            Text(hasSave ? language(.resume) : detail)
+                .font(.system(.caption, design: .rounded, weight: .semibold))
+                .foregroundStyle(TiltFuseColors.mutedInk)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(language(mode.recordLabel))
+                    .font(.system(.caption2, design: .rounded, weight: .semibold))
+                    .foregroundStyle(TiltFuseColors.mutedInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                Label(language.number(Int64(record)), systemImage: "trophy.fill")
+                    .font(.system(.subheadline, design: .rounded, weight: .black))
+                    .monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.65)
+            }
+        }
+        .foregroundStyle(TiltFuseColors.ink)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

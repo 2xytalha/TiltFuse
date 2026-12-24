@@ -8,34 +8,11 @@ struct CareerButton: View {
     let open: () -> Void
 
     var body: some View {
-        Button {
-            ArcadeFeedback.click()
-            open()
-        } label: {
-            HStack(spacing: 7) {
-                Image(systemName: "person.crop.circle.fill")
-                    .font(.title2.bold()).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(CareerCopy.career.text(language))
-                        .font(.system(.caption, design: .rounded, weight: .semibold))
-                    Text(language(.level, String(store.summary.level)))
-                        .font(.system(.headline, design: .rounded, weight: .heavy))
-                        .monospacedDigit()
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.forward").font(.footnote.bold()).accessibilityHidden(true)
-            }
-            .foregroundStyle(.white).multilineTextAlignment(.leading)
-            .padding(.horizontal, 12).padding(.vertical, 9)
-            .frame(maxWidth: .infinity, minHeight: 54)
-            .background(TiltFuseColors.dailyMenu, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
-            .arcadeGloss(cornerRadius: 19)
-        }
-        .buttonStyle(ArcadePressStyle(cornerRadius: 19))
-        .menuBadgeDot(badge && !isNew, label: language(.newBadge))
-        .menuNewPill(isNew, label: language(.newBadge))
-        .accessibilityValue(store.summary.title.text(language))
+        DashboardShortcut(title: CareerCopy.career.text(language),
+                          subtitle: language(.level, String(store.summary.level)),
+                          symbol: "person.crop.circle.fill", ramp: TiltFuseColors.dailyMenu,
+                          badge: badge, isNew: isNew, action: open)
+            .accessibilityValue(store.summary.title.text(language))
     }
 }
 

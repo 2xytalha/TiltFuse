@@ -10,40 +10,11 @@ struct WeeklyEntryButton: View {
     var body: some View {
         TimelineView(.everyMinute) { context in
             let event = WeeklyChallenge(date: context.date).event
-            Button {
-                ArcadeFeedback.click()
-                open()
-            } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: event.symbol).font(.title3.bold())
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 1) {
-                        ViewThatFits(in: .horizontal) {
-                            Text(WeeklyCopy.title.text(language)).fixedSize()
-                            Text(WeeklyCopy.short.text(language))
-                        }
-                        .font(.system(.caption, design: .rounded, weight: .semibold))
-                        ViewThatFits(in: .horizontal) {
-                            Text(event.title(in: language)).fixedSize()
-                            Text(event.compactTitle(in: language))
-                        }
-                        .font(.system(.subheadline, design: .rounded, weight: .heavy))
-                    }
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-                .foregroundStyle(TiltFuseColors.ink)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .frame(maxWidth: .infinity, minHeight: 54)
-                .background(TiltFuseColors.goldRamp, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
-                .arcadeGloss(cornerRadius: 19)
-            }
-            .buttonStyle(ArcadePressStyle(cornerRadius: 19))
-            .menuBadgeDot(badge && !isNew, label: language(.newBadge))
-            .menuNewPill(isNew, label: language(.newBadge))
-            .accessibilityLabel(WeeklyCopy.title.text(language))
-            .accessibilityValue(event.title(in: language))
+            DashboardShortcut(title: WeeklyCopy.short.text(language), subtitle: event.title(in: language),
+                              symbol: event.symbol, ramp: TiltFuseColors.goldRamp,
+                              badge: badge, isNew: isNew, action: open)
+                .accessibilityLabel(WeeklyCopy.title.text(language))
+                .accessibilityValue(event.title(in: language))
         }
     }
 }
