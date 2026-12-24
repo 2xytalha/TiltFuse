@@ -1,7 +1,7 @@
 name: DropRush! · Progression checks
 'on':
   push:
-    branches: ['release/1.4.1']
+    branches: ['release/1.4.1', 'feature/arcade-home']
 permissions:
   contents: read
 concurrency:

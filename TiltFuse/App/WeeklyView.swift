@@ -11,7 +11,7 @@ struct WeeklyEntryButton: View {
         TimelineView(.everyMinute) { context in
             let event = WeeklyChallenge(date: context.date).event
             DashboardShortcut(title: WeeklyCopy.short.text(language), subtitle: event.title(in: language),
-                              symbol: event.symbol, ramp: TiltFuseColors.goldRamp,
+                              symbol: "trophy.fill", ramp: TiltFuseColors.goldRamp,
                               badge: badge, isNew: isNew, action: open)
                 .accessibilityLabel(WeeklyCopy.title.text(language))
                 .accessibilityValue(event.title(in: language))

@@ -10,7 +10,7 @@ struct CareerButton: View {
     var body: some View {
         DashboardShortcut(title: CareerCopy.career.text(language),
                           subtitle: language(.level, String(store.summary.level)),
-                          symbol: "person.crop.circle.fill", ramp: TiltFuseColors.dailyMenu,
+                          symbol: "chart.bar.fill", ramp: TiltFuseColors.goldRamp,
                           badge: badge, isNew: isNew, action: open)
             .accessibilityValue(store.summary.title.text(language))
     }

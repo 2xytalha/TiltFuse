@@ -48,7 +48,21 @@ assert "case .blitz: TiltFuseColors.blitzMenu" in dashboard
 assert "case .endless: TiltFuseColors.endlessMenu" in dashboard
 assert "case .daily, .weekly: TiltFuseColors.dailyMenu" in dashboard
 assert "ramp: TiltFuseColors.goldRamp" in Path("TiltFuse/App/WeeklyView.swift").read_text()
-assert not re.search(r"foregroundStyle\((?:Color\.)?(?:white|black|primary)\)", dashboard), (
-    "Dashboard text must use the fixed ink palette, not white/black/system text"
-)
-print("PASS dashboard text contrast, Blitz orange and independent weekly gold")
+# The three button faces and dock now carry white text. Each gradient
+# decreases monotonically in all channels, so its brightest end is worst.
+for name in ("endlessMenu", "blitzMenu", "dailyMenu"):
+    ramp = re.search(rf"static let {name} = menuRamp\(0x(\w+), 0x(\w+)\)", visuals)
+    assert ramp, name
+    first, last = [tuple(v / 255 for v in bytes.fromhex(stop)) for stop in ramp.groups()]
+    assert all(a >= b for a, b in zip(first, last)), name
+    ratio = contrast(white, first)
+    assert ratio >= 4.5, f"White on {name}: {ratio:.2f}:1"
+    print(f"White on {name}: {ratio:.2f}:1")
+assert contrast(white, color("ink")) >= 4.5
+for component in ("ArcadeMode", "DashboardShortcut"):
+    body = dashboard.split(f"struct {component}: View", 1)[1].split("\n}", 1)[0]
+    assert ".foregroundStyle(Color.white)" in body
+    assert not re.search(r"foregroundStyle\((?:Color\.)?(?:black|primary|TiltFuseColors.ink)\)", body)
+assert ".background(TiltFuseColors.ink, in: RoundedRectangle" in dashboard
+assert "shape.fill(ramp)" in dashboard
+print("PASS arcade menu text contrast, Blitz orange and independent weekly gold")
