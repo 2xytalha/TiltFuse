@@ -42,7 +42,14 @@ extension GameRoot {
         checkpoint("Launch")
         guard let stack = UIImage(named: "ModeStack") else { preconditionFailure("Missing ModeStack") }
         precondition(stack.size.width == stack.size.height && stack.size.width >= 1000)
+        precondition(LobbyDock.Destination.allCases == [.collection, .missions, .play, .rankings, .career])
+        for destination in LobbyDock.Destination.allCases {
+            guard let icon = UIImage(named: destination.asset) else { preconditionFailure("Missing " + destination.asset) }
+            precondition(icon.size.width == icon.size.height && icon.size.width >= 128)
+        }
         precondition(!menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
+        switchTab(.career)
+        precondition(currentTab == .play)
         menuUX.evaluateUnlocks(completedRounds: 1, collection: manager.collection.progress)
         precondition(!menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
         menuUX.evaluateUnlocks(completedRounds: 2, collection: manager.collection.progress)
@@ -78,12 +85,14 @@ extension GameRoot {
         await settle()
         switchTab(.career)
         precondition(currentTab == .career && collectionPage == nil)
-        switchTab(.weekly)
-        precondition(currentTab == .weekly)
+        selectProgressPage(weekly: true)
+        precondition(currentTab == .career && section == .event)
+        selectProgressPage(weekly: false)
+        precondition(currentTab == .career && section == .profile)
         switchTab(.rankings)
         precondition(currentTab == .rankings && section == nil)
-        switchTab(.rankings)
-        precondition(currentTab == nil && !showingLeaderboards)
+        switchTab(.play)
+        precondition(currentTab == .play && !showingLeaderboards && collectionPage == nil && section == nil)
         checkpoint("PASS lobby dock navigation and artwork")
         await settle()
         for (index, label) in ["collection", "trails", "bursts", "fields"].enumerated() {

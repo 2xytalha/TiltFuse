@@ -23,6 +23,7 @@ struct WeeklyEntryButton: View {
 struct WeeklyView: View {
     @Environment(\.gameLanguage) private var language
     @ObservedObject var collection: CollectionStore
+    let hubTabs: ProgressHubTabs
     let start: () -> Void
     let rankings: () -> Void
     let close: () -> Void
@@ -37,6 +38,7 @@ struct WeeklyView: View {
                 VStack(spacing: 14) {
                     RushHeader(title: event.title(in: language), symbol: event.symbol,
                                accent: TiltFuseColors.rushOrange, subtitle: WeeklyCopy.title.text(language))
+                    hubTabs
                     VStack(spacing: 12) {
                         WeeklyCountdown(challenge: challenge)
                         if !challenge.ranked {

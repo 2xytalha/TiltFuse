@@ -162,6 +162,8 @@ struct GameRoot: View {
     private var currentPage: some View {
         if showingGame {
             gameplay
+        } else if showingSettings {
+            settingsScreen
         } else if showingLeaderboards {
             LeaderboardView(service: manager.gameCenter) { showingLeaderboards = false }
         } else if let section {
@@ -169,13 +171,9 @@ struct GameRoot: View {
         } else if let collectionPage {
             CollectionView(store: manager.collection, menuUX: menuUX, initialPage: collectionPage) { self.collectionPage = nil }
                 .id(collectionPage)
-        } else if showingSettings {
-            settingsScreen
         } else {
             MainMenu(introFinished: introFinished, savedEndless: savedEndless, start: selectMode,
-                     resumeEndless: resumeSavedEndless, openSettings: { showingSettings = true },
-                     openCollection: { collectionPage = $0 }, collection: manager.collection,
-                     career: manager.career, menuUX: menuUX)
+                     resumeEndless: resumeSavedEndless, menuUX: menuUX)
         }
     }
 
@@ -183,7 +181,8 @@ struct GameRoot: View {
     private func extras(_ page: Section) -> some View {
         switch page {
         case .profile:
-            CareerView(store: manager.career, stats: { section = .stats }, cloud: { section = .cloud },
+            CareerView(store: manager.career, hubTabs: progressionTabs(weekly: false),
+                       stats: { section = .stats }, cloud: { section = .cloud },
                        close: { section = nil })
                 .onAppear { menuUX.markCareerSeen(career: manager.career.summary) }
                 .onReceive(manager.career.$summary) { summary in menuUX.markCareerSeen(career: summary) }
@@ -192,7 +191,7 @@ struct GameRoot: View {
         case .cloud:
             CloudSettings(cloud: manager.cloud) { section = .profile }
         case .event:
-            WeeklyView(collection: manager.collection, start: {
+            WeeklyView(collection: manager.collection, hubTabs: progressionTabs(weekly: true), start: {
                 section = nil
                 selectMode(.weekly)
             }, rankings: { section = .eventRanking }, close: { section = nil })
@@ -277,54 +276,95 @@ struct GameRoot: View {
         }
     }
 
-    private var currentTab: LobbyDock.Destination? {
+    private var currentTab: LobbyDock.Destination {
         if showingLeaderboards { return .rankings }
-        if let section {
-            switch section {
-            case .profile, .stats, .cloud: return .career
-            case .event, .eventRanking: return .weekly
-            }
-        }
+        if section != nil { return .career }
         if let collectionPage { return collectionPage == .missions ? .missions : .collection }
-        return nil
+        return .play
     }
 
     private func switchTab(_ tab: LobbyDock.Destination) {
-        let returningHome = currentTab == tab
+        // The slots never move for new players, but the same unlock policy
+        // still guards both the UI and the routing function.
+        if tab == .collection && !menuUX.isUnlocked(.collection) { return }
+        if tab == .career && !menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly) { return }
+        let wasWeekly = section == .event || section == .eventRanking
         dialog = nil
         showingSettings = false
         section = nil
         collectionPage = nil
         showingLeaderboards = false
-        guard !returningHome else { return }
         switch tab {
+        case .play: break
         case .missions: collectionPage = .missions
         case .collection: collectionPage = .themes
-        case .career: section = .profile
-        case .weekly: section = .event
+        case .career:
+            section = (wasWeekly || !menuUX.isUnlocked(.career)) && menuUX.isUnlocked(.weekly) ? .event : .profile
         case .rankings: showingLeaderboards = true
         }
     }
 
+    private func selectProgressPage(weekly: Bool) {
+        guard menuUX.isUnlocked(weekly ? .weekly : .career) else { return }
+        section = weekly ? .event : .profile
+    }
+
+    private func progressionTabs(weekly: Bool) -> ProgressHubTabs {
+        let badges = menuUX.badges(collection: manager.collection.progress, career: manager.career.summary)
+        return ProgressHubTabs(weekly: weekly,
+                               careerUnlocked: menuUX.isUnlocked(.career),
+                               weeklyUnlocked: menuUX.isUnlocked(.weekly),
+                               weeklyBadge: badges.weekly || menuUX.hasNewPill(.weekly),
+                               careerBadge: badges.career || menuUX.hasNewPill(.career),
+                               selectCareer: { selectProgressPage(weekly: false) },
+                               selectWeekly: { selectProgressPage(weekly: true) })
+    }
+
+    private var lobbyVisible: Bool {
+        introFinished && !showingGame && !showingTutorial && !showingReminderPrompt
+    }
+
+    private var primaryLobbyPage: Bool {
+        lobbyVisible && !showingSettings && dialog == nil &&
+        (section == nil || section == .profile || section == .event)
+    }
+
     private var decoratedPage: some View {
         VStack(spacing: 0) {
+            if primaryLobbyPage {
+                LobbyTopBar(collection: manager.collection, career: manager.career, menuUX: menuUX,
+                            openCollection: { _ in
+                                if collectionPage != .themes { switchTab(.collection) }
+                            }, openSettings: { showingSettings = true })
+            }
             if showingGame { menuContent } else { menuContent.clipped() }
-            if introFinished && !showingGame && !showingTutorial && !showingReminderPrompt {
+            if lobbyVisible {
                 LobbyDock(collection: manager.collection, career: manager.career, menuUX: menuUX,
                           selected: currentTab, select: switchTab)
             }
         }
-        .background { if !showingGame { ArcadeSky().ignoresSafeArea() } }
+        .background {
+            if !showingGame {
+                ArcadeSky(active: introFinished && dialog == nil && !showingTutorial && !showingReminderPrompt,
+                          interval: renderBudget.backdropInterval).ignoresSafeArea()
+            }
+        }
     }
 
     private var menuContent: some View {
         currentPage
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(ink)
+            .environment(\.lobbyBackdropVisible, !showingGame && introFinished)
+            .environment(\.lobbyPrimaryPage, primaryLobbyPage)
             .background { if showingGame { pageBackdrop } }
             .disabled(dialog != nil || showingTutorial || showingReminderPrompt)
             .accessibilityHidden(dialog != nil || showingTutorial || showingReminderPrompt)
-            .overlay { activeDialog }
+            .overlay {
+                activeDialog
+                    .environment(\.lobbyBackdropVisible, false)
+                    .environment(\.lobbyPrimaryPage, false)
+            }
     }
 
     private var preferencesContent: some View {
@@ -726,7 +766,7 @@ struct GameRoot: View {
     }
 
     private var settingsScreen: some View {
-        RushPage(tapBackground: true, backTitle: language(.home), onBack: { showingSettings = false }) {
+        RushPage(tapBackground: true, backTitle: language(currentTab == .play ? .home : .back), onBack: { showingSettings = false }) {
             VStack(spacing: 10) {
                 RushHeader(title: language(.settings), symbol: "gearshape.fill", accent: TiltFuseColors.rushBlue)
                 SettingsRow(item: .language) { dialog = .language }

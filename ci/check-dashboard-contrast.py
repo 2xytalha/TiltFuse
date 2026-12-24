@@ -48,7 +48,7 @@ assert "case .blitz: TiltFuseColors.blitzMenu" in dashboard
 assert "case .endless: TiltFuseColors.endlessMenu" in dashboard
 assert "case .daily, .weekly: TiltFuseColors.dailyMenu" in dashboard
 assert "ramp: TiltFuseColors.goldRamp" in Path("TiltFuse/App/WeeklyView.swift").read_text()
-# The three button faces and dock now carry white text. Each gradient
+# The three game mode button faces carry white text. Each gradient
 # decreases monotonically in all channels, so its brightest end is worst.
 for name in ("endlessMenu", "blitzMenu", "dailyMenu"):
     ramp = re.search(rf"static let {name} = menuRamp\(0x(\w+), 0x(\w+)\)", visuals)
@@ -63,6 +63,21 @@ for component in ("ArcadeMode", "DashboardShortcut"):
     body = dashboard.split(f"struct {component}: View", 1)[1].split("\n}", 1)[0]
     assert ".foregroundStyle(Color.white)" in body
     assert not re.search(r"foregroundStyle\((?:Color\.)?(?:black|primary|TiltFuseColors.ink)\)", body)
-assert ".background(TiltFuseColors.ink, in: RoundedRectangle" in dashboard
+# The five-slot dock deliberately uses dark ink on light solid faces.
+dock = dashboard.split("struct LobbyDock: View", 1)[1].split("struct ProgressHubTabs: View", 1)[0]
+assert "case collection, missions, play, rankings, career" in dock
+assert "if active {\n                    Text(title(item)" in dock
+assert ".foregroundStyle(TiltFuseColors.ink)" in dock
+assert "shape.fill(TiltFuseColors.goldRamp)" in dock
+assert "colors: [.white, TiltFuseColors.cream]" in dock
+assert ".rotationEffect" not in dashboard.split("private var wordmark: some View", 1)[1].split("@ViewBuilder", 1)[0]
+for name, surface in (("gold", color("gold")), ("gold ramp base", (1, 181/255, 36/255)),
+                      ("iris", color("iris")), ("mint", color("mintWash"))):
+    ratio = contrast(color("ink"), surface)
+    assert ratio >= 4.5, f"Dock ink on {name}: {ratio:.2f}:1"
+    print(f"Dock ink on {name}: {ratio:.2f}:1")
+for asset in ("DockCollection", "DockMissions", "DockPlay", "DockRankings", "DockCareer"):
+    assert f'"{asset}"' in dock
+    assert (Path("TiltFuse/Resources/Assets.xcassets") / (asset + ".imageset") / (asset + ".png")).is_file()
 assert "shape.fill(ramp)" in dashboard
 print("PASS arcade menu text contrast, Blitz orange and independent weekly gold")

@@ -19,6 +19,7 @@ struct CareerButton: View {
 struct CareerView: View {
     @Environment(\.gameLanguage) private var language
     @ObservedObject var store: CareerStore
+    let hubTabs: ProgressHubTabs
     let stats: () -> Void
     let cloud: () -> Void
     let close: () -> Void
@@ -28,6 +29,7 @@ struct CareerView: View {
             VStack(spacing: 14) {
                 RushHeader(title: CareerCopy.career.text(language), symbol: "person.crop.circle.fill",
                            accent: TiltFuseColors.dailyInk)
+                hubTabs
                 profile
                 milestoneRewards
                 ViewThatFits(in: .horizontal) {
@@ -66,19 +68,44 @@ struct CareerView: View {
 
     private var profile: some View {
         let summary = store.summary
-        return VStack(alignment: .leading, spacing: 11) {
-            HStack {
-                profileFrame(summary.activeFrame, size: 46, unlocked: true)
+        return VStack(spacing: 12) {
+            ZStack {
+                // A live level badge: real XP and level remain bound to the store.
+                Image(systemName: "shield.fill")
+                    .resizable().scaledToFit()
+                    .foregroundStyle(TiltFuseColors.goldRamp)
+                    .frame(width: 120, height: 124)
+                    .shadow(color: TiltFuseColors.rushOrange.opacity(0.60), radius: 2, y: 4)
+                Image(systemName: "shield.fill")
+                    .resizable().scaledToFit()
+                    .foregroundStyle(TiltFuseColors.endlessMenu)
+                    .frame(width: 96, height: 99)
+                Text(language.number(Int64(summary.level)))
+                    .font(.system(size: 44, weight: .black, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.white)
+                    .shadow(color: TiltFuseColors.ink, radius: 1, y: 3)
+                    .offset(y: -4)
+            }
+            .accessibilityLabel(language(.level, String(summary.level)))
+            HStack(spacing: 8) {
+                profileFrame(summary.activeFrame, size: 38, unlocked: true)
                     .accessibilityHidden(true)
                 Text(summary.title.text(language))
-                    .font(.system(.title2, design: .rounded, weight: .black))
-                Spacer(minLength: 4)
-                Text(language(.levelShort, String(summary.level)))
-                    .font(.system(.headline, design: .rounded, weight: .heavy))
-                    .monospacedDigit().fixedSize(horizontal: true, vertical: false)
+                    .font(.system(.title3, design: .rounded, weight: .black))
+                    .multilineTextAlignment(.center)
             }
-            ProgressView(value: summary.fraction).tint(TiltFuseColors.gold)
-                .accessibilityHidden(true)
+            GeometryReader { geo in
+                let fraction = CGFloat(min(1, max(0, summary.fraction)))
+                ZStack(alignment: .leading) {
+                    Capsule().fill(TiltFuseColors.sky)
+                    Capsule().fill(TiltFuseColors.springGreenRamp)
+                        .frame(width: geo.size.width * fraction)
+                    Capsule().strokeBorder(TiltFuseColors.rim, lineWidth: 1.5)
+                }
+            }
+            .frame(height: 18)
+            .accessibilityHidden(true)
             Text(summary.level < 100
                  ? language.number(Int64(summary.xp)) + " / " + language.number(Int64(summary.nextXP)) + " XP"
                  : language.number(Int64(summary.xp)) + " XP")
@@ -92,10 +119,9 @@ struct CareerView: View {
                 .font(.system(.footnote, design: .rounded, weight: .bold))
             }
         }
-        .foregroundStyle(.white)
-        .padding(18)
-        .background(TiltFuseColors.dailyMenu, in: RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(.white, lineWidth: 2))
+        .foregroundStyle(TiltFuseColors.ink)
+        .padding(16)
+        .arcadeCard(24, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
         .accessibilityElement(children: .combine)
     }
 

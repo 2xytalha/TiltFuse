@@ -133,6 +133,8 @@ extension View {
 /// screens and large accessibility fonts enough scrollable room.
 extension EnvironmentValues {
     @Entry var wideMenu: Bool = false
+    @Entry var lobbyBackdropVisible: Bool = false
+    @Entry var lobbyPrimaryPage: Bool = false
 }
 
 struct RushPage<Content: View>: View {
@@ -140,6 +142,8 @@ struct RushPage<Content: View>: View {
     private let content: Content
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.lobbyBackdropVisible) private var lobbyBackdropVisible
+    @Environment(\.lobbyPrimaryPage) private var lobbyPrimaryPage
     private let tapBackground: Bool
     private let dashboard: Bool
     private let introFinished: Bool
@@ -189,7 +193,7 @@ struct RushPage<Content: View>: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
             .safeAreaInset(edge: .top, spacing: 0) {
-                if let onBack, let backTitle {
+                if let onBack, let backTitle, !lobbyPrimaryPage {
                     HStack {
                         Button {
                             ArcadeFeedback.click()
@@ -230,7 +234,7 @@ struct RushPage<Content: View>: View {
             .accessibilityAction(.escape) { onBack?() }
         }
         .background {
-            ArcadeSky().ignoresSafeArea()
+            if !lobbyBackdropVisible { ArcadeSky().ignoresSafeArea() }
             if !introFinished { Color("LaunchSky").ignoresSafeArea().transition(.opacity) }
         }
     }
