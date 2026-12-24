@@ -21,12 +21,7 @@ struct LanguageDialog: View {
     var body: some View {
         RushPage(backTitle: language(.back), onBack: close) {
             VStack(spacing: 8) {
-                HStack {
-                    Text("🌍").accessibilityHidden(true)
-                    Text(language(.language)).accessibilityAddTraits(.isHeader)
-                    Spacer()
-                }
-                .font(.system(.title2, design: .rounded, weight: .black))
+                RushHeader(title: language(.language), symbol: "globe", accent: TiltFuseColors.dailyInk)
                 ForEach(GameLanguage.allCases, id: \.self) { option in
                     let selected = option == language
                     Button {

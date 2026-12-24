@@ -18,13 +18,7 @@ struct AboutDialog: View {
     var body: some View {
         RushPage(backTitle: language(.back), onBack: close) {
             VStack(spacing: 12) {
-                HStack {
-                    Text(language(.about))
-                        .font(.system(.title2, design: .rounded, weight: .black))
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                }
-
+                RushHeader(title: language(.about), symbol: "info.circle.fill", accent: TiltFuseColors.dailyInk)
                 VStack(spacing: 6) {
                     Text(language(.developer))
                         .font(.system(.subheadline, design: .rounded, weight: .bold))

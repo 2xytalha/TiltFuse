@@ -168,15 +168,14 @@ struct GameRoot: View {
             extras(section)
         } else if let collectionPage {
             CollectionView(store: manager.collection, menuUX: menuUX, initialPage: collectionPage) { self.collectionPage = nil }
+                .id(collectionPage)
         } else if showingSettings {
             settingsScreen
         } else {
             MainMenu(introFinished: introFinished, savedEndless: savedEndless, start: selectMode,
                      resumeEndless: resumeSavedEndless, openSettings: { showingSettings = true },
-                     openLeaderboards: { showingLeaderboards = true },
                      openCollection: { collectionPage = $0 }, collection: manager.collection,
-                     career: manager.career, menuUX: menuUX, openCareer: { section = .profile },
-                     openEvent: { section = .event })
+                     career: manager.career, menuUX: menuUX)
         }
     }
 
@@ -278,11 +277,51 @@ struct GameRoot: View {
         }
     }
 
+    private var currentTab: LobbyDock.Destination? {
+        if showingLeaderboards { return .rankings }
+        if let section {
+            switch section {
+            case .profile, .stats, .cloud: return .career
+            case .event, .eventRanking: return .weekly
+            }
+        }
+        if let collectionPage { return collectionPage == .missions ? .missions : .collection }
+        return nil
+    }
+
+    private func switchTab(_ tab: LobbyDock.Destination) {
+        let returningHome = currentTab == tab
+        dialog = nil
+        showingSettings = false
+        section = nil
+        collectionPage = nil
+        showingLeaderboards = false
+        guard !returningHome else { return }
+        switch tab {
+        case .missions: collectionPage = .missions
+        case .collection: collectionPage = .themes
+        case .career: section = .profile
+        case .weekly: section = .event
+        case .rankings: showingLeaderboards = true
+        }
+    }
+
     private var decoratedPage: some View {
+        VStack(spacing: 0) {
+            if showingGame { menuContent } else { menuContent.clipped() }
+            if introFinished && !showingGame && !showingTutorial && !showingReminderPrompt {
+                LobbyDock(collection: manager.collection, career: manager.career, menuUX: menuUX,
+                          selected: currentTab, select: switchTab)
+            }
+        }
+        .background { if !showingGame { ArcadeSky().ignoresSafeArea() } }
+    }
+
+    private var menuContent: some View {
         currentPage
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(ink)
-            .background { pageBackdrop }
+            .background { if showingGame { pageBackdrop } }
             .disabled(dialog != nil || showingTutorial || showingReminderPrompt)
             .accessibilityHidden(dialog != nil || showingTutorial || showingReminderPrompt)
             .overlay { activeDialog }

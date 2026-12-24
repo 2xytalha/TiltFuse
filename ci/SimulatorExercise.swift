@@ -40,6 +40,8 @@ extension GameRoot {
         musicVolume = 0
         effectsVolume = 0
         checkpoint("Launch")
+        guard let stack = UIImage(named: "ModeStack") else { preconditionFailure("Missing ModeStack") }
+        precondition(stack.size.width == stack.size.height && stack.size.width >= 1000)
         precondition(!menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
         menuUX.evaluateUnlocks(completedRounds: 1, collection: manager.collection.progress)
         precondition(!menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
@@ -65,10 +67,24 @@ extension GameRoot {
             capture("menu-" + locale.rawValue)
         }
         language = .tr
-        collectionPage = .missions
+        showingSettings = true
+        dialog = .language
+        switchTab(.missions)
+        precondition(currentTab == .missions && dialog == nil && !showingSettings)
         await settle(520)
         capture("missions")
-        collectionPage = nil
+        switchTab(.collection)
+        precondition(currentTab == .collection && collectionPage == .themes)
+        await settle()
+        switchTab(.career)
+        precondition(currentTab == .career && collectionPage == nil)
+        switchTab(.weekly)
+        precondition(currentTab == .weekly)
+        switchTab(.rankings)
+        precondition(currentTab == .rankings && section == nil)
+        switchTab(.rankings)
+        precondition(currentTab == nil && !showingLeaderboards)
+        checkpoint("PASS lobby dock navigation and artwork")
         await settle()
         for (index, label) in ["collection", "trails", "bursts", "fields"].enumerated() {
             UserDefaults.standard.set(index, forKey: "qa.preview")

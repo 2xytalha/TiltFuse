@@ -81,18 +81,11 @@ struct MainMenu: View {
     let start: (GameMode) -> Void
     let resumeEndless: () -> Void
     let openSettings: () -> Void
-    let openLeaderboards: () -> Void
     let openCollection: (CollectionPage) -> Void
     @ObservedObject var collection: CollectionStore
     @ObservedObject var career: CareerStore
     @ObservedObject var menuUX: MenuUXStore
-    let openCareer: () -> Void
-    let openEvent: () -> Void
     @State private var endlessExpanded = false
-
-    private enum Destination: Hashable {
-        case missions, collection, career, weekly, rankings
-    }
 
     var body: some View {
         if introFinished {
@@ -120,9 +113,6 @@ struct MainMenu: View {
                                             .frame(width: side)
                                     }
                                     .frame(maxWidth: .infinity, minHeight: max(0, geo.size.height - 56))
-                                    if typeSize.isAccessibilitySize {
-                                        destinations(badges: badges)
-                                    }
                                 }
                                 .frame(maxWidth: 1040)
                                 .frame(maxWidth: .infinity)
@@ -138,11 +128,7 @@ struct MainMenu: View {
                             }
                         }
                     }
-                    if !typeSize.isAccessibilitySize {
-                        destinations(badges: badges)
-                    }
                 }
-                .background { ArcadeSky().ignoresSafeArea() }
             }
         } else {
             RushPage(animated: true, tapBackground: true, introFinished: false, dashboard: true) {
@@ -257,29 +243,31 @@ struct MainMenu: View {
     private func modes(now: Date, side: CGFloat) -> some View {
         let today = DailyChallenge(date: now)
         let large = typeSize.isAccessibilitySize
-        let layout = large ? AnyLayout(VStackLayout(spacing: 18)) : AnyLayout(HStackLayout(spacing: side * 0.035))
-        return VStack(spacing: 16) {
-            VStack(spacing: max(15, side * 0.042)) {
-                layout {
-                    ArcadeMode(mode: .blitz, day: nil, side: side, start: start)
-                        .rotationEffect(.degrees(large || reduceMotion ? 0 : 4))
-                    ArcadeMode(mode: .daily, day: today, side: side, start: start)
-                        .rotationEffect(.degrees(large || reduceMotion ? 0 : -4))
-                        .id(today.dayUTC)
+        let layout = large ? AnyLayout(VStackLayout(spacing: 18)) : AnyLayout(ZStackLayout())
+        return VStack(spacing: 12) {
+            layout {
+                if !large {
+                    Image("ModeStack")
+                        .resizable()
+                        .frame(width: side, height: side)
+                        .shadow(color: TiltFuseColors.rushOrange.opacity(0.2), radius: 6, y: 6)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
-                .fixedSize(horizontal: false, vertical: true)
+                ArcadeMode(mode: .blitz, day: nil, side: side, start: start)
+                    .offset(x: large ? 0 : -side * 0.196, y: large ? 0 : -side * 0.09)
+                ArcadeMode(mode: .daily, day: today, side: side, start: start)
+                    .offset(x: large ? 0 : side * 0.19, y: large ? 0 : -side * 0.09)
+                    .id(today.dayUTC)
                 ArcadeMode(mode: .endless, day: nil, side: side,
                            hasSave: savedEndless != nil, expanded: endlessExpanded) { mode in
                     if savedEndless != nil {
                         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) { endlessExpanded.toggle() }
                     } else { start(mode) }
                 }
-                .padding(.horizontal, large ? 0 : side * 0.045)
+                .offset(y: large ? 0 : side * 0.208)
             }
-            .padding(.horizontal, side * 0.115)
-            .padding(.top, side * 0.28)
-            .padding(.bottom, side * 0.17)
-            .background { BlockStage(side: side) }
+            .padding(.horizontal, large ? 14 : 0)
             if savedEndless != nil && endlessExpanded {
                 let options = large ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
                 options {
@@ -295,6 +283,34 @@ struct MainMenu: View {
         }
     }
 
+}
+
+struct LobbyDock: View {
+    enum Destination: Hashable {
+        case missions, collection, career, weekly, rankings
+    }
+
+    @Environment(\.gameLanguage) private var language
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject var collection: CollectionStore
+    @ObservedObject var career: CareerStore
+    @ObservedObject var menuUX: MenuUXStore
+    let selected: Destination?
+    let select: (Destination) -> Void
+
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            let badges = menuUX.badges(collection: collection.progress, career: career.summary, now: context.date)
+            if typeSize.isAccessibilitySize {
+                ScrollView(.horizontal) { destinations(badges: badges) }
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                destinations(badges: badges)
+            }
+        }
+    }
+
     private var availableDestinations: [Destination] {
         var items: [Destination] = [.missions]
         if menuUX.isUnlocked(.weekly) { items.append(.weekly) }
@@ -305,16 +321,30 @@ struct MainMenu: View {
     }
 
     private func destinations(badges: MenuBadges) -> some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 0))
-        return layout {
+        HStack(spacing: 0) {
             ForEach(availableDestinations, id: \.self) { item in
+                let active = item == selected
+                if item != availableDestinations.first {
+                    Capsule().fill(.white.opacity(0.22)).frame(width: 1, height: 36)
+                }
                 destination(item, badges: badges)
-                    .frame(maxWidth: .infinity)
+                    .frame(minWidth: typeSize.isAccessibilitySize ? 130 : 44, maxWidth: .infinity)
+                    .padding(.vertical, 5)
+                    .background {
+                        if active {
+                            RoundedRectangle(cornerRadius: 15)
+                                .fill(TiltFuseColors.endlessMenu)
+                                .arcadeGloss(cornerRadius: 15)
+                                .shadow(color: TiltFuseColors.electric.opacity(0.5), radius: 4)
+                        }
+                    }
+                    .offset(y: active ? -7 : 0)
+                    .accessibilityAddTraits(active ? .isSelected : [])
             }
         }
-        .padding(.vertical, 6)
-        .padding(.horizontal, 4)
-        .frame(maxWidth: 650)
+        .animation(reduceMotion ? nil : .spring(duration: 0.23), value: selected)
+        .padding(5)
+        .frame(maxWidth: typeSize.isAccessibilitySize ? nil : 680)
         .background(TiltFuseColors.ink, in: RoundedRectangle(cornerRadius: 22))
         .arcadeGloss(cornerRadius: 22)
         .shadow(color: TiltFuseColors.ink.opacity(0.28), radius: 5, y: 4)
@@ -339,7 +369,7 @@ struct MainMenu: View {
         case .missions:
             DashboardShortcut(title: missionTitle, symbol: "list.clipboard.fill",
                               ramp: TiltFuseColors.springGreenRamp, badge: badges.missions) {
-                openCollection(.missions)
+                select(.missions)
             }
             .accessibilityLabel(language(.dailyMissions))
             .accessibilityIdentifier("home.missions")
@@ -347,19 +377,19 @@ struct MainMenu: View {
             DashboardShortcut(title: language(.blockThemes), symbol: "square.stack.3d.up.fill",
                               ramp: TiltFuseColors.roseRamp, badge: badges.collection,
                               isNew: menuUX.hasNewPill(.collection)) {
-                openCollection(.themes)
+                select(.collection)
             }
             .accessibilityIdentifier("home.collection")
         case .career:
             CareerButton(store: career, badge: badges.career,
-                         isNew: menuUX.hasNewPill(.career), open: openCareer)
+                         isNew: menuUX.hasNewPill(.career), open: { select(.career) })
                 .accessibilityIdentifier("home.career")
         case .weekly:
-            WeeklyEntryButton(badge: badges.weekly, isNew: menuUX.hasNewPill(.weekly), open: openEvent)
+            WeeklyEntryButton(badge: badges.weekly, isNew: menuUX.hasNewPill(.weekly), open: { select(.weekly) })
                 .accessibilityIdentifier("home.weekly")
         case .rankings:
             DashboardShortcut(title: language(.leaderboards), symbol: "crown.fill",
-                              ramp: TiltFuseColors.turquoiseRamp, action: openLeaderboards)
+                              ramp: TiltFuseColors.turquoiseRamp, action: { select(.rankings) })
                 .accessibilityIdentifier("home.rankings")
         }
     }
@@ -407,12 +437,13 @@ struct DashboardShortcut: View {
                 Image(systemName: symbol)
                     .font(.system(size: 25, weight: .heavy))
                     .foregroundStyle(ramp)
+                    .shadow(color: .black.opacity(0.4), radius: 1, y: 2)
                     .frame(width: 40, height: 30)
                     .menuBadgeDot(badge && !isNew, label: language(.newBadge))
                     .menuNewPill(isNew, label: language(.newBadge))
                     .accessibilityHidden(true)
-                Text(title)
-                    .font(typeSize.isAccessibilitySize ? .headline : .system(size: 11, weight: .heavy, design: .rounded))
+                Text(title.uppercased(with: language.locale))
+                    .font(typeSize.isAccessibilitySize ? .headline : .system(size: 11, weight: .black, design: .rounded).width(.compressed))
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                     .minimumScaleFactor(0.74)
                     .multilineTextAlignment(.center)
@@ -451,6 +482,8 @@ private struct DashboardAction: View {
     }
 }
 
+// Hit areas are fractions of the square ModeStack artwork. Keep the labels
+// live for all locales and use flexible, stacked faces at accessibility sizes.
 private struct ArcadeMode: View {
     @Environment(\.gameLanguage) private var language
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -506,48 +539,52 @@ private struct ArcadeMode: View {
             ArcadeFeedback.click()
             start(mode)
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: large ? 6 : side * 0.006) {
                 Image(systemName: symbol)
-                    .font(.system(size: min(46, side * 0.09), weight: .black))
+                    .font(.system(size: min(50, side * (endless ? 0.075 : 0.092)), weight: .black))
                     .foregroundStyle(mode == .blitz ? TiltFuseColors.gold : Color.white)
+                    .shadow(color: .black.opacity(0.48), radius: 1, y: 2)
                 Text(title.uppercased(with: language.locale))
-                    .font(large ? .title.bold() : .system(size: min(38, side * (endless ? 0.08 : 0.062)), weight: .black, design: .rounded))
+                    .font(large ? .title.bold() : .system(size: side * (endless ? 0.083 : 0.072), weight: .black, design: .rounded))
                     .lineLimit(large ? nil : 1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.58)
                 if mode == .blitz {
                     Text(language(.seconds, String(BlitzRound.duration)))
-                        .font(.system(.subheadline, design: .rounded, weight: .black))
-                        .padding(.horizontal, 10)
-                        .background(TiltFuseColors.ink.opacity(0.36), in: Capsule())
+                        .font(large ? .headline : .system(size: side * 0.042, weight: .black, design: .rounded))
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 1)
+                        .background(Color.black.opacity(0.42), in: Capsule())
                 }
-                if hasSave {
-                    Label(language(.resume), systemImage: expanded ? "chevron.up" : "chevron.down")
-                        .font(.footnote.bold())
-                }
-                if record > 0 {
-                    Label(language.number(Int64(record)), systemImage: "trophy.fill")
-                        .font(.caption.bold())
-                        .lineLimit(1).minimumScaleFactor(0.65)
+                if record > 0 || hasSave {
+                    HStack(spacing: 6) {
+                        if hasSave {
+                            Label(language(.resume), systemImage: expanded ? "chevron.up" : "chevron.down")
+                        }
+                        if record > 0 {
+                            Label(language.number(Int64(record)), systemImage: "trophy.fill")
+                        }
+                    }
+                    .font(large ? .footnote.bold() : .system(size: min(16, side * 0.034), weight: .heavy, design: .rounded))
+                    .lineLimit(large ? nil : 1).minimumScaleFactor(0.68)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(TiltFuseColors.ink.opacity(0.64), in: Capsule())
                 }
             }
             .multilineTextAlignment(.center)
             .foregroundStyle(Color.white)
-            .shadow(color: TiltFuseColors.ink.opacity(0.7), radius: 1, y: 2)
-            .padding(9)
-            .frame(maxWidth: .infinity, minHeight: side * (endless ? 0.265 : 0.37), maxHeight: endless || large ? nil : .infinity)
+            .shadow(color: .black.opacity(0.85), radius: 1.6, y: 2)
+            .shadow(color: TiltFuseColors.ink.opacity(0.66), radius: 2)
+            .padding(large ? 12 : 3)
+            .frame(maxWidth: large ? .infinity : side * (endless ? 0.63 : 0.307))
+            .rotationEffect(.degrees(large || endless ? 0 : (mode == .blitz ? 5 : -5)))
+            .frame(width: large ? nil : side * (endless ? 0.695 : 0.373),
+                   height: large ? nil : side * (endless ? 0.222 : 0.317))
             .background {
-                ZStack {
-                    shape.fill(ramp).brightness(-0.22).offset(y: 7)
+                if large {
                     shape.fill(ramp)
-                    shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.72), .clear, .black.opacity(0.2)],
-                                                     startPoint: .top, endPoint: .bottom), lineWidth: 5)
-                    shape.strokeBorder(.white.opacity(0.82), lineWidth: 1.5)
-                    Capsule().fill(.white.opacity(0.65))
-                        .frame(width: side * 0.12, height: 3)
-                        .padding(.top, 6)
-                        .frame(maxHeight: .infinity, alignment: .top)
+                        .arcadeGloss(cornerRadius: radius)
                 }
-                .shadow(color: TiltFuseColors.ink.opacity(0.32), radius: 4, y: 6)
             }
         }
         .buttonStyle(ArcadePressStyle(cornerRadius: radius))
@@ -731,14 +768,18 @@ struct MenuAction: View {
         } label: {
             Label(title, systemImage: symbol)
                 .font(.system(.headline, design: .rounded, weight: .heavy))
-                .foregroundStyle(primary ? Color.white : TiltFuseColors.rushBlue)
+                .foregroundStyle(Color.white)
+                .shadow(color: .black.opacity(0.32), radius: 1, y: 2)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background {
-                    if primary { shape.fill(TiltFuseColors.blueRamp) }
-                    else { shape.fill(Color.white) }
+                    shape.fill(TiltFuseColors.ink).offset(y: 4)
+                    if primary { shape.fill(TiltFuseColors.endlessMenu) }
+                    else { shape.fill(TiltFuseColors.ink.gradient) }
+                    shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.55), .clear, .black.opacity(0.18)],
+                                                     startPoint: .top, endPoint: .bottom), lineWidth: 4)
                 }
                 .overlay(shape.strokeBorder(primary ? Color.white : TiltFuseColors.rim.opacity(0.68), lineWidth: 1.8))
         }
@@ -856,7 +897,7 @@ struct TiltOptions: View {
     }
 }
 
-private struct ArcadeSky: View {
+struct ArcadeSky: View {
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width
@@ -885,82 +926,5 @@ private struct ArcadeSky: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-}
-
-private struct BlockStage: View {
-    let side: CGFloat
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var lower = false
-    private let colors: [Color] = [TiltFuseColors.dailyInk, TiltFuseColors.gold, TiltFuseColors.electric,
-                                    TiltFuseColors.pink, Color(red: 0.20, green: 0.855, blue: 0.50)]
-
-    var body: some View {
-        GeometryReader { geo in
-            let h = geo.size.height
-            let unit = side / 7
-            ZStack {
-                RadialGradient(colors: [.white, TiltFuseColors.cream, .clear],
-                               center: .center, startRadius: 0, endRadius: side * 0.44)
-                    .frame(width: side, height: side)
-                    .position(x: side / 2, y: side * 0.31)
-                Ellipse().fill(TiltFuseColors.rushOrange.opacity(0.19))
-                    .frame(width: side, height: unit * 0.55)
-                    .blur(radius: 6)
-                    .position(x: side / 2, y: h - unit * 0.27)
-                ForEach(0..<2, id: \.self) { edge in
-                    tower(right: edge == 1, height: h, unit: unit)
-                }
-                ForEach(0..<5, id: \.self) { index in
-                    tile(index, unit: unit)
-                        .rotationEffect(.degrees(Double((index - 2) * -2)))
-                        .position(x: unit * (1.5 + CGFloat(index)), y: h - unit * 0.72)
-                }
-                ForEach(0..<7, id: \.self) { index in
-                    Capsule().fill(Color.white)
-                        .frame(width: 4, height: unit * 0.42)
-                        .offset(y: -unit * 0.96)
-                        .rotationEffect(.degrees(Double(index - 3) * 23))
-                        .position(x: side / 2, y: side * 0.29)
-                }
-                tile(2, unit: unit)
-                    .rotationEffect(.degrees(15))
-                    .background(alignment: .bottom) {
-                        HStack(spacing: unit * 0.13) {
-                            ForEach(0..<3, id: \.self) { n in
-                                Capsule().fill(LinearGradient(colors: [.clear, .white],
-                                                              startPoint: .top, endPoint: .bottom))
-                                    .frame(width: n == 1 ? 7 : 3, height: unit * 1.25)
-                            }
-                        }
-                        .offset(y: -unit * 0.65)
-                    }
-                    .position(x: side / 2, y: side * (lower && !reduceMotion ? 0.17 : 0.125))
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 1.45).repeatForever(autoreverses: true), value: lower)
-                    .onAppear { lower = !reduceMotion }
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    private func tower(right: Bool, height: CGFloat, unit: CGFloat) -> some View {
-        ZStack {
-            ForEach(0..<5, id: \.self) { row in
-                tile((row * 3 + (right ? 2 : 1)) % 5, unit: unit)
-                    .rotationEffect(.degrees(right ? -3 : 3))
-                    .position(x: right ? side - unit * 0.5 : unit * 0.5,
-                              y: height - unit * (CGFloat(row) + 0.97))
-            }
-            tile(right ? 3 : 0, unit: unit)
-                .rotationEffect(.degrees(right ? -12 : 12))
-                .position(x: right ? side * 0.83 : side * 0.17, y: side * 0.255)
-        }
-    }
-
-    private func tile(_ index: Int, unit: CGFloat) -> some View {
-        RushBlockFace(tint: colors[index])
-            .frame(width: unit, height: unit)
-            .shadow(color: TiltFuseColors.ink.opacity(0.23), radius: 2, y: 3)
     }
 }

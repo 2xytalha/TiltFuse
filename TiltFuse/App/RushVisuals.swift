@@ -64,7 +64,12 @@ extension View {
     func arcadeCard(_ radius: CGFloat = 24, fill: Color = .white,
                     accent: Color = TiltFuseColors.rim) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        return background(fill, in: shape)
+        return background {
+            shape.fill(TiltFuseColors.ink.opacity(0.22)).offset(y: 4)
+            shape.fill(fill)
+            shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.86), .clear, accent.opacity(0.24)],
+                                             startPoint: .top, endPoint: .bottom), lineWidth: 4)
+        }
             .overlay(shape.strokeBorder(accent.opacity(0.48), lineWidth: 1.5).allowsHitTesting(false))
             .overlay(shape.inset(by: 2).strokeBorder(.white.opacity(0.9), lineWidth: 1).allowsHitTesting(false))
     }
@@ -198,10 +203,10 @@ struct RushPage<Content: View>: View {
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.8)
                             }
-                            .foregroundStyle(TiltFuseColors.rushBlue)
+                            .foregroundStyle(Color.white)
                             .padding(.horizontal, 14)
                             .frame(minHeight: 44)
-                            .arcadeCard(16, fill: .white, accent: TiltFuseColors.rushBlue)
+                            .arcadeCard(16, fill: TiltFuseColors.ink, accent: TiltFuseColors.electric)
                         }
                         .buttonStyle(ArcadePressStyle(cornerRadius: 16))
                         .accessibilityLabel(backTitle)
@@ -225,48 +230,9 @@ struct RushPage<Content: View>: View {
             .accessibilityAction(.escape) { onBack?() }
         }
         .background {
-            RushBackdrop(animated: animated && introFinished).ignoresSafeArea()
+            ArcadeSky().ignoresSafeArea()
             if !introFinished { Color("LaunchSky").ignoresSafeArea().transition(.opacity) }
         }
-    }
-}
-
-/// A quiet, light stage for the original Drop Rush wordmark and colorful tiles.
-private struct RushBackdrop: View {
-    let animated: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var drifting = false
-    private let tints: [Color] = [TiltFuseColors.electric, TiltFuseColors.gold,
-                                  TiltFuseColors.pink, TiltFuseColors.rushBlue,
-                                  TiltFuseColors.mint, TiltFuseColors.gold]
-
-    var body: some View {
-        GeometryReader { geometry in
-            ZStack {
-                TiltFuseColors.canvas
-                RadialGradient(colors: [.white.opacity(0.80), .white.opacity(0)],
-                               center: .top, startRadius: 20, endRadius: 460)
-                ForEach(tints.indices, id: \.self) { i in
-                    let side = CGFloat(38 + i % 3 * 13)
-                    let x = geometry.size.width * (i.isMultiple(of: 2) ? 0.04 : 0.96)
-                    let y = geometry.size.height * (CGFloat(i) + 0.5) / CGFloat(tints.count)
-                    let moving = animated && drifting && !reduceMotion
-                    RushBlockFace(tint: tints[i])
-                        .frame(width: side, height: side)
-                        .rotationEffect(.degrees(Double(i * 21 - 35) + (moving ? 14 : 0)))
-                        .position(x: x, y: y)
-                        .offset(y: moving ? (i.isMultiple(of: 2) ? 18 : -18) : 0)
-                        .opacity(animated ? 0.42 : 0.22)
-                        .animation(animated && !reduceMotion
-                                   ? .easeInOut(duration: 3.1 + Double(i) * 0.35).repeatForever(autoreverses: true)
-                                   : nil, value: drifting)
-                }
-            }
-            .clipped()
-        }
-        .onAppear { drifting = animated && !reduceMotion }
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
     }
 }
 
@@ -308,26 +274,35 @@ struct RushHeader: View {
     var subtitle: String? = nil
 
     var body: some View {
-        VStack(spacing: 9) {
-            Image(systemName: symbol)
-                .font(.system(size: 28, weight: .heavy, design: .rounded))
-                .foregroundStyle(.white)
-                .frame(width: 60, height: 60)
-                .background(accent.gradient, in: RoundedRectangle(cornerRadius: 20))
-                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(.white.opacity(0.75), lineWidth: 2))
-                .accessibilityHidden(true)
-            Text(title)
-                .font(.system(.largeTitle, design: .rounded, weight: .black))
-                .foregroundStyle(TiltFuseColors.ink)
-                .multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
+        VStack(spacing: 5) {
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.system(size: 25, weight: .black, design: .rounded))
+                    .foregroundStyle(Color.white)
+                    .frame(width: 49, height: 49)
+                    .background(accent.gradient, in: RoundedRectangle(cornerRadius: 14))
+                    .arcadeGloss(cornerRadius: 14)
+                    .rotationEffect(.degrees(-7))
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.system(.title, design: .rounded, weight: .black))
+                    .minimumScaleFactor(0.78)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+            }
             if let subtitle {
                 Text(subtitle)
                     .font(.system(.subheadline, design: .rounded, weight: .bold))
-                    .foregroundStyle(TiltFuseColors.mutedInk)
-                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .multilineTextAlignment(.center)
+        .foregroundStyle(Color.white)
+        .shadow(color: .black.opacity(0.35), radius: 1, y: 2)
+        .padding(14)
         .frame(maxWidth: .infinity)
+        .background(TiltFuseColors.ink.gradient, in: RoundedRectangle(cornerRadius: 23))
+        .arcadeGloss(cornerRadius: 23)
+        .shadow(color: TiltFuseColors.ink.opacity(0.35), radius: 2, y: 4)
     }
 }
