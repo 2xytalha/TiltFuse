@@ -91,12 +91,15 @@ struct MainMenu: View {
                 VStack(spacing: 0) {
                     GeometryReader { geo in
                         let wide = geo.size.width > geo.size.height * 1.25 && geo.size.width > 610 && !typeSize.isAccessibilitySize
-                        // Reserve the saved-game actions before sizing the artwork.
-                        // The menu fits the viewport on standard phones; large text can scroll.
+                        // Restore the original artwork proportions. Only an expanded
+                        // saved game gets a small viewport-dependent height adjustment.
                         let availableWidth = geo.size.width * (wide ? 0.49 : 0.98)
-                        let reserve: CGFloat = savedEndless != nil ? 76 : 8
-                        let usableHeight = max(1, geo.size.height - reserve)
-                        let side = min(availableWidth, max(min(availableWidth, 252), usableHeight / (wide ? 1.02 : 1.40)), 570)
+                        let originalSide = min(availableWidth, max(min(availableWidth, 305),
+                                               geo.size.height * (wide ? 0.94 : 0.68)), 570)
+                        let optionsVisible = savedEndless != nil && endlessExpanded && !typeSize.isAccessibilitySize
+                        let expandedFit = max(min(availableWidth, 270),
+                                              (geo.size.height - 62) / (wide ? 1.0 : 1.47))
+                        let side = optionsVisible ? min(originalSide, expandedFit) : originalSide
                         let layout = wide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
                         ScrollViewReader { proxy in
                             ScrollView {
@@ -107,11 +110,11 @@ struct MainMenu: View {
                                     }
                                     layout {
                                         wordmark
-                                            .frame(width: side * 0.96, height: side * 0.40)
+                                            .frame(width: side * 0.96, height: side * 0.47)
                                         modes(now: context.date, side: side)
                                             .frame(width: side)
                                     }
-                                    .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .top)
+                                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
                                 }
                                 .frame(maxWidth: 1040)
                                 .frame(maxWidth: .infinity)
@@ -237,6 +240,7 @@ struct MainMenu: View {
                         .accessibilityIdentifier("home.endless.new")
                 }
                 .padding(.horizontal, 16)
+                .padding(.top, large ? 0 : -10)
                 .padding(.bottom, 4)
                 .id("saveOptions")
             }
@@ -388,7 +392,7 @@ struct LobbyDock: View {
     private func unlocked(_ item: Destination) -> Bool {
         switch item {
         case .collection: menuUX.isUnlocked(.collection)
-        case .career: menuUX.isUnlocked(.career) || menuUX.isUnlocked(.weekly)
+        case .career: menuUX.isUnlocked(.career)
         case .missions, .play, .rankings: true
         }
     }
@@ -397,7 +401,7 @@ struct LobbyDock: View {
         switch item {
         case .collection: badges.collection || menuUX.hasNewPill(.collection)
         case .missions: badges.missions
-        case .career: badges.career || badges.weekly || menuUX.hasNewPill(.career) || menuUX.hasNewPill(.weekly)
+        case .career: badges.career || menuUX.hasNewPill(.career)
         case .play, .rankings: false
         }
     }
@@ -482,27 +486,24 @@ struct LobbyDock: View {
     }
 }
 
-/// Two related progression pages share the fifth permanent bottom slot.
+/// Career and statistics share the fifth permanent bottom slot.
 struct ProgressHubTabs: View {
     @Environment(\.gameLanguage) private var language
     @Environment(\.dynamicTypeSize) private var typeSize
-    let weekly: Bool
-    let careerUnlocked: Bool
-    let weeklyUnlocked: Bool
-    let weeklyBadge: Bool
+    let statistics: Bool
     let careerBadge: Bool
     let selectCareer: () -> Void
-    let selectWeekly: () -> Void
+    let selectStats: () -> Void
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 5))
         layout {
-            choice(CareerCopy.career.text(language), active: !weekly, badge: careerBadge,
-                   enabled: careerUnlocked, action: selectCareer)
+            choice(CareerCopy.career.text(language), active: !statistics, badge: careerBadge,
+                   enabled: true, action: selectCareer)
                 .accessibilityIdentifier("hub.career")
-            choice(WeeklyCopy.short.text(language), active: weekly, badge: weeklyBadge,
-                   enabled: weeklyUnlocked, action: selectWeekly)
-                .accessibilityIdentifier("home.weekly")
+            choice(LocalStatsCopy.title.text(language), active: statistics, badge: false,
+                   enabled: true, action: selectStats)
+                .accessibilityIdentifier("hub.stats")
         }
         .padding(5)
         .arcadeCard(24, fill: TiltFuseColors.cream, accent: TiltFuseColors.electric)

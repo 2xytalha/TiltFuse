@@ -89,7 +89,11 @@ assert "LobbyTopBar" not in root and "LobbyTopBar" not in menu
 assert "missions ? store.progress.stars : store.progress.balance" in collection
 assert "missions.lifetimeStars" in collection and "collection.balance" in collection
 assert "home.weekly.reminder" in menu and ".sheet(isPresented: $showingWeeklyPopup" in root
-assert "savedEndless != nil ? 76 : 8" in menu
+assert "savedEndless != nil && endlessExpanded" in menu
+assert "let side = optionsVisible ? min(originalSide, expandedFit) : originalSide" in menu
+assert "hub.stats" in menu
+assert "selectWeekly" not in menu
+assert "achievementPageSize = 4" in Path("TiltFuse/App/CareerView.swift").read_text()
 # Header/secondary button surfaces use a menu-specific translucent color
 # layered over opaque white. Check the darkest possible color overlay.
 for alpha in (0.16, 0.17):

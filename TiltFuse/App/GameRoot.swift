@@ -36,7 +36,7 @@ struct GameRoot: View {
     @State private var showingWeeklyPopup = false
     @State private var weeklyPopupRankings = false
     @State private var weeklyStartPending = false
-    private enum Section { case profile, stats, cloud, event, eventRanking }
+    private enum Section { case profile, stats, cloud }
     @State private var section: Section?
     @State private var showingLeaderboards = false
     @State private var collectionPage: CollectionPage?
@@ -185,24 +185,17 @@ struct GameRoot: View {
     private func extras(_ page: Section) -> some View {
         switch page {
         case .profile:
-            CareerView(store: manager.career, hubTabs: progressionTabs(weekly: false),
-                       stats: { section = .stats }, cloud: { section = .cloud },
+            CareerView(store: manager.career, hubTabs: progressionTabs(statistics: false),
+                       cloud: { section = .cloud },
                        settings: { showingSettings = true },
                        close: { section = nil })
                 .onAppear { menuUX.markCareerSeen(career: manager.career.summary) }
                 .onReceive(manager.career.$summary) { summary in menuUX.markCareerSeen(career: summary) }
         case .stats:
-            LocalStatsView(close: { section = .profile })
+            LocalStatsView(hubTabs: progressionTabs(statistics: true), close: { section = .profile })
         case .cloud:
             CloudSettings(cloud: manager.cloud) { section = .profile }
-        case .event:
-            WeeklyView(collection: manager.collection, hubTabs: progressionTabs(weekly: true), start: {
-                section = nil
-                selectMode(.weekly)
-            }, rankings: { section = .eventRanking }, close: { section = nil })
-                .onAppear { menuUX.markWeeklySeen() }
-        case .eventRanking:
-            LeaderboardView(service: manager.gameCenter, mode: .weekly, backTitle: .back) { section = .event }
+
         }
     }
 
@@ -292,8 +285,7 @@ struct GameRoot: View {
         // The slots never move for new players, but the same unlock policy
         // still guards both the UI and the routing function.
         if tab == .collection && !menuUX.isUnlocked(.collection) { return }
-        if tab == .career && !menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly) { return }
-        let wasWeekly = section == .event || section == .eventRanking
+        if tab == .career && !menuUX.isUnlocked(.career) { return }
         dialog = nil
         showingSettings = false
         section = nil
@@ -304,25 +296,22 @@ struct GameRoot: View {
         case .missions: collectionPage = .missions
         case .collection: collectionPage = .themes
         case .career:
-            section = (wasWeekly || !menuUX.isUnlocked(.career)) && menuUX.isUnlocked(.weekly) ? .event : .profile
+            section = .profile
         case .rankings: showingLeaderboards = true
         }
     }
 
-    private func selectProgressPage(weekly: Bool) {
-        guard menuUX.isUnlocked(weekly ? .weekly : .career) else { return }
-        section = weekly ? .event : .profile
+    private func selectProgressPage(statistics: Bool) {
+        guard menuUX.isUnlocked(.career) else { return }
+        section = statistics ? .stats : .profile
     }
 
-    private func progressionTabs(weekly: Bool) -> ProgressHubTabs {
+    private func progressionTabs(statistics: Bool) -> ProgressHubTabs {
         let badges = menuUX.badges(collection: manager.collection.progress, career: manager.career.summary)
-        return ProgressHubTabs(weekly: weekly,
-                               careerUnlocked: menuUX.isUnlocked(.career),
-                               weeklyUnlocked: menuUX.isUnlocked(.weekly),
-                               weeklyBadge: badges.weekly || menuUX.hasNewPill(.weekly),
+        return ProgressHubTabs(statistics: statistics,
                                careerBadge: badges.career || menuUX.hasNewPill(.career),
-                               selectCareer: { selectProgressPage(weekly: false) },
-                               selectWeekly: { selectProgressPage(weekly: true) })
+                               selectCareer: { selectProgressPage(statistics: false) },
+                               selectStats: { selectProgressPage(statistics: true) })
     }
 
     private var lobbyVisible: Bool {
@@ -331,7 +320,7 @@ struct GameRoot: View {
 
     private var primaryLobbyPage: Bool {
         lobbyVisible && !showingSettings && dialog == nil &&
-        (section == nil || section == .profile || section == .event)
+        (section == nil || section == .profile || section == .stats)
     }
 
     private var decoratedPage: some View {
@@ -380,7 +369,7 @@ struct GameRoot: View {
             LeaderboardView(service: manager.gameCenter, mode: .weekly,
                             presented: true, backTitle: .back) { weeklyPopupRankings = false }
         } else {
-            WeeklyView(collection: manager.collection, hubTabs: nil, start: {
+            WeeklyView(collection: manager.collection, start: {
                 weeklyStartPending = true
                 showingWeeklyPopup = false
             }, rankings: { weeklyPopupRankings = true }, close: { showingWeeklyPopup = false })
@@ -390,7 +379,6 @@ struct GameRoot: View {
     private var menuAccent: Color {
         if showingSettings { return TiltFuseColors.rushBlue }
         if showingLeaderboards { return TiltFuseColors.rushOrange }
-        if section == .event || section == .eventRanking { return TiltFuseColors.rushOrange }
         if section == .profile { return TiltFuseColors.mint }
         if collectionPage == .themes { return TiltFuseColors.dailyInk }
         if collectionPage == .missions { return TiltFuseColors.rushOrange }

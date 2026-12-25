@@ -23,7 +23,6 @@ struct WeeklyEntryButton: View {
 struct WeeklyView: View {
     @Environment(\.gameLanguage) private var language
     @ObservedObject var collection: CollectionStore
-    let hubTabs: ProgressHubTabs?
     let start: () -> Void
     let rankings: () -> Void
     let close: () -> Void
@@ -34,11 +33,10 @@ struct WeeklyView: View {
         TimelineView(.everyMinute) { context in
             let challenge = WeeklyChallenge(date: context.date)
             let event = challenge.event
-            RushPage(backTitle: language(hubTabs == nil ? .close : .home), backSymbol: hubTabs == nil ? "xmark" : "chevron.backward", onBack: close) {
+            RushPage(backTitle: language(.close), backSymbol: "xmark", onBack: close) {
                 VStack(spacing: 14) {
                     RushHeader(title: event.title(in: language), symbol: event.symbol,
                                accent: TiltFuseColors.rushOrange, subtitle: WeeklyCopy.title.text(language))
-                    if let hubTabs { hubTabs }
                     VStack(spacing: 12) {
                         WeeklyCountdown(challenge: challenge)
                         if !challenge.ranked {

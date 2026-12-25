@@ -4,9 +4,13 @@ import SwiftUI
 struct LocalStatsView: View {
     @Environment(\.gameLanguage) private var language
     @ObservedObject private var store = LocalStatsStore.shared
+    let hubTabs: ProgressHubTabs
     let close: () -> Void
 
-    init(close: @escaping () -> Void) { self.close = close }
+    init(hubTabs: ProgressHubTabs, close: @escaping () -> Void) {
+        self.hubTabs = hubTabs
+        self.close = close
+    }
 
     private var stats: LocalStats { store.summary }
 
@@ -14,7 +18,8 @@ struct LocalStatsView: View {
         RushPage(backTitle: language(.back), onBack: close) {
             VStack(spacing: 14) {
                 RushHeader(title: LocalStatsCopy.title.text(language), symbol: "chart.bar.fill",
-                           accent: TiltFuseColors.rushBlue, subtitle: LocalStatsCopy.source.text(language))
+                           accent: TiltFuseColors.rushBlue)
+                hubTabs
                 VStack(spacing: 10) {
                     metric(.rounds, number(stats.rounds))
                     metric(.average, stats.rounds == 0 ? "—" : GameManager.timeText(stats.averageSeconds))

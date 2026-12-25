@@ -87,9 +87,9 @@ extension GameRoot {
         await settle()
         switchTab(.career)
         precondition(currentTab == .career && collectionPage == nil)
-        selectProgressPage(weekly: true)
-        precondition(currentTab == .career && section == .event)
-        selectProgressPage(weekly: false)
+        selectProgressPage(statistics: true)
+        precondition(currentTab == .career && section == .stats)
+        selectProgressPage(statistics: false)
         precondition(currentTab == .career && section == .profile)
         switchTab(.rankings)
         precondition(currentTab == .rankings && section == nil)
@@ -99,6 +99,7 @@ extension GameRoot {
         precondition(showingWeeklyPopup && currentTab == .play && !weeklyStartPending)
         await settle(650)
         capture("weekly-popup")
+        capture("event")
         showingWeeklyPopup = false
         await settle(650)
         precondition(currentTab == .play && !showingGame)
@@ -120,7 +121,7 @@ extension GameRoot {
             collectionPage = nil
             await settle()
         }
-        for (page, label) in [(Section.profile, "career"), (.stats, "stats"), (.cloud, "icloud"), (.event, "event")] {
+        for (page, label) in [(Section.profile, "career"), (.stats, "stats"), (.cloud, "icloud")] {
             section = page
             await settle(550)
             capture(label)

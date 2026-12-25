@@ -184,6 +184,7 @@ struct LeaderboardView: View {
                     service.refresh()
                     refreshSerial += 1
                 }
+                .frame(maxWidth: 245)
             }
         }
     }

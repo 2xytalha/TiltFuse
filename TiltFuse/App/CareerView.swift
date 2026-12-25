@@ -20,10 +20,12 @@ struct CareerView: View {
     @Environment(\.gameLanguage) private var language
     @ObservedObject var store: CareerStore
     let hubTabs: ProgressHubTabs
-    let stats: () -> Void
     let cloud: () -> Void
     let settings: () -> Void
     let close: () -> Void
+    @State private var expandedAchievements: Bool?
+    @State private var achievementPage = 0
+    private let achievementPageSize = 4
 
     var body: some View {
         RushPage(backTitle: language(.home), onBack: close) {
@@ -37,7 +39,6 @@ struct CareerView: View {
                     HStack(spacing: 8) { tools }
                     VStack(spacing: 8) { tools }
                 }
-                MenuAction(language(.settings), symbol: "gearshape.fill", primary: false, action: settings)
                 synchronization
                 HStack {
                     Text(CareerCopy.achievements.text(language)).accessibilityAddTraits(.isHeader)
@@ -50,21 +51,15 @@ struct CareerView: View {
                     .font(.system(.footnote, design: .rounded, weight: .semibold))
                     .foregroundStyle(TiltFuseColors.mutedInk)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                LazyVStack(spacing: 0) {
-                    ForEach(CareerBadge.allCases) { badge in
-                        if badge != .firstRush { Divider() }
-                        badgeRow(badge)
-                    }
-                }
-                .padding(.horizontal, 14)
-                .arcadeCard(22)
+                achievementGroup(earned: true)
+                achievementGroup(earned: false)
             }
         }
     }
 
     @ViewBuilder
     private var tools: some View {
-        MenuAction(LocalStatsCopy.title.text(language), symbol: "chart.bar.fill", primary: false, action: stats)
+        MenuAction(language(.settings), symbol: "gearshape.fill", primary: false, action: settings)
         MenuAction(CloudCopy.title.text(language), symbol: "icloud.fill", primary: false, action: cloud)
     }
 
@@ -221,6 +216,86 @@ struct CareerView: View {
         .font(.system(.footnote, design: .rounded, weight: .bold))
         .foregroundStyle(TiltFuseColors.mutedInk)
         .multilineTextAlignment(.center)
+    }
+
+    private func achievementTitle(earned: Bool) -> String {
+        switch language {
+        case .en: earned ? "Earned" : "Locked"
+        case .tr: earned ? "Kazanılanlar" : "Kilitliler"
+        case .es: earned ? "Conseguidos" : "Bloqueados"
+        case .de: earned ? "Erreicht" : "Gesperrt"
+        case .fr: earned ? "Obtenus" : "Verrouillés"
+        case .ja: earned ? "獲得済み" : "未獲得"
+        case .pt: earned ? "Conquistadas" : "Bloqueadas"
+        }
+    }
+
+    private func achievementGroup(earned: Bool) -> some View {
+        let badges = CareerBadge.allCases.filter { (store.summary.basisPoints($0) >= 10_000) == earned }
+        let expanded = expandedAchievements == earned
+        let pages = max(1, (badges.count + achievementPageSize - 1) / achievementPageSize)
+        let page = min(achievementPage, pages - 1)
+        let accent = earned ? TiltFuseColors.mint : TiltFuseColors.dailyInk
+        return VStack(spacing: 0) {
+            Button {
+                ArcadeFeedback.click()
+                expandedAchievements = expanded ? nil : earned
+                achievementPage = 0
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: earned ? "checkmark.seal.fill" : "lock.fill")
+                        .foregroundStyle(accent)
+                    Text(achievementTitle(earned: earned))
+                        .font(.system(.headline, design: .rounded, weight: .black))
+                    Spacer(minLength: 4)
+                    Text(language.number(Int64(badges.count))).monospacedDigit()
+                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                }
+                .foregroundStyle(TiltFuseColors.ink)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 48)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(badges.isEmpty)
+            .accessibilityIdentifier(earned ? "career.earned" : "career.locked")
+            if expanded && !badges.isEmpty {
+                ForEach(Array(badges.dropFirst(page * achievementPageSize).prefix(achievementPageSize))) { badge in
+                    Divider()
+                    badgeRow(badge)
+                }
+                .padding(.horizontal, 12)
+                if pages > 1 {
+                    Divider()
+                    HStack {
+                        Button {
+                            ArcadeFeedback.click()
+                            achievementPage = max(0, page - 1)
+                        } label: {
+                            Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                        }
+                        .disabled(page == 0)
+                        .accessibilityLabel(language(.back))
+                        Spacer()
+                        Text("\(page + 1) / \(pages)")
+                            .monospacedDigit()
+                            .font(.system(.caption, design: .rounded, weight: .bold))
+                        Spacer()
+                        Button {
+                            ArcadeFeedback.click()
+                            achievementPage = min(pages - 1, page + 1)
+                        } label: {
+                            Image(systemName: "chevron.right").frame(width: 44, height: 44)
+                        }
+                        .disabled(page == pages - 1)
+                        .accessibilityLabel(language(.next))
+                    }
+                    .foregroundStyle(accent)
+                    .padding(.horizontal, 8)
+                }
+            }
+        }
+        .arcadeCard(20, fill: .white, accent: accent)
     }
 
     private func badgeRow(_ badge: CareerBadge) -> some View {
