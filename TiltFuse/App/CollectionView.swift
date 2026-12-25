@@ -43,7 +43,7 @@ struct CollectionView: View {
             VStack(spacing: 12) {
                 RushHeader(title: language(page == .missions ? .dailyMissions : .blockThemes),
                            symbol: page == .missions ? "checklist" : "square.grid.2x2.fill",
-                           accent: TiltFuseColors.rushBlue)
+                           accent: page == .missions ? TiltFuseColors.rushOrange : TiltFuseColors.dailyInk)
                 wallet
                 if page == .missions {
                     missions
@@ -71,30 +71,26 @@ struct CollectionView: View {
     }
 
     private var wallet: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-        return layout {
-            starCount(.balance, amount: store.progress.balance, color: TiltFuseColors.rushOrange)
-            starCount(.lifetime, amount: store.progress.stars, color: TiltFuseColors.ink)
-        }
-        .padding(12)
-        .arcadeCard(21, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
-    }
-
-    private func starCount(_ title: CollectionCopy, amount: Int, color: Color) -> some View {
-        VStack(spacing: 3) {
-            Text(title.text(language))
-                .font(.system(.caption, design: .rounded, weight: .semibold))
-                .multilineTextAlignment(.center)
+        let missions = page == .missions
+        return HStack(spacing: 8) {
+            Image(systemName: "star.fill")
+                .foregroundStyle(TiltFuseColors.rushOrange)
+                .accessibilityHidden(true)
+            Text((missions ? CollectionCopy.lifetime : .balance).text(language))
+                .font(.system(.subheadline, design: .rounded, weight: .bold))
                 .fixedSize(horizontal: false, vertical: true)
-            Label(language.number(Int64(amount)), systemImage: "star.fill")
-                .font(.system(.title3, design: .rounded, weight: .black))
+            Spacer(minLength: 6)
+            Text(language.number(Int64(missions ? store.progress.stars : store.progress.balance)))
+                .font(.system(.headline, design: .rounded, weight: .black))
                 .monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.65)
-                .foregroundStyle(color)
                 .contentTransition(.numericText())
+                .lineLimit(1).minimumScaleFactor(0.65)
         }
-        .frame(maxWidth: .infinity)
+        .foregroundStyle(TiltFuseColors.ink)
+        .padding(.horizontal, 14).padding(.vertical, 9)
+        .arcadeCard(17, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(missions ? "missions.lifetimeStars" : "collection.balance")
     }
 
     private var missions: some View {

@@ -80,6 +80,8 @@ struct MainMenu: View {
     let savedEndless: EndlessSave?
     let start: (GameMode) -> Void
     let resumeEndless: () -> Void
+    let openWeekly: () -> Void
+    let openSettings: () -> Void
     @ObservedObject var menuUX: MenuUXStore
     @State private var endlessExpanded = false
 
@@ -89,10 +91,12 @@ struct MainMenu: View {
                 VStack(spacing: 0) {
                     GeometryReader { geo in
                         let wide = geo.size.width > geo.size.height * 1.25 && geo.size.width > 610 && !typeSize.isAccessibilitySize
-                        // Portrait reserves room for the larger upright wordmark;
-                        // short devices can scroll without reducing tap targets.
+                        // Reserve the saved-game actions before sizing the artwork.
+                        // The menu fits the viewport on standard phones; large text can scroll.
                         let availableWidth = geo.size.width * (wide ? 0.49 : 0.98)
-                        let side = min(availableWidth, max(min(availableWidth, 305), geo.size.height * (wide ? 0.94 : 0.68)), 570)
+                        let reserve: CGFloat = savedEndless != nil ? 76 : 8
+                        let usableHeight = max(1, geo.size.height - reserve)
+                        let side = min(availableWidth, max(min(availableWidth, 252), usableHeight / (wide ? 1.02 : 1.40)), 570)
                         let layout = wide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
                         ScrollViewReader { proxy in
                             ScrollView {
@@ -103,11 +107,11 @@ struct MainMenu: View {
                                     }
                                     layout {
                                         wordmark
-                                            .frame(width: side * 0.96, height: side * 0.47)
+                                            .frame(width: side * 0.96, height: side * 0.40)
                                         modes(now: context.date, side: side)
                                             .frame(width: side)
                                     }
-                                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                                    .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .top)
                                 }
                                 .frame(maxWidth: 1040)
                                 .frame(maxWidth: .infinity)
@@ -196,7 +200,8 @@ struct MainMenu: View {
         let today = DailyChallenge(date: now)
         let large = typeSize.isAccessibilitySize
         let layout = large ? AnyLayout(VStackLayout(spacing: 18)) : AnyLayout(ZStackLayout())
-        return VStack(spacing: 12) {
+        return VStack(spacing: 4) {
+            if large { homeUtilities(now: now) }
             layout {
                 if !large {
                     Image("ModeStack")
@@ -219,6 +224,9 @@ struct MainMenu: View {
                 }
                 .offset(y: large ? 0 : side * 0.208)
             }
+            .overlay(alignment: .top) {
+                if !large { homeUtilities(now: now) }
+            }
             .padding(.horizontal, large ? 14 : 0)
             if savedEndless != nil && endlessExpanded {
                 let options = large ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
@@ -229,72 +237,61 @@ struct MainMenu: View {
                         .accessibilityIdentifier("home.endless.new")
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 8)
+                .padding(.bottom, 4)
                 .id("saveOptions")
             }
         }
     }
 
-}
-
-struct LobbyTopBar: View {
-    @Environment(\.gameLanguage) private var language
-    @ObservedObject var collection: CollectionStore
-    @ObservedObject var career: CareerStore
-    @ObservedObject var menuUX: MenuUXStore
-    let openCollection: (CollectionPage) -> Void
-    let openSettings: () -> Void
-
-    var body: some View {
-        let badges = menuUX.badges(collection: collection.progress, career: career.summary)
-        HStack(spacing: 8) {
-            Spacer(minLength: 8)
-            if menuUX.isUnlocked(.collection) {
-                Button {
-                    ArcadeFeedback.click()
-                    openCollection(.themes)
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "star.fill")
-                            .foregroundStyle(TiltFuseColors.gold)
-                            .shadow(color: TiltFuseColors.rushOrange, radius: 1, y: 1)
-                            .accessibilityHidden(true)
-                        Text(language.number(Int64(collection.progress.balance)))
-                            .monospacedDigit()
-                            .lineLimit(1).minimumScaleFactor(0.65)
-                    }
-                    .font(.system(.subheadline, design: .rounded, weight: .black))
-                    .foregroundStyle(TiltFuseColors.ink)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 48)
-                    .arcadeCard(16, fill: TiltFuseColors.cream, accent: TiltFuseColors.electric)
-                }
-                .buttonStyle(ArcadePressStyle(cornerRadius: 16))
-                .menuBadgeDot(badges.collection, label: language(.newBadge))
-                .accessibilityLabel(language(.blockThemes))
-                .accessibilityValue(language.number(Int64(collection.progress.balance)))
-                .accessibilityIdentifier("home.wallet")
-            }
+    private func homeUtilities(now: Date) -> some View {
+        let unlocked = menuUX.isUnlocked(.weekly)
+        let challenge = WeeklyChallenge(date: now)
+        return HStack(alignment: .top) {
             Button {
                 ArcadeFeedback.click()
                 openSettings()
             } label: {
                 Image(systemName: "gearshape.fill")
-                    .font(.system(size: 20, weight: .heavy))
-                    .foregroundStyle(Color.white)
-                    .frame(width: 48, height: 48)
-                    .background(TiltFuseColors.endlessMenu, in: RoundedRectangle(cornerRadius: 16))
-                    .arcadeGloss(cornerRadius: 16)
-                    .shadow(color: TiltFuseColors.rushBlue.opacity(0.6), radius: 1, y: 3)
+                    .font(.system(size: 21, weight: .heavy))
+                    .foregroundStyle(TiltFuseColors.rushBlue)
+                    .frame(width: 44, height: 44)
+                    .arcadeCard(15, fill: TiltFuseColors.sky, accent: TiltFuseColors.electric)
             }
-            .buttonStyle(ArcadePressStyle(cornerRadius: 16))
+            .buttonStyle(ArcadePressStyle(cornerRadius: 15))
             .accessibilityLabel(language(.settings))
             .accessibilityIdentifier("home.settings")
+            Spacer(minLength: 8)
+            if unlocked {
+                Button {
+                    ArcadeFeedback.click()
+                    openWeekly()
+                } label: {
+                    VStack(spacing: 2) {
+                        Image(systemName: "trophy.fill")
+                            .font(.system(size: 23, weight: .black))
+                            .foregroundStyle(TiltFuseColors.rushOrange)
+                        Text(WeeklyCopy.short.text(language))
+                            .font(.system(.caption, design: .rounded, weight: .black))
+                            .lineLimit(1).minimumScaleFactor(0.65)
+                            .foregroundStyle(TiltFuseColors.ink)
+                    }
+                    .padding(.horizontal, 8)
+                    .frame(minWidth: 58, minHeight: 52)
+                    .background(TiltFuseColors.goldRamp, in: RoundedRectangle(cornerRadius: 15))
+                    .arcadeGloss(cornerRadius: 15)
+                }
+                .buttonStyle(ArcadePressStyle(cornerRadius: 15))
+                .menuBadgeDot(challenge.weekUTC > menuUX.badgeRecord.seenWeeklyUTC ||
+                              menuUX.hasNewPill(.weekly), label: language(.newBadge))
+                .accessibilityLabel(WeeklyCopy.title.text(language))
+                .accessibilityValue(challenge.event.title(in: language))
+                .accessibilityIdentifier("home.weekly.reminder")
+            }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 3)
-        .frame(maxWidth: 810)
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
     }
+
 }
 
 struct LobbyDock: View {
@@ -697,7 +694,7 @@ private struct ArcadeMode: View {
                         .font(large ? .headline : .system(size: side * 0.042, weight: .black, design: .rounded))
                         .padding(.horizontal, 11)
                         .padding(.vertical, 1)
-                        .background(Color.black.opacity(0.42), in: Capsule())
+                        .background(TiltFuseColors.blitzMenu, in: Capsule())
                 }
                 if record > 0 || hasSave {
                     HStack(spacing: 6) {
@@ -712,7 +709,7 @@ private struct ArcadeMode: View {
                     .lineLimit(large ? nil : 1).minimumScaleFactor(0.68)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(TiltFuseColors.ink.opacity(0.64), in: Capsule())
+                    .background(ramp, in: Capsule())
                 }
             }
             .multilineTextAlignment(.center)
@@ -892,6 +889,7 @@ private struct VolumeTrack: View {
 }
 
 struct MenuAction: View {
+    @Environment(\.lobbyAccent) private var accent
     private let title: String
     private let symbol: String
     private let primary: Bool
@@ -912,20 +910,23 @@ struct MenuAction: View {
         } label: {
             Label(title, systemImage: symbol)
                 .font(.system(.headline, design: .rounded, weight: .heavy))
-                .foregroundStyle(Color.white)
-                .shadow(color: .black.opacity(0.32), radius: 1, y: 2)
+                .foregroundStyle(primary ? Color.white : TiltFuseColors.ink)
+                .shadow(color: primary ? .black.opacity(0.22) : .clear, radius: 1, y: 2)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background {
-                    shape.fill(TiltFuseColors.ink).offset(y: 4)
+                    shape.fill(accent.opacity(0.42)).offset(y: 4)
                     if primary { shape.fill(TiltFuseColors.endlessMenu) }
-                    else { shape.fill(TiltFuseColors.ink.gradient) }
+                    else {
+                        shape.fill(.white)
+                        shape.fill(accent.opacity(0.16))
+                    }
                     shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.55), .clear, .black.opacity(0.18)],
                                                      startPoint: .top, endPoint: .bottom), lineWidth: 4)
                 }
-                .overlay(shape.strokeBorder(primary ? Color.white : TiltFuseColors.rim.opacity(0.68), lineWidth: 1.8))
+                .overlay(shape.strokeBorder(primary ? Color.white : accent.opacity(0.60), lineWidth: 1.8))
         }
         .buttonStyle(ArcadePressStyle(cornerRadius: 18))
     }

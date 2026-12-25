@@ -52,7 +52,7 @@ struct LeaderboardView: View {
         RushPage(backTitle: language(backTitle), backSymbol: presented ? "xmark" : "chevron.backward", onBack: close) {
             VStack(spacing: 12) {
                 RushHeader(title: language(.leaderboards), symbol: "trophy.fill",
-                           accent: TiltFuseColors.rushBlue)
+                           accent: TiltFuseColors.rushOrange)
                 if !presented { modeChoices }
                 if mode == .daily {
                     HStack(spacing: 6) {

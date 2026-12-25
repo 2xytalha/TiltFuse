@@ -81,3 +81,17 @@ for asset in ("DockCollection", "DockMissions", "DockPlay", "DockRankings", "Doc
     assert (Path("TiltFuse/Resources/Assets.xcassets") / (asset + ".imageset") / (asset + ".png")).is_file()
 assert "shape.fill(ramp)" in dashboard
 print("PASS arcade menu text contrast, Blitz orange and independent weekly gold")
+
+# All screen-level wallet values are scoped to their relevant page.
+root = Path("TiltFuse/App/GameRoot.swift").read_text()
+collection = Path("TiltFuse/App/CollectionView.swift").read_text()
+assert "LobbyTopBar" not in root and "LobbyTopBar" not in menu
+assert "missions ? store.progress.stars : store.progress.balance" in collection
+assert "missions.lifetimeStars" in collection and "collection.balance" in collection
+assert "home.weekly.reminder" in menu and ".sheet(isPresented: $showingWeeklyPopup" in root
+assert "savedEndless != nil ? 76 : 8" in menu
+# Header/secondary button surfaces use a menu-specific translucent color
+# layered over opaque white. Check the darkest possible color overlay.
+for alpha in (0.16, 0.17):
+    assert contrast(color("ink"), (1-alpha,)*3) >= 4.5
+print("PASS compact wallet scope, event popup and light menu surfaces")

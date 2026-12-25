@@ -135,6 +135,7 @@ extension EnvironmentValues {
     @Entry var wideMenu: Bool = false
     @Entry var lobbyBackdropVisible: Bool = false
     @Entry var lobbyPrimaryPage: Bool = false
+    @Entry var lobbyAccent: Color = TiltFuseColors.rushBlue
 }
 
 struct RushPage<Content: View>: View {
@@ -144,6 +145,7 @@ struct RushPage<Content: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.lobbyBackdropVisible) private var lobbyBackdropVisible
     @Environment(\.lobbyPrimaryPage) private var lobbyPrimaryPage
+    @Environment(\.lobbyAccent) private var lobbyAccent
     private let tapBackground: Bool
     private let dashboard: Bool
     private let introFinished: Bool
@@ -207,10 +209,10 @@ struct RushPage<Content: View>: View {
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.8)
                             }
-                            .foregroundStyle(Color.white)
+                            .foregroundStyle(TiltFuseColors.ink)
                             .padding(.horizontal, 14)
                             .frame(minHeight: 44)
-                            .arcadeCard(16, fill: TiltFuseColors.ink, accent: TiltFuseColors.electric)
+                            .arcadeCard(16, fill: TiltFuseColors.sky, accent: lobbyAccent)
                         }
                         .buttonStyle(ArcadePressStyle(cornerRadius: 16))
                         .accessibilityLabel(backTitle)
@@ -301,12 +303,16 @@ struct RushHeader: View {
             }
         }
         .multilineTextAlignment(.center)
-        .foregroundStyle(Color.white)
-        .shadow(color: .black.opacity(0.35), radius: 1, y: 2)
-        .padding(14)
+        .foregroundStyle(TiltFuseColors.ink)
+        .padding(10)
         .frame(maxWidth: .infinity)
-        .background(TiltFuseColors.ink.gradient, in: RoundedRectangle(cornerRadius: 23))
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 23)
+            shape.fill(.white)
+            shape.fill(accent.opacity(0.17))
+        }
         .arcadeGloss(cornerRadius: 23)
-        .shadow(color: TiltFuseColors.ink.opacity(0.35), radius: 2, y: 4)
+        .overlay(RoundedRectangle(cornerRadius: 23).strokeBorder(accent.opacity(0.65), lineWidth: 2).allowsHitTesting(false))
+        .shadow(color: accent.opacity(0.28), radius: 2, y: 3)
     }
 }

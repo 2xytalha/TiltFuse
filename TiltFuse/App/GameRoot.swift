@@ -33,6 +33,9 @@ struct GameRoot: View {
     @State private var showingTutorial = false
     @State private var pendingMode: GameMode?
     @State private var showingSettings = false
+    @State private var showingWeeklyPopup = false
+    @State private var weeklyPopupRankings = false
+    @State private var weeklyStartPending = false
     private enum Section { case profile, stats, cloud, event, eventRanking }
     @State private var section: Section?
     @State private var showingLeaderboards = false
@@ -173,7 +176,8 @@ struct GameRoot: View {
                 .id(collectionPage)
         } else {
             MainMenu(introFinished: introFinished, savedEndless: savedEndless, start: selectMode,
-                     resumeEndless: resumeSavedEndless, menuUX: menuUX)
+                     resumeEndless: resumeSavedEndless, openWeekly: openWeeklyPopup,
+                     openSettings: { showingSettings = true }, menuUX: menuUX)
         }
     }
 
@@ -183,6 +187,7 @@ struct GameRoot: View {
         case .profile:
             CareerView(store: manager.career, hubTabs: progressionTabs(weekly: false),
                        stats: { section = .stats }, cloud: { section = .cloud },
+                       settings: { showingSettings = true },
                        close: { section = nil })
                 .onAppear { menuUX.markCareerSeen(career: manager.career.summary) }
                 .onReceive(manager.career.$summary) { summary in menuUX.markCareerSeen(career: summary) }
@@ -331,24 +336,65 @@ struct GameRoot: View {
 
     private var decoratedPage: some View {
         VStack(spacing: 0) {
-            if primaryLobbyPage {
-                LobbyTopBar(collection: manager.collection, career: manager.career, menuUX: menuUX,
-                            openCollection: { _ in
-                                if collectionPage != .themes { switchTab(.collection) }
-                            }, openSettings: { showingSettings = true })
-            }
             if showingGame { menuContent } else { menuContent.clipped() }
             if lobbyVisible {
                 LobbyDock(collection: manager.collection, career: manager.career, menuUX: menuUX,
                           selected: currentTab, select: switchTab)
             }
         }
+        .sheet(isPresented: $showingWeeklyPopup, onDismiss: {
+            weeklyPopupRankings = false
+            if weeklyStartPending {
+                weeklyStartPending = false
+                selectMode(.weekly)
+            }
+        }) {
+            weeklyPopup
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .environment(\.gameLanguage, language)
+                .environment(\.locale, language.locale)
+                .environment(\.lobbyAccent, TiltFuseColors.rushOrange)
+                .environment(\.lobbyPrimaryPage, false)
+                .environment(\.lobbyBackdropVisible, false)
+        }
         .background {
             if !showingGame {
-                ArcadeSky(active: introFinished && dialog == nil && !showingTutorial && !showingReminderPrompt,
+                ArcadeSky(active: introFinished && dialog == nil && !showingTutorial && !showingReminderPrompt && !showingWeeklyPopup,
                           interval: renderBudget.backdropInterval).ignoresSafeArea()
             }
         }
+    }
+
+    private func openWeeklyPopup() {
+        guard menuUX.isUnlocked(.weekly), currentTab == .play, !showingSettings, !showingGame else { return }
+        weeklyPopupRankings = false
+        weeklyStartPending = false
+        menuUX.markWeeklySeen()
+        showingWeeklyPopup = true
+    }
+
+    @ViewBuilder
+    private var weeklyPopup: some View {
+        if weeklyPopupRankings {
+            LeaderboardView(service: manager.gameCenter, mode: .weekly,
+                            presented: true, backTitle: .back) { weeklyPopupRankings = false }
+        } else {
+            WeeklyView(collection: manager.collection, hubTabs: nil, start: {
+                weeklyStartPending = true
+                showingWeeklyPopup = false
+            }, rankings: { weeklyPopupRankings = true }, close: { showingWeeklyPopup = false })
+        }
+    }
+
+    private var menuAccent: Color {
+        if showingSettings { return TiltFuseColors.rushBlue }
+        if showingLeaderboards { return TiltFuseColors.rushOrange }
+        if section == .event || section == .eventRanking { return TiltFuseColors.rushOrange }
+        if section == .profile { return TiltFuseColors.mint }
+        if collectionPage == .themes { return TiltFuseColors.dailyInk }
+        if collectionPage == .missions { return TiltFuseColors.rushOrange }
+        return TiltFuseColors.rushBlue
     }
 
     private var menuContent: some View {
@@ -357,6 +403,7 @@ struct GameRoot: View {
             .foregroundStyle(ink)
             .environment(\.lobbyBackdropVisible, !showingGame && introFinished)
             .environment(\.lobbyPrimaryPage, primaryLobbyPage)
+            .environment(\.lobbyAccent, menuAccent)
             .background { if showingGame { pageBackdrop } }
             .disabled(dialog != nil || showingTutorial || showingReminderPrompt)
             .accessibilityHidden(dialog != nil || showingTutorial || showingReminderPrompt)

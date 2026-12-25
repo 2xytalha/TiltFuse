@@ -22,13 +22,14 @@ struct CareerView: View {
     let hubTabs: ProgressHubTabs
     let stats: () -> Void
     let cloud: () -> Void
+    let settings: () -> Void
     let close: () -> Void
 
     var body: some View {
         RushPage(backTitle: language(.home), onBack: close) {
             VStack(spacing: 14) {
                 RushHeader(title: CareerCopy.career.text(language), symbol: "person.crop.circle.fill",
-                           accent: TiltFuseColors.dailyInk)
+                           accent: TiltFuseColors.mint)
                 hubTabs
                 profile
                 milestoneRewards
@@ -36,6 +37,7 @@ struct CareerView: View {
                     HStack(spacing: 8) { tools }
                     VStack(spacing: 8) { tools }
                 }
+                MenuAction(language(.settings), symbol: "gearshape.fill", primary: false, action: settings)
                 synchronization
                 HStack {
                     Text(CareerCopy.achievements.text(language)).accessibilityAddTraits(.isHeader)
