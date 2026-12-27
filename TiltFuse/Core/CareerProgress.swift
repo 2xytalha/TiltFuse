@@ -330,3 +330,12 @@ enum DailyInvite {
         url.absoluteString == link(for: DailyChallenge(date: now)).absoluteString
     }
 }
+
+#if UNSIGNED_PREVIEW
+extension CareerSummary {
+    static func preview(xp: Int, badges: Int) -> Self {
+        Self(xp: xp, level: level(for: xp), earned: Set(CareerBadge.allCases.prefix(badges).map(\.id)),
+             reported: [:], values: [:])
+    }
+}
+#endif

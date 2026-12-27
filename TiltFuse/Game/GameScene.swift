@@ -400,14 +400,7 @@ final class GameScene: SKScene {
         let ribbon = SKSpriteNode(texture: ArcadeTextures.ribbon(trailStyle), color: tint,
                                   size: CGSize(width: BlockNode.side * 0.46, height: BlockNode.side * 4.5))
         ribbon.name = "descent"
-        ribbon.colorBlendFactor = trailStyle == .classic ? 0.92 : 0
-        if trailStyle == .classic {
-            let stretch = SKAction.scaleX(to: 0.91, y: 1.09, duration: 0.19)
-            let relax = SKAction.scaleX(to: 1.04, y: 0.89, duration: 0.24)
-            stretch.timingMode = .easeInEaseOut
-            relax.timingMode = .easeInEaseOut
-            ribbon.run(.repeatForever(.sequence([stretch, relax])))
-        }
+        ribbon.colorBlendFactor = trailStyle == .classic ? 1 : 0
         // The pivot stays in the center even when the phone tilts. The tile
         // face occludes the first half-block of the stripe. Keep effective z
         // strictly above the danger band (-1) and warning label (0) while

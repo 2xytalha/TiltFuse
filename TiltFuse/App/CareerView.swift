@@ -9,10 +9,10 @@ struct CareerButton: View {
 
     var body: some View {
         DashboardShortcut(title: CareerCopy.career.text(language),
-                          subtitle: language(.level, String(store.summary.level)),
+                          subtitle: language(.level, String(store.displayedSummary.level)),
                           symbol: "chart.bar.fill", ramp: TiltFuseColors.goldRamp,
                           badge: badge, isNew: isNew, action: open)
-            .accessibilityValue(store.summary.title.text(language))
+            .accessibilityValue(store.displayedSummary.title.text(language))
     }
 }
 
@@ -35,15 +35,12 @@ struct CareerView: View {
                 hubTabs
                 profile
                 milestoneRewards
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { tools }
-                    VStack(spacing: 8) { tools }
-                }
+                HStack(spacing: 8) { tools }
                 synchronization
                 HStack {
                     Text(CareerCopy.achievements.text(language)).accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Text("\(store.summary.earned.count) / \(CareerBadge.allCases.count)").monospacedDigit()
+                    Text("\(store.displayedSummary.earned.count) / \(CareerBadge.allCases.count)").monospacedDigit()
                         .foregroundStyle(TiltFuseColors.dailyInk)
                 }
                 .font(.system(.title3, design: .rounded, weight: .black))
@@ -59,23 +56,49 @@ struct CareerView: View {
 
     @ViewBuilder
     private var tools: some View {
-        MenuAction(language(.settings), symbol: "gearshape.fill", primary: false, action: settings)
-        MenuAction(CloudCopy.title.text(language), symbol: "icloud.fill", primary: false, action: cloud)
+        utility(language(.settings), icon: .gear, action: settings)
+        utility("iCloud", icon: .cloudSync, action: cloud)
+            .accessibilityLabel(CloudCopy.title.text(language))
+    }
+
+    private func utility(_ title: String, icon: GlossyIcon, action: @escaping () -> Void) -> some View {
+        Button {
+            ArcadeFeedback.click()
+            action()
+        } label: {
+            HStack(spacing: 5) {
+                GlossyArtImage(icon, size: 23).accessibilityHidden(true)
+                Text(title).font(.system(size: 15, weight: .heavy, design: .rounded))
+                    .lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .foregroundStyle(TiltFuseColors.ink)
+            .padding(.horizontal, 5)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 52, maxHeight: 52)
+            .arcadeCard(16, fill: .white, accent: TiltFuseColors.rim)
+        }
+        .buttonStyle(ArcadePressStyle(cornerRadius: 16))
+        .frame(minWidth: 0, maxWidth: .infinity)
     }
 
     private var profile: some View {
-        let summary = store.summary
+        let summary = store.displayedSummary
         return VStack(spacing: 12) {
             ZStack {
                 // A live level badge: real XP and level remain bound to the store.
-                GlossyArtImage(.shield, size: 122, fallbackSymbol: "shield.fill")
-                    .shadow(color: TiltFuseColors.rushOrange.opacity(0.45), radius: 3, y: 4)
-                    .accessibilityHidden(true)
+                Image(systemName: "shield.fill")
+                    .resizable().scaledToFit()
+                    .foregroundStyle(TiltFuseColors.goldRamp)
+                    .frame(width: 120, height: 124)
+                    .shadow(color: TiltFuseColors.rushOrange.opacity(0.60), radius: 2, y: 4)
+                Image(systemName: "shield.fill")
+                    .resizable().scaledToFit()
+                    .foregroundStyle(TiltFuseColors.endlessMenu)
+                    .frame(width: 96, height: 99)
                 Text(language.number(Int64(summary.level)))
-                    .font(.system(size: 42, weight: .black, design: .rounded))
+                    .font(.system(size: 44, weight: .black, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(Color.white)
-                    .shadow(color: TiltFuseColors.ink.opacity(0.92), radius: 2, y: 3)
+                    .shadow(color: TiltFuseColors.ink, radius: 1, y: 3)
                     .offset(y: -4)
             }
             .accessibilityLabel(language(.level, String(summary.level)))
@@ -117,7 +140,7 @@ struct CareerView: View {
     }
 
     private var milestoneRewards: some View {
-        let summary = store.summary
+        let summary = store.displayedSummary
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text(CareerCopy.levelRewards.text(language))
@@ -222,7 +245,7 @@ struct CareerView: View {
     }
 
     private func achievementGroup(earned: Bool) -> some View {
-        let badges = CareerBadge.allCases.filter { (store.summary.basisPoints($0) >= 10_000) == earned }
+        let badges = CareerBadge.allCases.filter { (store.displayedSummary.basisPoints($0) >= 10_000) == earned }
         let expanded = expandedAchievements == earned
         let pages = max(1, (badges.count + achievementPageSize - 1) / achievementPageSize)
         let page = min(achievementPage, pages - 1)
@@ -292,7 +315,7 @@ struct CareerView: View {
     }
 
     private func badgeRow(_ badge: CareerBadge) -> some View {
-        let points = store.summary.basisPoints(badge)
+        let points = store.displayedSummary.basisPoints(badge)
         let earned = points == 10_000
         let accent = earned ? TiltFuseColors.rushOrange : TiltFuseColors.rushBlue
         return HStack(spacing: 11) {

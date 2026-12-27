@@ -1,6 +1,6 @@
 import Foundation
 
-/// Exhaustive catalog of the 200 pre-baked Glossy Arcade raster assets.
+/// Exhaustive catalog of the 206 pre-baked Glossy Arcade raster assets.
 /// Classic and Satin block themes intentionally remain procedural and return nil.
 enum GlossyIcon: String, CaseIterable, Hashable, Sendable {
     case blitz = "GlossyIconBlitz"
@@ -142,6 +142,8 @@ enum GlossyAssets {
         func appendUnique(_ name: String) {
             if seen.insert(name).inserted { names.append(name) }
         }
+        for category in CosmeticCategory.allCases { appendUnique(category.glossyAsset) }
+        for tier in WeeklyTier.allCases { appendUnique(tier.cupAsset) }
         for icon in GlossyIcon.allCases { appendUnique(icon.assetName) }
         for event in WeeklyEvent.allCases { appendUnique(event.glossyAsset) }
         for badge in CareerBadge.allCases { appendUnique(badge.glossyAsset) }
@@ -214,9 +216,9 @@ extension FieldStyle {
 extension CosmeticCategory {
     var glossyAsset: String {
         switch self {
-        case .blocks: "GlossyBlockCrystalBlue"
-        case .trails: TrailStyle.comet.glossyAsset
-        case .bursts: BurstStyle.supernova.glossyAsset
+        case .blocks: "GlossyCategoryBlocks"
+        case .trails: "GlossyCategoryTrails"
+        case .bursts: "GlossyCategoryBursts"
         case .fields: GlossyIcon.field.assetName
         }
     }
@@ -286,6 +288,10 @@ enum GlossyRasterLayout {
         guard trimmedWidth > 0, trimmedHeight > 0 else {
             return Rect(x: padding, y: padding, width: face, height: face)
         }
+        // Minor deviations in baked square faces should not shrink the collision edge.
+        if min(trimmedWidth, trimmedHeight) >= max(trimmedWidth, trimmedHeight) * 0.94 {
+            return Rect(x: padding, y: padding, width: face, height: face)
+        }
         let scale = face / max(trimmedWidth, trimmedHeight)
         let width = trimmedWidth * scale
         let height = trimmedHeight * scale
@@ -347,5 +353,15 @@ struct HomeMenuPlacement: Equatable, Sendable {
         let topShift = min(desired, maxShift)
         return Self(wide: wide, originalSide: originalSide, expandedFit: expandedFit,
                     side: side, topShift: topShift, expandedBottomGap: expandedBottomGap)
+    }
+}
+
+extension WeeklyTier {
+    var cupAsset: String {
+        switch self {
+        case .bronze: "GlossyCupBronze"
+        case .silver: "GlossyCupSilver"
+        case .gold: "GlossyCupGold"
+        }
     }
 }

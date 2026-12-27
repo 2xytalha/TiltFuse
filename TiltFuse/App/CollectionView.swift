@@ -70,6 +70,13 @@ struct CollectionView: View {
         }
     }
 
+    private var walletCount: Int {
+        #if UNSIGNED_PREVIEW
+        if let amount = store.previewStars { return amount }
+        #endif
+        return page == .missions ? store.progress.stars : store.progress.balance
+    }
+
     private var wallet: some View {
         let missions = page == .missions
         return HStack(spacing: 8) {
@@ -79,7 +86,7 @@ struct CollectionView: View {
                 .font(.system(.subheadline, design: .rounded, weight: .bold))
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 6)
-            Text(language.number(Int64(missions ? store.progress.stars : store.progress.balance)))
+            Text(language.number(Int64(walletCount)))
                 .font(.system(.headline, design: .rounded, weight: .black))
                 .monospacedDigit()
                 .contentTransition(.numericText())

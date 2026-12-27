@@ -43,6 +43,8 @@ final class CollectionStore: ObservableObject {
     }
 
     #if UNSIGNED_PREVIEW
+    @Published var previewStars: Int?
+    @Published var previewTier: Int?
     @Published var previewUnlocked = false {
         didSet { if !previewUnlocked { previewSelection.removeAll() } }
     }

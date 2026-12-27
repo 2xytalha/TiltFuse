@@ -64,8 +64,7 @@ struct CosmeticPreview: View {
         let side = min(48, height * 0.44)
         return ZStack(alignment: .bottom) {
             Image(uiImage: CosmeticArt.ribbon(style).image).resizable()
-                .frame(width: side * 0.46, height: height)
-                .scaleEffect(y: moving ? 1.08 : 0.9, anchor: .bottom)
+                .frame(width: side * 0.44, height: height)
                 .offset(y: -side * 0.36)
             ThemedBlockFace(color: .blue, theme: theme).frame(width: side, height: side)
         }

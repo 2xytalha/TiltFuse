@@ -3,9 +3,9 @@ import Foundation
 enum GlossyAssetChecks {
     static func run() {
         let catalog = Set(GlossyAssets.allAssetNames)
-        precondition(GlossyAssets.allAssetNames.count == 200,
-                     "Expected 200 glossy assets, got \(GlossyAssets.allAssetNames.count)")
-        precondition(catalog.count == 200, "Duplicate glossy asset names found")
+        precondition(GlossyAssets.allAssetNames.count == 206,
+                     "Expected 206 glossy assets, got \(GlossyAssets.allAssetNames.count)")
+        precondition(catalog.count == 206, "Duplicate glossy asset names found")
         precondition(GlossyAssets.allAssetNames.allSatisfy { $0.hasPrefix("Glossy") },
                      "Every glossy asset must start with Glossy")
 
@@ -53,6 +53,8 @@ enum GlossyAssetChecks {
         for event in WeeklyEvent.allCases {
             precondition(catalog.contains(event.glossyAsset), "Missing event asset \(event.glossyAsset)")
         }
+        precondition(Set(WeeklyTier.allCases.map(\.cupAsset)).count == 3)
+        precondition(Set(CosmeticCategory.allCases.map(\.glossyAsset)).count == 4)
         for category in CosmeticCategory.allCases {
             precondition(catalog.contains(category.glossyAsset), "Missing category asset \(category.glossyAsset)")
         }
@@ -88,6 +90,9 @@ enum GlossyAssetChecks {
         precondition(abs(squareDest.x - 5) < 0.001 && abs(squareDest.y - 5) < 0.001 &&
                      abs(squareDest.width - 62) < 0.001 && abs(squareDest.height - 62) < 0.001,
                      "Square block destination mismatch: \(squareDest)")
+        let nearSquare = GlossyRasterLayout.blockDestination(trimmedWidth: 136, trimmedHeight: 130,
+                                                             tileSide: 72, padding: 5)
+        precondition(nearSquare == squareDest, "Near-square faces should fill the collision area")
         let rectDest = GlossyRasterLayout.blockDestination(trimmedWidth: 140, trimmedHeight: 112,
                                                            tileSide: 72, padding: 5)
         precondition(abs(rectDest.width - 62) < 0.001 && abs(rectDest.height - 49.6) < 0.01 &&
@@ -149,7 +154,7 @@ enum GlossyAssetChecks {
                                                   accessibility: false, optionsVisible: false, hasAnnouncement: true)
         precondition(announced.topShift == 0, "Active announcement banner should disable topShift")
 
-        // When executed from the repository root, also verify all 200 imagesets exist in Assets.xcassets.
+        // When executed from the repository root, also verify all 206 imagesets exist in Assets.xcassets.
         let assetsRoot = "TiltFuse/Resources/Assets.xcassets"
         if FileManager.default.fileExists(atPath: assetsRoot) {
             for name in GlossyAssets.allAssetNames {

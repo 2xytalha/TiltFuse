@@ -10,6 +10,15 @@ final class CareerStore: ObservableObject {
     private let installation: String
     @Published private(set) var progress: CareerProgress
     @Published private(set) var summary: CareerSummary
+    #if UNSIGNED_PREVIEW
+    @Published var previewSummary: CareerSummary?
+    #endif
+    var displayedSummary: CareerSummary {
+        #if UNSIGNED_PREVIEW
+        if let previewSummary { return previewSummary }
+        #endif
+        return summary
+    }
     @Published private(set) var earnedXP = 0
     @Published private(set) var unlocked: [CareerBadge] = []
     @Published private(set) var sync: Sync = .local

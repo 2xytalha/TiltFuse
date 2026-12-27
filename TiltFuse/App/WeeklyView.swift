@@ -70,9 +70,21 @@ struct WeeklyView: View {
     private func reward(for challenge: WeeklyChallenge) -> some View {
         let item = Cosmetic.weekly(challenge.event.rawValue)
         let owned = collection.progress.owns(item)
-        let best = ModeRecord(.weekly, week: challenge).best()
+        let best: Int64
+        let claimed: WeeklyTier?
+        #if UNSIGNED_PREVIEW
+        if let tier = collection.previewTier {
+            claimed = WeeklyTier(rawValue: tier)
+            best = claimed?.target(for: challenge.event) ?? 0
+        } else {
+            claimed = collection.progress.weeklyTier(for: challenge)
+            best = ModeRecord(.weekly, week: challenge).best()
+        }
+        #else
+        claimed = collection.progress.weeklyTier(for: challenge)
+        best = ModeRecord(.weekly, week: challenge).best()
+        #endif
         let target = challenge.event.target
-        let claimed = collection.progress.weeklyTier(for: challenge)
         let repeatGold = collection.progress.weeklyGoldIsRepeat(for: challenge)
         return VStack(spacing: 10) {
             HStack(alignment: .center, spacing: 12) {
@@ -118,9 +130,10 @@ struct WeeklyView: View {
         let target = tier.target(for: challenge.event)
         let item = Cosmetic.weekly(challenge.event.rawValue)
         return HStack(spacing: 9) {
-            GlossyArtImage(earned ? .check : .trophy, size: 22,
-                           fallbackSymbol: earned ? "checkmark.circle.fill" : tier.symbol)
-                .frame(width: 24)
+            GlossyArtImage(asset: tier.cupAsset, size: 28, fallbackSymbol: tier.symbol)
+                .overlay(alignment: .bottomTrailing) {
+                    if earned { GlossyArtImage(.check, size: 14).offset(x: 3, y: 2) }
+                }
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(tier.copy.text(language))
@@ -204,7 +217,7 @@ struct WeeklyResultView: View {
             if !challenge.isCurrent(at: now) {
                 Text(WeeklyCopy.ended.text(language))
             } else if let reached {
-                GlossyLabel(reached.copy.text(language), icon: .trophy, iconSize: 18)
+                GlossyLabel(reached.copy.text(language), asset: reached.cupAsset, iconSize: 18)
                     .foregroundStyle(TiltFuseColors.mint)
             } else {
                 Text(WeeklyTier.bronze.copy.text(language) + " · " +

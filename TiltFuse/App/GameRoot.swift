@@ -36,7 +36,6 @@ struct GameRoot: View {
     @State private var showingSettings = false
     @State private var showingWeeklyPopup = false
     @State private var weeklyPopupRankings = false
-    @State private var weeklyStartPending = false
     private enum Section { case profile, stats, cloud }
     @State private var section: Section?
     @State private var showingLeaderboards = false
@@ -70,7 +69,7 @@ struct GameRoot: View {
             .environment(\.locale, language.locale)
             .preferredColorScheme(.light)
             .overlay(alignment: .top) {
-                if let arrival, !showingGame, phase == .active, dialog == nil, !showingTutorial {
+                if let arrival, !showingWeeklyPopup, menuUX.pendingAnnouncements.isEmpty, !showingGame, phase == .active, dialog == nil, !showingTutorial {
                     arrivalNotice(arrival)
                         .padding(.top, 6)
                         .transition(.opacity)
@@ -339,22 +338,31 @@ struct GameRoot: View {
                           selected: currentTab, select: switchTab)
             }
         }
-        .sheet(isPresented: $showingWeeklyPopup, onDismiss: {
-            weeklyPopupRankings = false
-            if weeklyStartPending {
-                weeklyStartPending = false
-                selectMode(.weekly)
+        .allowsHitTesting(!showingWeeklyPopup)
+        .accessibilityHidden(showingWeeklyPopup)
+        .overlay {
+            if showingWeeklyPopup {
+                ZStack {
+                    TiltFuseColors.ink.opacity(0.60).ignoresSafeArea()
+                        .onTapGesture { showingWeeklyPopup = false }
+                        .accessibilityHidden(true)
+                    weeklyPopup
+                        .environment(\.lobbyAccent, TiltFuseColors.rushOrange)
+                        .environment(\.lobbyPrimaryPage, false)
+                        .environment(\.lobbyBackdropVisible, false)
+                        .frame(maxWidth: 550, maxHeight: 760)
+                        .clipShape(RoundedRectangle(cornerRadius: 28))
+                        .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(.white, lineWidth: 4))
+                        .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(TiltFuseColors.goldRamp, lineWidth: 2))
+                        .shadow(color: TiltFuseColors.ink.opacity(0.45), radius: 14, y: 9)
+                        .padding(14)
+                        .accessibilityAddTraits(.isModal)
+                        .accessibilityAction(.escape) { showingWeeklyPopup = false }
+                }
+                .transition(reduceMotion ? .opacity : .scale(scale: 0.94).combined(with: .opacity))
             }
-        }) {
-            weeklyPopup
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-                .environment(\.gameLanguage, language)
-                .environment(\.locale, language.locale)
-                .environment(\.lobbyAccent, TiltFuseColors.rushOrange)
-                .environment(\.lobbyPrimaryPage, false)
-                .environment(\.lobbyBackdropVisible, false)
         }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.19), value: showingWeeklyPopup)
         .background {
             if !showingGame {
                 ArcadeSky(active: introFinished && dialog == nil && !showingTutorial && !showingReminderPrompt && !showingWeeklyPopup,
@@ -366,7 +374,6 @@ struct GameRoot: View {
     private func openWeeklyPopup() {
         guard menuUX.isUnlocked(.weekly), currentTab == .play, !showingSettings, !showingGame else { return }
         weeklyPopupRankings = false
-        weeklyStartPending = false
         menuUX.markWeeklySeen()
         showingWeeklyPopup = true
     }
@@ -378,8 +385,8 @@ struct GameRoot: View {
                             presented: true, backTitle: .back) { weeklyPopupRankings = false }
         } else {
             WeeklyView(collection: manager.collection, start: {
-                weeklyStartPending = true
                 showingWeeklyPopup = false
+                selectMode(.weekly)
             }, rankings: { weeklyPopupRankings = true }, close: { showingWeeklyPopup = false })
         }
     }
@@ -413,7 +420,7 @@ struct GameRoot: View {
     private var preferencesContent: some View {
         decoratedPage
             .onOpenURL { url in
-                guard !showingGame, !showingTutorial, dialog == nil, !showingSettings,
+                guard !showingGame, !showingWeeklyPopup, !showingTutorial, dialog == nil, !showingSettings,
                       section == nil, !showingLeaderboards, collectionPage == nil,
                       DailyInvite.accepts(url, now: .now) else { return }
                 selectMode(.daily)
@@ -811,15 +818,7 @@ struct GameRoot: View {
             VStack(spacing: 10) {
                 RushHeader(title: language(.settings), symbol: "gearshape.fill", accent: TiltFuseColors.rushBlue)
                 #if UNSIGNED_PREVIEW
-                DisclosureGroup("Debug") {
-                    Toggle(language == .tr ? "Tüm menü ve kozmetikleri aç (geçici)" : "Unlock all menus and cosmetics (session)", isOn: Binding(
-                        get: { menuUX.previewUnlocked },
-                        set: { enabled in
-                            manager.collection.previewUnlocked = enabled
-                            menuUX.previewUnlocked = enabled
-                        }))
-                }
-                .padding(14).arcadeCard()
+                PreviewControls(menu: menuUX, collection: manager.collection, career: manager.career)
                 #endif
                 MenuAction(CloudCopy.title.text(language), symbol: "icloud.fill", primary: false) {
                     settingsCloud = true

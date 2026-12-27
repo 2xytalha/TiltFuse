@@ -92,7 +92,7 @@ struct MainMenu: View {
                             height: Double(geo.size.height),
                             accessibility: typeSize.isAccessibilitySize,
                             optionsVisible: optionsVisible,
-                            hasAnnouncement: !menuUX.pendingAnnouncements.isEmpty
+                            hasAnnouncement: false
                         )
                         let wide = placement.wide
                         let originalSide = CGFloat(placement.originalSide)
@@ -102,10 +102,6 @@ struct MainMenu: View {
                         ScrollViewReader { proxy in
                             ScrollView {
                                 VStack(spacing: 0) {
-                                    if !menuUX.pendingAnnouncements.isEmpty {
-                                        unlockAnnouncement(menuUX.pendingAnnouncements, narrow: geo.size.width < 370)
-                                            .padding(12)
-                                    }
                                     layout {
                                         wordmark
                                             .frame(width: side * 0.96, height: side * 0.47)
@@ -115,13 +111,22 @@ struct MainMenu: View {
                                     }
                                     .padding(.top, CGFloat(placement.topShift))
                                     .frame(maxWidth: .infinity, minHeight: geo.size.height,
-                                           alignment: optionsVisible && !wide && menuUX.pendingAnnouncements.isEmpty ? .bottom : .center)
+                                           alignment: optionsVisible && !wide ? .bottom : .center)
                                 }
                                 .frame(maxWidth: 1040)
                                 .frame(maxWidth: .infinity)
                             }
                             .scrollIndicators(.hidden)
                             .scrollBounceBehavior(.basedOnSize)
+                            .overlay(alignment: .top) {
+                                if !menuUX.pendingAnnouncements.isEmpty {
+                                    unlockAnnouncement(menuUX.pendingAnnouncements, narrow: geo.size.width < 370)
+                                        .frame(maxWidth: 510)
+                                        .padding(12)
+                                        .shadow(color: TiltFuseColors.ink.opacity(0.22), radius: 8, y: 5)
+                                        .transition(.opacity)
+                                }
+                            }
                             .onChange(of: endlessExpanded) { _, expanded in
                                 if expanded {
                                     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
@@ -432,6 +437,7 @@ struct LobbyDock: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: iconSize, height: iconSize)
+                    .offset(x: item == .play ? 2 : 0)
                     .shadow(color: TiltFuseColors.ink.opacity(0.19), radius: 1, y: 2)
                     .overlay(alignment: .topTrailing) {
                         if !enabled {

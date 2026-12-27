@@ -325,12 +325,25 @@ enum ArcadeTextures {
                color: .white, width: 2.1)
     }
 
-    static var ribbon: SKTexture {
-        CosmeticArt.ribbon(.classic).texture
+    static let ribbon: SKTexture = render(size: CGSize(width: 64, height: 320), scale: 2) { context in
+        // Flip Y to match UIKit top-down path coordinates: narrow transparent
+        // tip at the top (y = 0) and wide opaque base at the bottom (y = 320).
+        context.translateBy(x: 0, y: 320)
+        context.scaleBy(x: 1, y: -1)
+        context.move(to: CGPoint(x: 0, y: 320))
+        context.addCurve(to: CGPoint(x: 32, y: 0), control1: CGPoint(x: 2, y: 162),
+                         control2: CGPoint(x: 22, y: 56))
+        context.addCurve(to: CGPoint(x: 64, y: 320), control1: CGPoint(x: 42, y: 56),
+                         control2: CGPoint(x: 62, y: 162))
+        context.closePath()
+        context.clip()
+        guard let ramp = gradient([.white.withAlphaComponent(0), .white.withAlphaComponent(0.23),
+                                   .white.withAlphaComponent(0.48), .white.withAlphaComponent(0.72)]) else { return }
+        context.drawLinearGradient(ramp, start: .zero, end: CGPoint(x: 0, y: 320), options: [])
     }
 
     static func ribbon(_ style: TrailStyle) -> SKTexture {
-        CosmeticArt.ribbon(style).texture
+        style == .classic ? ribbon : CosmeticArt.ribbon(style).texture
     }
 
     static let sparkle = render(size: CGSize(width: 16, height: 16), scale: 2) { context in
@@ -381,21 +394,21 @@ enum ArcadeTextures {
         let width = source.width
         let height = source.height
         guard width > 0, height > 0 else { return source }
-        var pixels = [UInt8](repeating: 0, count: width * height * 4)
-        guard let context = CGContext(data: &pixels, width: width, height: height,
+        guard let context = CGContext(data: nil, width: width, height: height,
                                       bitsPerComponent: 8, bytesPerRow: width * 4,
                                       space: CGColorSpaceCreateDeviceRGB(),
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
             return source
         }
         context.draw(source, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { return source }
         var minX = width
         var minY = height
         var maxX = -1
         var maxY = -1
         for y in 0..<height {
             let row = y * width * 4
-            for x in 0..<width where pixels[row + x * 4 + 3] > 8 {
+            for x in 0..<width where pixels[row + x * 4 + 3] > 36 {
                 if x < minX { minX = x }
                 if x > maxX { maxX = x }
                 if y < minY { minY = y }
