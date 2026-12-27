@@ -49,7 +49,7 @@ final class BurstRenderer {
         emitter.particleLifetimeRange = CGFloat(JuiceTuning.shardLifetimeRange)
         emitter.particleAlphaSequence = SKKeyframeSequence(
             keyframeValues: [1.0, 0.82, 0.0], times: [0, 0.35, 1])
-        emitter.particleSize = CGSize(width: 24, height: 24)
+        emitter.particleSize = CGSize(width: 14, height: 14)
         emitter.particleScaleRange = 0.42
         emitter.particleScaleSpeed = -0.82
         emitter.particleRotationRange = .pi * 2
@@ -61,7 +61,7 @@ final class BurstRenderer {
 
     private func makeFlash() -> SKSpriteNode {
         let flash = SKSpriteNode(texture: CosmeticArt.particle(style).texture)
-        flash.size = CGSize(width: BlockNode.side * 1.18, height: BlockNode.side * 1.18)
+        flash.size = CGSize(width: BlockNode.side * 0.74, height: BlockNode.side * 0.74)
         flash.zPosition = 21.5
         applyStyle(to: flash)
         return flash
@@ -69,7 +69,7 @@ final class BurstRenderer {
 
     private func applyStyle(to emitter: SKEmitterNode) {
         emitter.particleTexture = CosmeticArt.particle(style).texture
-        emitter.particleSize = CGSize(width: 24, height: 24)
+        emitter.particleSize = CGSize(width: 14, height: 14)
         emitter.particleColorBlendFactor = style == .classic ? 0.35 : 0
         emitter.particleRotationSpeed = style == .confetti ? 13 : (style == .lotus ? 3 : 7)
         emitter.yAcceleration = style == .confetti ? -410 : (style == .supernova ? -55 : -280)
@@ -78,7 +78,7 @@ final class BurstRenderer {
 
     private func applyStyle(to flash: SKSpriteNode) {
         flash.texture = CosmeticArt.particle(style).texture
-        flash.size = CGSize(width: BlockNode.side * 1.18, height: BlockNode.side * 1.18)
+        flash.size = CGSize(width: BlockNode.side * 0.74, height: BlockNode.side * 0.74)
         flash.colorBlendFactor = style == .classic ? 0.25 : 0
     }
 
@@ -111,13 +111,13 @@ final class BurstRenderer {
             flash.removeAllActions()
             flash.position = position
             flash.color = color
-            flash.alpha = 0.88
+            flash.alpha = 0.48
             flash.setScale(0.42)
             flash.zRotation = CGFloat(level % 4) * (.pi / 8)
             parent.addChild(flash)
             flash.run(.group([
-                .scale(to: 1.08, duration: 0.22),
-                .fadeOut(withDuration: 0.22)
+                .scale(to: 1.08, duration: 0.16),
+                .fadeOut(withDuration: 0.16)
             ]))
             flashNode = flash
         }

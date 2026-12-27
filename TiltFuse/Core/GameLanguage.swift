@@ -707,13 +707,13 @@ enum GameText: CaseIterable, Sendable {
                         ja: "最初のスターを獲得！コレクションで星を使ってテーマやエフェクトを解放しよう。",
                         pt: "Você ganhou sua primeira estrela! Use estrelas na Coleção para liberar temas, rastros, explosões e tabuleiros.")
         case .unlockCareerWeeklyIntro:
-            Translation(en: "Career and Weekly Event are now open! Level up, earn achievements and compete in weekly rules.",
-                        tr: "Kariyer ve Haftalık Etkinlik açıldı! Seviye atla, başarımlar kazan ve her hafta özel kurallarla yarış.",
-                        es: "¡Carrera y Evento semanal ya están disponibles! Sube de nivel, consigue logros y compite cada semana.",
-                        de: "Karriere und Wochenevent sind jetzt frei! Steige im Level auf, sammle Erfolge und spiele wöchentliche Events.",
-                        fr: "Carrière et Événement hebdo sont débloqués ! Monte de niveau, gagne des succès et relève les défis de la semaine.",
-                        ja: "キャリアと週間イベントが解放されました！レベルを上げて実績を獲得し、毎週のイベントに挑戦しよう。",
-                        pt: "Carreira e Evento semanal foram liberados! Suba de nível, ganhe conquistas e dispute os eventos da semana.")
+            Translation(en: "Weekly Event unlocked! Compete under new rules each week.",
+                        tr: "Haftalık Etkinlik açıldı! Her hafta farklı kurallarla yarış.",
+                        es: "¡Evento semanal desbloqueado! Compite con reglas nuevas cada semana.",
+                        de: "Wochenevent freigeschaltet! Spiele jede Woche mit neuen Regeln.",
+                        fr: "Événement hebdo débloqué ! De nouvelles règles chaque semaine.",
+                        ja: "週間イベントが解放されました！毎週違うルールで競おう。",
+                        pt: "Evento semanal liberado! Compita com novas regras toda semana.")
         case .steer:
             Translation(en: "Tilt right or drag the falling block to the target.",
                         tr: "Telefonu sağa eğ veya düşen bloğu hedefe sürükle.",

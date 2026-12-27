@@ -192,11 +192,12 @@ struct CollectionView: View {
 
     private var catalog: some View {
         VStack(spacing: 10) {
-            categories
+            categories.zIndex(1)
             VStack(spacing: 10) {
                 CosmeticPreview(item: focused, theme: store.theme)
                     .id(focused)
                     .frame(height: 112)
+                    .allowsHitTesting(false)
                     .clipShape(RoundedRectangle(cornerRadius: 16))
                 Text(focused.name(language))
                     .font(.system(.headline, design: .rounded, weight: .black))
@@ -218,7 +219,7 @@ struct CollectionView: View {
                 let selected = focused.category == category
                 Button {
                     ArcadeFeedback.click()
-                    focused = store.progress.wearing(category)
+                    focused = store.wearing(category)
                 } label: {
                     HStack(spacing: 6) {
                         GlossyArtImage(asset: category.glossyAsset, size: 20, fallbackSymbol: category.symbol)
@@ -242,8 +243,8 @@ struct CollectionView: View {
 
     @ViewBuilder
     private func action(for item: Cosmetic) -> some View {
-        let selected = item == store.progress.wearing(item.category)
-        if store.progress.owns(item) {
+        let selected = item == store.wearing(item.category)
+        if store.available(item) {
             Button {
                 ArcadeFeedback.click()
                 store.equip(item)
@@ -310,15 +311,15 @@ struct CollectionView: View {
 
     private func swatch(_ item: Cosmetic) -> some View {
         let active = item == focused
-        let worn = item == store.progress.wearing(item.category)
-        let owned = store.progress.owns(item)
+        let worn = item == store.wearing(item.category)
+        let owned = store.available(item)
         return Button {
             ArcadeFeedback.click()
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.14)) { focused = item }
         } label: {
             HStack(spacing: 5) {
                 thumbnail(item)
-                    .frame(width: 31, height: 31)
+                    .frame(width: 31, height: 31).allowsHitTesting(false)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.name(language))
@@ -356,7 +357,7 @@ struct CollectionView: View {
                 .frame(width: 28, height: 28)
         case .field(let style):
             Image(uiImage: CosmeticArt.fieldPreview(style)).resizable().scaledToFill()
-                .frame(width: 31, height: 31)
+                .frame(width: 31, height: 31).allowsHitTesting(false)
                 .background(TiltFuseColors.sky).clipShape(RoundedRectangle(cornerRadius: 7))
         }
     }

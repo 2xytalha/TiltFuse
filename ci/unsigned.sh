@@ -5,7 +5,7 @@ work="$(mktemp -d "$RUNNER_TEMP/tiltfuse-unsigned.XXXXXX")"
 for config in Debug Release; do
   log="$work/$config.log"
   xcodebuild "${project_args[@]}" -configuration "$config" \
-    -derivedDataPath "$work/dd" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+    -derivedDataPath "$work/dd" 'OTHER_SWIFT_FLAGS=$(inherited) -DUNSIGNED_PREVIEW' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
     build 2>&1 | tee "$log"
   if grep -E '(^|[[:space:]])warning:' "$log" >/dev/null; then
     echo "::warning::Review $config build warnings. Swift and Clang warnings are errors."

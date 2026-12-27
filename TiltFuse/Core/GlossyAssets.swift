@@ -119,7 +119,8 @@ enum GlossyAssets {
         case "gyroscope": GlossyIcon.gyroscope.assetName
         case "heart.fill", "heart.slash.fill": GlossyIcon.heart.assetName
         case "clock", "timer": GlossyIcon.clock.assetName
-        case "square.grid.2x2.fill", "checklist": GlossyIcon.collection.assetName
+        case "square.grid.2x2.fill": GlossyIcon.collection.assetName
+        case "checklist": "DockMissions"
         case "sparkles", "sparkle": GlossyIcon.sparkles.assetName
         case "hand.raised.fill": GlossyIcon.privacy.assetName
         case "scope": GlossyIcon.scope.assetName
@@ -213,9 +214,9 @@ extension FieldStyle {
 extension CosmeticCategory {
     var glossyAsset: String {
         switch self {
-        case .blocks: GlossyIcon.collection.assetName
-        case .trails: WeeklyEvent.speedStorm.glossyAsset
-        case .bursts: GlossyIcon.sparkles.assetName
+        case .blocks: "GlossyBlockCrystalBlue"
+        case .trails: TrailStyle.comet.glossyAsset
+        case .bursts: BurstStyle.supernova.glossyAsset
         case .fields: GlossyIcon.field.assetName
         }
     }

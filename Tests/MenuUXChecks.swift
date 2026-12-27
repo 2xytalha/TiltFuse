@@ -67,14 +67,14 @@ enum MenuUXChecks {
         let day = Date(timeIntervalSince1970: 1_797_811_200)
         var fresh = CollectionProgress(date: day)
 
-        // Brand-new player starts with Collection, Career and Weekly locked.
+        // Brand-new player starts with only Collection and Weekly locked.
         var record = MenuUnlockRecord()
         record.bootstrapIfNeeded(existingPlayer: false, completedRounds: 0, collection: fresh)
-        precondition(!record.isUnlocked(.collection) && !record.isUnlocked(.career) && !record.isUnlocked(.weekly))
+        precondition(!record.isUnlocked(.collection) && record.isUnlocked(.career) && !record.isUnlocked(.weekly))
         precondition(record.pendingAnnouncements.isEmpty)
 
         // Completing Round 1 generates career XP/achievements, yet iCloud sync
-        // must NOT bypass the 3-round threshold for Career and Weekly.
+        // must NOT bypass the 3-round threshold for Weekly.
         var career = CareerProgress()
         let firstRun = career.begin(installation: "unlock-test", mode: .endless)
         _ = career.finish(firstRun, mode: .endless, score: 1_500, combo: 2, seconds: 40, level: 1,
@@ -83,19 +83,19 @@ enum MenuUXChecks {
 
         record.evaluate(completedRounds: 1, collection: fresh)
         record.unlockFromCloud(completedRounds: 1, collection: fresh)
-        precondition(!record.isUnlocked(.career) && !record.isUnlocked(.weekly))
+        precondition(record.isUnlocked(.career) && !record.isUnlocked(.weekly))
 
-        // Relaunching after Round 1 (already initialized) must keep Career and
+        // Relaunching after Round 1 (already initialized) must keep
         // Weekly locked even when local activity makes existingPlayer true.
         let encodedRound1 = try! JSONEncoder().encode(record)
         var relaunched = try! JSONDecoder().decode(MenuUnlockRecord.self, from: encodedRound1)
         relaunched.bootstrapIfNeeded(existingPlayer: true, completedRounds: 1, collection: fresh)
-        precondition(!relaunched.isUnlocked(.career) && !relaunched.isUnlocked(.weekly))
+        precondition(relaunched.isUnlocked(.career) && !relaunched.isUnlocked(.weekly))
 
-        // Completing Round 2 still keeps Career and Weekly locked.
+        // Completing Round 2 still keeps Weekly locked.
         record.evaluate(completedRounds: 2, collection: fresh)
         record.unlockFromCloud(completedRounds: 2, collection: fresh)
-        precondition(!record.isUnlocked(.career) && !record.isUnlocked(.weekly))
+        precondition(record.isUnlocked(.career) && !record.isUnlocked(.weekly))
 
         // Earning the first star unlocks Collection with a one-time New! intro.
         // A subsequent iCloud sync must NOT accidentally dismiss that pending intro.
@@ -110,22 +110,22 @@ enum MenuUXChecks {
         record.markAnnounced([.collection])
         precondition(!record.hasNewPill(.collection) && record.pendingAnnouncements.isEmpty)
 
-        // Completing the 3rd round unlocks Career and Weekly with one-time New! intros.
+        // Completing the 3rd round unlocks Weekly with one-time New! intros.
         // iCloud sync right after Round 3 must keep both pending intros intact.
         record.evaluate(completedRounds: 3, collection: fresh)
         precondition(record.isUnlocked(.career) && record.isUnlocked(.weekly))
-        precondition(record.hasNewPill(.career) && record.hasNewPill(.weekly))
+        precondition(!record.hasNewPill(.career) && record.hasNewPill(.weekly))
         record.unlockFromCloud(completedRounds: 3, collection: fresh)
-        precondition(record.hasNewPill(.career) && record.hasNewPill(.weekly))
-        precondition(record.pendingAnnouncements == [.career, .weekly])
+        precondition(!record.hasNewPill(.career) && record.hasNewPill(.weekly))
+        precondition(record.pendingAnnouncements == [.weekly])
         record.markAnnounced([.career, .weekly])
         precondition(record.pendingAnnouncements.isEmpty)
 
-        // Restoring a cloud account with >= 3 completed rounds unlocks Career and Weekly.
+        // Restoring a cloud account with >= 3 completed rounds unlocks Weekly.
         var restored = MenuUnlockRecord()
         restored.bootstrapIfNeeded(existingPlayer: false, completedRounds: 0, collection: CollectionProgress(date: day))
         restored.unlockFromCloud(completedRounds: 2, collection: fresh, suppressNewAnnouncements: true)
-        precondition(restored.isUnlocked(.collection) && !restored.isUnlocked(.career) && !restored.isUnlocked(.weekly))
+        precondition(restored.isUnlocked(.collection) && restored.isUnlocked(.career) && !restored.isUnlocked(.weekly))
         restored.unlockFromCloud(completedRounds: 3, collection: fresh, suppressNewAnnouncements: true)
         precondition(restored.isUnlocked(.career) && restored.isUnlocked(.weekly))
         precondition(restored.pendingAnnouncements.isEmpty)

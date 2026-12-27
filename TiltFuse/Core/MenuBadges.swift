@@ -102,11 +102,11 @@ struct MenuUnlockRecord: Codable, Equatable, Sendable {
     var announced: Set<MenuFeature> = []
 
     func isUnlocked(_ feature: MenuFeature) -> Bool {
-        unlocked.contains(feature)
+        feature == .career || unlocked.contains(feature)
     }
 
     func hasNewPill(_ feature: MenuFeature) -> Bool {
-        unlocked.contains(feature) && !announced.contains(feature)
+        feature != .career && unlocked.contains(feature) && !announced.contains(feature)
     }
 
     var pendingAnnouncements: [MenuFeature] {
@@ -135,15 +135,14 @@ struct MenuUnlockRecord: Codable, Equatable, Sendable {
             collection.missionCount > 0 || collection.bestStreak > 0 {
             unlocked.insert(.collection)
         }
-        // Career and Weekly Event unlock after 3 completed rounds.
+        // Career is always available. Weekly still needs three rounds.
         if completedRounds >= Self.roundsForCareerAndWeekly {
-            unlocked.insert(.career)
             unlocked.insert(.weekly)
         }
     }
 
     /// Applies cloud-merged progress after iCloud sync without bypassing the
-    /// 3-round Career/Weekly threshold or dismissing pending "New!" intros.
+    /// 3-round Weekly threshold or dismissing pending "New!" intros.
     /// Pass `completedRounds` as the combined local + synced completed round
     /// count once exposed by the career model.
     mutating func unlockFromCloud(completedRounds: Int, collection: CollectionProgress,

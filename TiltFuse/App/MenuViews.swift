@@ -159,7 +159,7 @@ struct MainMenu: View {
         let features: [MenuFeature] = showingCollection ? [.collection] : pending
         let title = showingCollection
             ? language(.newBadge) + " · " + language(.blockThemes)
-            : language(.newBadge) + " · " + CareerCopy.career.text(language) + " & " + WeeklyCopy.short.text(language)
+            : language(.newBadge) + " · " + WeeklyCopy.short.text(language)
         let detail = language(showingCollection ? .unlockCollectionIntro : .unlockCareerWeeklyIntro)
         let ramp = showingCollection ? TiltFuseColors.roseRamp : TiltFuseColors.dailyMenu
         let layout = typeSize.isAccessibilitySize || narrow

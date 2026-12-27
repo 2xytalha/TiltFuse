@@ -44,6 +44,10 @@ final class BlockNode: SKNode {
 
     func recolor(to color: BlockColor) {
         blockColor = color
+        if let trail = childNode(withName: "descent") as? SKSpriteNode {
+            trail.color = Self.tint(color)
+            for case let emitter as SKEmitterNode in trail.children { emitter.particleColor = trail.color }
+        }
         face.texture = ArcadeTextures.tile(color, theme: theme)
     }
 

@@ -32,6 +32,7 @@ struct GameRoot: View {
     @State private var dialog: SettingsDialog?
     @State private var showingTutorial = false
     @State private var pendingMode: GameMode?
+    @State private var settingsCloud = false
     @State private var showingSettings = false
     @State private var showingWeeklyPopup = false
     @State private var weeklyPopupRankings = false
@@ -166,6 +167,8 @@ struct GameRoot: View {
     private var currentPage: some View {
         if showingGame {
             gameplay
+        } else if showingSettings && settingsCloud {
+            CloudSettings(cloud: manager.cloud) { settingsCloud = false }
         } else if showingSettings {
             settingsScreen
         } else if showingLeaderboards {
@@ -212,10 +215,14 @@ struct GameRoot: View {
     @ViewBuilder
     private var pageBackdrop: some View {
         if showingGame {
-            TimelineView(.animation(minimumInterval: renderBudget.backdropInterval, paused: !isPlaying || reduceMotion)) { _ in
-                TiltFuseColors.spectrum(elapsed: reduceMotion ? 0 : (scene?.elapsed ?? 0))
+            GeometryReader { geometry in
+                Image(uiImage: CosmeticArt.fieldPreview(manager.collection.field))
+                    .resizable().scaledToFill()
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .clipped()
+                    .overlay(Color.white.opacity(0.12))
             }
-            .ignoresSafeArea()
+            .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
         } else {
             TiltFuseColors.canvas.ignoresSafeArea()
         }
@@ -725,8 +732,7 @@ struct GameRoot: View {
             } label: {
                 GlossyArtImage(.pause, size: 28, fallbackSymbol: "pause.fill")
                     .frame(width: 46, height: 46)
-                    .background(TiltFuseColors.blueRamp, in: RoundedRectangle(cornerRadius: 17))
-                    .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(.white.opacity(0.9), lineWidth: 1.5))
+                    .arcadeCard(17, fill: .white, accent: TiltFuseColors.rim)
             }
             .buttonStyle(ArcadePressStyle(cornerRadius: 17))
             .accessibilityLabel(language(.pause))
@@ -804,6 +810,20 @@ struct GameRoot: View {
         RushPage(tapBackground: true, backTitle: language(currentTab == .play ? .home : .back), onBack: { showingSettings = false }) {
             VStack(spacing: 10) {
                 RushHeader(title: language(.settings), symbol: "gearshape.fill", accent: TiltFuseColors.rushBlue)
+                #if UNSIGNED_PREVIEW
+                DisclosureGroup("Debug") {
+                    Toggle(language == .tr ? "Tüm menü ve kozmetikleri aç (geçici)" : "Unlock all menus and cosmetics (session)", isOn: Binding(
+                        get: { menuUX.previewUnlocked },
+                        set: { enabled in
+                            manager.collection.previewUnlocked = enabled
+                            menuUX.previewUnlocked = enabled
+                        }))
+                }
+                .padding(14).arcadeCard()
+                #endif
+                MenuAction(CloudCopy.title.text(language), symbol: "icloud.fill", primary: false) {
+                    settingsCloud = true
+                }
                 SettingsRow(item: .language) { dialog = .language }
                 MenuAction(language(.tutorial), symbol: "graduationcap.fill", primary: false) {
                     showingTutorial = true

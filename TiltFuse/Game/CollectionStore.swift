@@ -42,7 +42,43 @@ final class CollectionStore: ObservableObject {
         }
     }
 
-    var theme: BlockTheme { progress.theme }
+    #if UNSIGNED_PREVIEW
+    @Published var previewUnlocked = false {
+        didSet { if !previewUnlocked { previewSelection.removeAll() } }
+    }
+    @Published private var previewSelection: [CosmeticCategory: Cosmetic] = [:]
+    #endif
+
+    func wearing(_ category: CosmeticCategory) -> Cosmetic {
+        #if UNSIGNED_PREVIEW
+        if previewUnlocked, let item = previewSelection[category] { return item }
+        #endif
+        return progress.wearing(category)
+    }
+
+    func available(_ item: Cosmetic) -> Bool {
+        #if UNSIGNED_PREVIEW
+        if previewUnlocked { return true }
+        #endif
+        return progress.owns(item)
+    }
+
+    var theme: BlockTheme {
+        if case .block(let value) = wearing(.blocks) { return value }
+        return progress.theme
+    }
+    var field: FieldStyle {
+        if case .field(let value) = wearing(.fields) { return value }
+        return progress.field
+    }
+    var trail: TrailStyle {
+        if case .trail(let value) = wearing(.trails) { return value }
+        return progress.trail
+    }
+    var burst: BurstStyle {
+        if case .burst(let value) = wearing(.bursts) { return value }
+        return progress.burst
+    }
 
     func refresh() {
         var next = progress
@@ -57,6 +93,12 @@ final class CollectionStore: ObservableObject {
     }
 
     func equip(_ item: Cosmetic) {
+        #if UNSIGNED_PREVIEW
+        if previewUnlocked {
+            previewSelection[item.category] = item
+            return
+        }
+        #endif
         var next = progress
         if next.equip(item) { commit(next) }
     }

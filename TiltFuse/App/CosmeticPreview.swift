@@ -65,6 +65,7 @@ struct CosmeticPreview: View {
         return ZStack(alignment: .bottom) {
             Image(uiImage: CosmeticArt.ribbon(style).image).resizable()
                 .frame(width: side * 0.46, height: height)
+                .scaleEffect(y: moving ? 1.08 : 0.9, anchor: .bottom)
                 .offset(y: -side * 0.36)
             ThemedBlockFace(color: .blue, theme: theme).frame(width: side, height: side)
         }
@@ -79,9 +80,9 @@ struct CosmeticPreview: View {
             Image(uiImage: art)
                 .resizable()
                 .scaledToFit()
-                .frame(width: side * 0.78, height: side * 0.78)
+                .frame(width: side * 0.55, height: side * 0.55)
                 .scaleEffect(moving ? 1.05 : 0.72)
-                .opacity(moving ? 0.72 : 0.34)
+                .opacity(moving ? 0.48 : 0.23)
             ForEach(0..<8, id: \.self) { index in
                 Image(uiImage: art).resizable().scaledToFit()
                     .frame(width: side * 0.18, height: side * 0.18)

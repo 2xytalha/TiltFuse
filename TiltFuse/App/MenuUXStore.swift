@@ -7,6 +7,9 @@ import Foundation
 final class MenuUXStore: ObservableObject {
     private static let badgeKey = "droprush.menu.badges.v1"
     private static let unlockKey = "droprush.menu.unlocks.v1"
+    #if UNSIGNED_PREVIEW
+    @Published var previewUnlocked = false
+    #endif
     private let defaults: UserDefaults
     @Published private(set) var badgeRecord: MenuBadgeRecord
     @Published private(set) var unlockRecord: MenuUnlockRecord
@@ -54,7 +57,10 @@ final class MenuUXStore: ObservableObject {
     }
 
     func isUnlocked(_ feature: MenuFeature) -> Bool {
-        unlockRecord.isUnlocked(feature)
+        #if UNSIGNED_PREVIEW
+        if previewUnlocked { return true }
+        #endif
+        return unlockRecord.isUnlocked(feature)
     }
 
     func hasNewPill(_ feature: MenuFeature) -> Bool {
