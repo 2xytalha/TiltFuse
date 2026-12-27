@@ -36,7 +36,8 @@ struct WeeklyView: View {
             RushPage(backTitle: language(.close), backSymbol: "xmark", onBack: close) {
                 VStack(spacing: 14) {
                     RushHeader(title: event.title(in: language), symbol: event.symbol,
-                               accent: TiltFuseColors.rushOrange, subtitle: WeeklyCopy.title.text(language))
+                               accent: TiltFuseColors.rushOrange, subtitle: WeeklyCopy.title.text(language),
+                               asset: event.glossyAsset)
                     VStack(spacing: 12) {
                         WeeklyCountdown(challenge: challenge)
                         if !challenge.ranked {
@@ -83,7 +84,10 @@ struct WeeklyView: View {
                     Text((owned ? WeeklyCopy.unlocked : .reward).text(language))
                         .font(.system(.caption, design: .rounded, weight: .bold))
                         .foregroundStyle(owned ? TiltFuseColors.mint : TiltFuseColors.rushOrange)
-                    Label(item.name(language), systemImage: owned ? "checkmark.circle.fill" : item.category.symbol)
+                    GlossyLabel(item.name(language),
+                                asset: owned ? GlossyIcon.check.assetName : item.category.glossyAsset,
+                                fallbackSymbol: owned ? "checkmark.circle.fill" : item.category.symbol,
+                                iconSize: 22)
                         .font(.system(.title3, design: .rounded, weight: .heavy))
                         .foregroundStyle(TiltFuseColors.ink)
                         .fixedSize(horizontal: false, vertical: true)
@@ -111,13 +115,12 @@ struct WeeklyView: View {
     private func tierRow(_ tier: WeeklyTier, challenge: WeeklyChallenge,
                          claimed: WeeklyTier?, repeatGold: Bool) -> some View {
         let earned = (claimed?.rawValue ?? 0) >= tier.rawValue
-        let accent = earned ? TiltFuseColors.mint : TiltFuseColors.rushOrange
         let target = tier.target(for: challenge.event)
         let item = Cosmetic.weekly(challenge.event.rawValue)
         return HStack(spacing: 9) {
-            Image(systemName: earned ? "checkmark.circle.fill" : tier.symbol)
-                .font(.headline)
-                .foregroundStyle(accent).frame(width: 24)
+            GlossyArtImage(earned ? .check : .trophy, size: 22,
+                           fallbackSymbol: earned ? "checkmark.circle.fill" : tier.symbol)
+                .frame(width: 24)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(tier.copy.text(language))
@@ -132,8 +135,8 @@ struct WeeklyView: View {
                     .multilineTextAlignment(.trailing)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Label(tier == .bronze ? "+1" : tier == .silver ? "+2" : "+5",
-                      systemImage: "star.fill")
+                GlossyLabel(tier == .bronze ? "+1" : tier == .silver ? "+2" : "+5",
+                            icon: .star, iconSize: 16, spacing: 4)
                     .foregroundStyle(TiltFuseColors.rushOrange)
             }
         }
@@ -173,7 +176,7 @@ private struct WeeklyCountdown: View {
             VStack(spacing: 3) {
                 Text(WeeklyCopy.countdown.text(language))
                     .font(.system(.caption, design: .rounded, weight: .semibold))
-                Label(prefix + clock, systemImage: "timer")
+                GlossyLabel(prefix + clock, icon: .clock, iconSize: 22, spacing: 6)
                     .font(.system(.title2, design: .rounded, weight: .black))
                     .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
             }
@@ -194,13 +197,14 @@ struct WeeklyResultView: View {
         let now = Date.now
         let reached = challenge.tier(score: score, at: now)
         VStack(spacing: 6) {
-            Label(event.title(in: language), systemImage: event.symbol)
+            GlossyLabel(event.title(in: language), asset: event.glossyAsset,
+                        fallbackSymbol: event.symbol, iconSize: 22)
                 .font(.system(.headline, design: .rounded, weight: .heavy))
                 .foregroundStyle(TiltFuseColors.dailyInk)
             if !challenge.isCurrent(at: now) {
                 Text(WeeklyCopy.ended.text(language))
             } else if let reached {
-                Label(reached.copy.text(language), systemImage: reached.symbol)
+                GlossyLabel(reached.copy.text(language), icon: .trophy, iconSize: 18)
                     .foregroundStyle(TiltFuseColors.mint)
             } else {
                 Text(WeeklyTier.bronze.copy.text(language) + " · " +

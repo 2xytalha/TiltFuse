@@ -7,7 +7,7 @@ struct DailyPauseDetails: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label(round.challenge.dateLabel(in: language) + " UTC", systemImage: "calendar")
+                GlossyLabel(round.challenge.dateLabel(in: language) + " UTC", icon: .daily, iconSize: 18)
                 Spacer(minLength: 4)
                 Text(language(.blocks) + " \(round.drops) / \(DailyRound.limit)").monospacedDigit()
             }
@@ -43,7 +43,8 @@ struct DailyResultsView: View {
                 DailyScoreCard(result: result)
                 if newRecord { RecordCelebration(title: language(.newDaily)) }
                 HStack(spacing: 8) {
-                    Image(systemName: "trophy.fill").foregroundStyle(TiltFuseColors.rushOrange)
+                    GlossyArtImage(.trophy, size: 22)
+                        .accessibilityHidden(true)
                     Text(language(.dailyBest))
                     Spacer(minLength: 4)
                     Text(language.number(highScore)).monospacedDigit()
@@ -77,7 +78,7 @@ struct DailyResultsView: View {
             let streak = manager.career.progress.dailyStreak(at: context.date)
             VStack(spacing: 9) {
                 HStack {
-                    Label(CareerCopy.dailyStreak.text(language), systemImage: "flame.fill")
+                    GlossyLabel(CareerCopy.dailyStreak.text(language), icon: .flame, iconSize: 18)
                     Spacer(minLength: 4)
                     Text(language.streakLength(streak))
                 }
@@ -118,7 +119,7 @@ private struct DailyScoreCard: View {
     var body: some View {
         VStack(spacing: 14) {
             HStack {
-                Label(language(.daily), systemImage: "calendar")
+                GlossyLabel(language(.daily), icon: .daily, iconSize: 20)
                     .font(.system(.headline, design: .rounded, weight: .heavy))
                 Spacer(minLength: 4)
                 Text(result.challenge.dateLabel(in: language) + " UTC")
@@ -182,13 +183,14 @@ private struct DailyPoster: View {
                     .frame(width: 28, height: 28).rotationEffect(.degrees(14))
             }
             DailyScoreCard(result: result)
-            Label(result.outcome == .complete ? language(.complete) : language(.boardFull),
-                  systemImage: result.outcome == .complete ? "flag.checkered" : "exclamationmark.triangle.fill")
+            GlossyLabel(result.outcome == .complete ? language(.complete) : language(.boardFull),
+                        symbol: result.outcome == .complete ? "flag.checkered" : "exclamationmark.triangle.fill",
+                        iconSize: 20)
                 .font(.system(size: 16, weight: .heavy, design: .rounded))
                 .foregroundStyle(TiltFuseColors.ink)
             if streak > 0 {
-                Label(CareerCopy.dailyStreak.text(language) + " · " + language.streakLength(streak),
-                      systemImage: "flame.fill")
+                GlossyLabel(CareerCopy.dailyStreak.text(language) + " · " + language.streakLength(streak),
+                            icon: .flame, iconSize: 16)
                     .font(.system(size: 13, weight: .bold, design: .rounded))
                     .foregroundStyle(TiltFuseColors.dailyInk)
                     .lineLimit(1).minimumScaleFactor(0.68)

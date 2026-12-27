@@ -12,17 +12,16 @@ struct RecordCelebration: View {
             if !reduceMotion {
                 ForEach(0..<10, id: \.self) { index in
                     let angle = Double(index) * .pi / 5
-                    Image(systemName: index.isMultiple(of: 3) ? "star.fill" : "sparkle")
-                        .font(.system(size: 10 + CGFloat(index % 3) * 3, weight: .bold))
-                        .foregroundStyle(index.isMultiple(of: 2) ? TiltFuseColors.gold : TiltFuseColors.pink)
+                    GlossyArtImage(index.isMultiple(of: 3) ? .star : .sparkles,
+                                   size: 14 + CGFloat(index % 3) * 4)
                         .offset(x: revealed ? CGFloat(cos(angle)) * 116 : 0,
                                 y: revealed ? CGFloat(sin(angle)) * 34 : 0)
-                        .opacity(revealed ? 0 : 0.9)
+                        .opacity(revealed ? 0 : 0.92)
                         .animation(.easeOut(duration: 0.85).delay(0.12), value: revealed)
                         .accessibilityHidden(true)
                 }
             }
-            Label(title, systemImage: "trophy.fill")
+            GlossyLabel(title, icon: .trophy, iconSize: 24, spacing: 8)
                 .font(.system(.title3, design: .rounded, weight: .black))
                 .foregroundStyle(TiltFuseColors.ink)
                 .lineLimit(1).minimumScaleFactor(0.68)

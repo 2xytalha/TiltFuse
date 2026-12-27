@@ -143,14 +143,15 @@ struct GameRoot: View {
     private func arrivalNotice(_ reward: CollectionReward) -> some View {
         HStack(spacing: 9) {
             if let item = reward.unlocked {
-                Image(systemName: item.category.symbol).foregroundStyle(TiltFuseColors.rushBlue)
+                GlossyArtImage(asset: item.category.glossyAsset, size: 22, fallbackSymbol: item.category.symbol)
+                    .accessibilityHidden(true)
                 Text(language(.themeWon, item.name(language))).lineLimit(2).minimumScaleFactor(0.8)
             } else {
                 Text(language(.loginBonus))
                 Text(language(.streakDays, language.number(Int64(reward.streak ?? 1))))
                     .foregroundStyle(TiltFuseColors.rushBlue)
             }
-            Label("+" + language.number(Int64(reward.stars)), systemImage: "star.fill")
+            GlossyLabel("+" + language.number(Int64(reward.stars)), icon: .star, iconSize: 18, spacing: 4)
                 .foregroundStyle(TiltFuseColors.rushOrange)
         }
         .font(.system(.subheadline, design: .rounded, weight: .heavy))
@@ -662,12 +663,12 @@ struct GameRoot: View {
         return layout {
             VStack(spacing: 1) {
                 if manager.mode != .daily && manager.recordAtStart > 0 {
-                    Label(manager.newRecord ? language(.newRecord) : language.number(manager.recordAtStart),
-                          systemImage: "trophy.fill")
+                    GlossyLabel(manager.newRecord ? language(.newRecord) : language.number(manager.recordAtStart),
+                                icon: .trophy, iconSize: 13, spacing: 3)
                         .foregroundStyle(manager.recordFraction >= 0.85 ? TiltFuseColors.rushOrange : TiltFuseColors.rushBlue)
-                        .symbolEffect(.bounce, options: .nonRepeating, value: manager.newRecord && !reduceMotion)
                 } else {
-                    Label(language.caps(.score), systemImage: "trophy.fill").foregroundStyle(TiltFuseColors.rushBlue)
+                    GlossyLabel(language.caps(.score), icon: .trophy, iconSize: 13, spacing: 3)
+                        .foregroundStyle(TiltFuseColors.rushBlue)
                 }
                 Text(language.number(manager.score))
                     .font(.system(size: 19, weight: .black, design: .rounded))
@@ -693,7 +694,8 @@ struct GameRoot: View {
                 .frame(width: stacked ? nil : 78)
 
             VStack(spacing: 1) {
-                Label(timed ? language.caps(.left) : language.caps(.time), systemImage: timed ? "bolt.fill" : "clock")
+                GlossyLabel(timed ? language.caps(.left) : language.caps(.time),
+                            icon: timed ? .blitz : .clock, iconSize: 13, spacing: 3)
                     .foregroundStyle(expiring ? TiltFuseColors.pink : TiltFuseColors.mutedInk)
                 Text(manager.durationText)
                     .font(.system(size: 17, weight: .heavy, design: .rounded))
@@ -721,9 +723,7 @@ struct GameRoot: View {
                 scene?.suspend()
                 manuallyPaused = true
             } label: {
-                Image(systemName: "pause.fill")
-                    .font(.system(size: 17, weight: .heavy))
-                    .foregroundStyle(.white)
+                GlossyArtImage(.pause, size: 28, fallbackSymbol: "pause.fill")
                     .frame(width: 46, height: 46)
                     .background(TiltFuseColors.blueRamp, in: RoundedRectangle(cornerRadius: 17))
                     .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(.white.opacity(0.9), lineWidth: 1.5))
@@ -831,8 +831,8 @@ struct GameRoot: View {
                 if let daily = manager.daily { DailyPauseDetails(round: daily) }
                 if manager.mode == .blitz {
                     HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "bolt.fill")
-                            .foregroundStyle(TiltFuseColors.rushOrange)
+                        GlossyArtImage(.blitz, size: 22, fallbackSymbol: "bolt.fill")
+                            .accessibilityHidden(true)
                         Text(language(.blitzRules))
                             .font(.system(.caption, design: .rounded, weight: .semibold))
                             .fixedSize(horizontal: false, vertical: true)
@@ -842,15 +842,16 @@ struct GameRoot: View {
                     .arcadeCard(18, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
                 }
                 if let event = manager.weekly?.event {
-                    Label(event.rules(in: language), systemImage: event.symbol)
+                    GlossyLabel(event.rules(in: language), asset: event.glossyAsset,
+                                fallbackSymbol: event.symbol, iconSize: 22)
                         .font(.system(.subheadline, design: .rounded, weight: .semibold))
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(13).arcadeCard(18, fill: TiltFuseColors.iris, accent: TiltFuseColors.dailyInk)
                 }
                 if manager.mode == .endless || manager.mode == .blitz {
                     HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "sparkles")
-                            .foregroundStyle(TiltFuseColors.dailyInk)
+                        GlossyArtImage(.sparkles, size: 22, fallbackSymbol: "sparkles")
+                            .accessibilityHidden(true)
                         Text(language(manager.mode == .blitz ? .blitzBonusRules : .endlessBonusRules))
                             .font(.system(.caption, design: .rounded, weight: .semibold))
                             .fixedSize(horizontal: false, vertical: true)
@@ -939,7 +940,7 @@ struct GameRoot: View {
     private func resultMetric(_ title: String, value: String, symbol: String,
                               accent: Color, fill: Color) -> some View {
         VStack(spacing: 6) {
-            Label(title, systemImage: symbol)
+            GlossyLabel(title, symbol: symbol, iconSize: 16, spacing: 5)
                 .font(.system(.caption, design: .rounded, weight: .bold))
                 .foregroundStyle(accent)
             Text(value)
@@ -1159,11 +1160,8 @@ private struct RoundFooter: View {
             Text(language.caps(.lives))
             HStack(spacing: 2) {
                 ForEach(0..<RoundLives.maximum, id: \.self) { index in
-                    Image(systemName: index < manager.lives ? "heart.fill" : "heart")
-                        .resizable()
-                        .scaledToFit()
-                        .foregroundStyle(index < manager.lives ? TiltFuseColors.pink : TiltFuseColors.pink.opacity(0.35))
-                        .frame(maxWidth: 17, maxHeight: 16)
+                    GlossyArtImage(.heart, size: 17, fallbackSymbol: index < manager.lives ? "heart.fill" : "heart")
+                        .opacity(index < manager.lives ? 1 : 0.28)
                 }
             }
             .padding(.horizontal, 9)
@@ -1190,8 +1188,8 @@ private struct RoundFooter: View {
             .accessibilityLabel(language(.nextBlock, language(color.title)))
         } else if let remaining = manager.finalSeconds {
             VStack(spacing: 3) {
-                Image(systemName: "flag.checkered")
-                    .font(.system(size: 18, weight: .heavy))
+                GlossyArtImage(.trophy, size: 22, fallbackSymbol: "flag.checkered")
+                    .accessibilityHidden(true)
                 Text(language(.seconds, String(remaining)))
                     .font(.system(size: 18, weight: .black, design: .rounded))
                     .monospacedDigit()

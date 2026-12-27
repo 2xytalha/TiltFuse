@@ -68,20 +68,14 @@ struct CareerView: View {
         return VStack(spacing: 12) {
             ZStack {
                 // A live level badge: real XP and level remain bound to the store.
-                Image(systemName: "shield.fill")
-                    .resizable().scaledToFit()
-                    .foregroundStyle(TiltFuseColors.goldRamp)
-                    .frame(width: 120, height: 124)
-                    .shadow(color: TiltFuseColors.rushOrange.opacity(0.60), radius: 2, y: 4)
-                Image(systemName: "shield.fill")
-                    .resizable().scaledToFit()
-                    .foregroundStyle(TiltFuseColors.endlessMenu)
-                    .frame(width: 96, height: 99)
+                GlossyArtImage(.shield, size: 122, fallbackSymbol: "shield.fill")
+                    .shadow(color: TiltFuseColors.rushOrange.opacity(0.45), radius: 3, y: 4)
+                    .accessibilityHidden(true)
                 Text(language.number(Int64(summary.level)))
-                    .font(.system(size: 44, weight: .black, design: .rounded))
+                    .font(.system(size: 42, weight: .black, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(Color.white)
-                    .shadow(color: TiltFuseColors.ink, radius: 1, y: 3)
+                    .shadow(color: TiltFuseColors.ink.opacity(0.92), radius: 2, y: 3)
                     .offset(y: -4)
             }
             .accessibilityLabel(language(.level, String(summary.level)))
@@ -109,7 +103,7 @@ struct CareerView: View {
                 .font(.system(.subheadline, design: .rounded, weight: .bold)).monospacedDigit()
             TimelineView(.everyMinute) { context in
                 HStack(spacing: 7) {
-                    Label(CareerCopy.dailyStreak.text(language), systemImage: "flame.fill")
+                    GlossyLabel(CareerCopy.dailyStreak.text(language), icon: .flame, iconSize: 18)
                     Spacer(minLength: 2)
                     Text(language.streakLength(store.progress.dailyStreak(at: context.date)))
                 }
@@ -130,7 +124,7 @@ struct CareerView: View {
                     .font(.system(.headline, design: .rounded, weight: .heavy))
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 4)
-                Label(language.number(Int64(summary.milestoneStars)), systemImage: "star.fill")
+                GlossyLabel(language.number(Int64(summary.milestoneStars)), icon: .star, iconSize: 18, spacing: 4)
                     .font(.system(.headline, design: .rounded, weight: .heavy))
                     .foregroundStyle(TiltFuseColors.rushOrange)
                     .accessibilityLabel(CareerCopy.earnedStars.text(language) + ": " +
@@ -141,7 +135,7 @@ struct CareerView: View {
                     Text(CareerCopy.nextReward.text(language))
                     Spacer(minLength: 4)
                     Text(language(.levelShort, String(next)))
-                    Label("+1", systemImage: "star.fill").foregroundStyle(TiltFuseColors.rushOrange)
+                    GlossyLabel("+1", icon: .star, iconSize: 16, spacing: 4).foregroundStyle(TiltFuseColors.rushOrange)
                 }
                 .font(.system(.subheadline, design: .rounded, weight: .semibold))
                 .foregroundStyle(TiltFuseColors.mutedInk)
@@ -170,26 +164,23 @@ struct CareerView: View {
 
     private func profileFrame(_ level: Int?, size: CGFloat, unlocked: Bool) -> some View {
         let accent: Color
-        let symbol: String
+        let icon: GlossyIcon
         switch level {
-        case 25: accent = TiltFuseColors.rushOrange; symbol = "medal.fill"
-        case 50: accent = TiltFuseColors.electric; symbol = "seal.fill"
-        case 75: accent = TiltFuseColors.pink; symbol = "star.circle.fill"
-        case 100: accent = TiltFuseColors.gold; symbol = "crown.fill"
-        default: accent = TiltFuseColors.gold; symbol = "medal.fill"
+        case 25: accent = TiltFuseColors.rushOrange; icon = .trophy
+        case 50: accent = TiltFuseColors.electric; icon = .shield
+        case 75: accent = TiltFuseColors.pink; icon = .star
+        case 100: accent = TiltFuseColors.gold; icon = .trophy
+        default: accent = TiltFuseColors.gold; icon = .trophy
         }
-        return Image(systemName: unlocked ? symbol : "lock.fill")
-            .font(.system(size: size * 0.43, weight: .heavy))
-            .foregroundStyle(unlocked ? accent : TiltFuseColors.mutedInk)
+        return GlossyArtImage(unlocked ? icon : .lock, size: size * 0.66)
+            .opacity(unlocked ? 1 : 0.62)
             .frame(width: size, height: size)
             .background(TiltFuseColors.cream, in: Circle())
             .overlay(Circle().strokeBorder(unlocked ? accent : TiltFuseColors.rim,
                                            lineWidth: level == 100 ? 4 : 2))
             .overlay(alignment: .bottomTrailing) {
                 if unlocked && level != nil {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 13, weight: .heavy))
-                        .foregroundStyle(TiltFuseColors.mint)
+                    GlossyArtImage(.check, size: 15)
                         .background(.white, in: Circle())
                 }
             }
@@ -199,8 +190,8 @@ struct CareerView: View {
         HStack(spacing: 8) {
             switch store.sync {
             case .local: Label(CareerCopy.local.text(language), systemImage: "iphone")
-            case .differentAccount: Label(CareerCopy.changed.text(language), systemImage: "person.fill")
-            case .ready: Label(CareerCopy.synced.text(language), systemImage: "checkmark.circle.fill")
+            case .differentAccount: GlossyLabel(CareerCopy.changed.text(language), icon: .profile, iconSize: 16)
+            case .ready: GlossyLabel(CareerCopy.synced.text(language), icon: .check, iconSize: 16)
             case .syncing:
                 ProgressView()
                 Text(language(.gcChecking))
@@ -243,8 +234,8 @@ struct CareerView: View {
                 achievementPage = 0
             } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: earned ? "checkmark.seal.fill" : "lock.fill")
-                        .foregroundStyle(accent)
+                    GlossyArtImage(earned ? .check : .lock, size: 22)
+                        .accessibilityHidden(true)
                     Text(achievementTitle(earned: earned))
                         .font(.system(.headline, design: .rounded, weight: .black))
                     Spacer(minLength: 4)
@@ -272,7 +263,8 @@ struct CareerView: View {
                             ArcadeFeedback.click()
                             achievementPage = max(0, page - 1)
                         } label: {
-                            Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                            GlossyArtImage(.back, size: 22, fallbackSymbol: "chevron.left")
+                                .frame(width: 44, height: 44)
                         }
                         .disabled(page == 0)
                         .accessibilityLabel(language(.back))
@@ -285,7 +277,8 @@ struct CareerView: View {
                             ArcadeFeedback.click()
                             achievementPage = min(pages - 1, page + 1)
                         } label: {
-                            Image(systemName: "chevron.right").frame(width: 44, height: 44)
+                            GlossyArtImage(.next, size: 22, fallbackSymbol: "chevron.right")
+                                .frame(width: 44, height: 44)
                         }
                         .disabled(page == pages - 1)
                         .accessibilityLabel(language(.next))
@@ -303,10 +296,9 @@ struct CareerView: View {
         let earned = points == 10_000
         let accent = earned ? TiltFuseColors.rushOrange : TiltFuseColors.rushBlue
         return HStack(spacing: 11) {
-            Image(systemName: badge.symbol)
-                .font(.system(size: 19, weight: .heavy))
-                .foregroundStyle(accent)
-                .frame(width: 43, height: 43)
+            GlossyArtImage(asset: badge.glossyAsset, size: 42, fallbackSymbol: badge.symbol)
+                .opacity(earned ? 1 : 0.45)
+                .frame(width: 46, height: 46)
                 .background(earned ? TiltFuseColors.cream : TiltFuseColors.sky, in: Circle())
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
@@ -315,8 +307,7 @@ struct CareerView: View {
                         .font(.system(.headline, design: .rounded, weight: .heavy))
                     Spacer(minLength: 2)
                     if earned {
-                        Image(systemName: "checkmark.seal.fill")
-                            .foregroundStyle(TiltFuseColors.mint)
+                        GlossyArtImage(.check, size: 20)
                             .accessibilityLabel(CareerCopy.unlocked.text(language))
                     } else {
                         Text((Double(points) / 10_000).formatted(.percent.locale(language.locale)
@@ -387,7 +378,7 @@ struct CareerRewards: View {
     }
 
     private func ribbon(_ badge: CareerBadge) -> some View {
-        Label(badge.name(language), systemImage: badge.symbol)
+        GlossyLabel(badge.name(language), asset: badge.glossyAsset, fallbackSymbol: badge.symbol, iconSize: 24)
             .font(.system(.subheadline, design: .rounded, weight: .heavy))
             .scaleEffect(revealed || reduce ? 1 : 0.78)
             .accessibilityLabel(CareerCopy.unlocked.text(language) + ", " + badge.name(language))

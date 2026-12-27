@@ -65,8 +65,9 @@ struct AboutDialog: View {
             ArcadeFeedback.click()
             showingPrivacy.toggle()
         } label: {
-            HStack {
-                Image(systemName: "hand.raised.fill")
+            HStack(spacing: 8) {
+                GlossyArtImage(.privacy, size: 22, fallbackSymbol: "hand.raised.fill")
+                    .accessibilityHidden(true)
                 Text(language(.privacyPolicy))
                 Spacer()
                 Image(systemName: showingPrivacy ? "chevron.up" : "chevron.down")

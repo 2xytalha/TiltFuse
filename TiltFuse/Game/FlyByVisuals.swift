@@ -58,15 +58,15 @@ enum FlyByVisuals {
         let ribbon = SKSpriteNode(texture: ArcadeTextures.ribbon, color: tint,
                                   size: CGSize(width: 42, height: 154))
         ribbon.name = "flyTrail"
-        ribbon.colorBlendFactor = 1
+        ribbon.colorBlendFactor = 0.35
         ribbon.anchorPoint = CGPoint(x: 0.5, y: 0)
         ribbon.position = .zero
         ribbon.zPosition = -2
         node.addChild(ribbon)
         let core = SKSpriteNode(texture: ArcadeTextures.ribbon, color: .white,
                                 size: CGSize(width: 13, height: 108))
-        core.colorBlendFactor = 1
-        core.alpha = 0.65
+        core.colorBlendFactor = 0
+        core.alpha = 0.55
         core.anchorPoint = ribbon.anchorPoint
         core.zPosition = 1
         ribbon.addChild(core)

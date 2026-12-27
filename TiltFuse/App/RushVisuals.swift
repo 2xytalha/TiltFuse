@@ -202,8 +202,8 @@ struct RushPage<Content: View>: View {
                             onBack()
                         } label: {
                             HStack(spacing: 6) {
-                                Image(systemName: backSymbol)
-                                    .font(.system(.subheadline, design: .rounded, weight: .black))
+                                GlossyArtImage(symbol: backSymbol, size: 20)
+                                    .accessibilityHidden(true)
                                 Text(backTitle)
                                     .font(.system(.subheadline, design: .rounded, weight: .heavy))
                                     .lineLimit(1)
@@ -278,18 +278,26 @@ struct RushHeader: View {
     let symbol: String
     let accent: Color
     var subtitle: String? = nil
+    var asset: String? = nil
 
     var body: some View {
         VStack(spacing: 5) {
             HStack(spacing: 12) {
-                Image(systemName: symbol)
-                    .font(.system(size: 25, weight: .black, design: .rounded))
-                    .foregroundStyle(Color.white)
-                    .frame(width: 49, height: 49)
-                    .background(accent.gradient, in: RoundedRectangle(cornerRadius: 14))
-                    .arcadeGloss(cornerRadius: 14)
-                    .rotationEffect(.degrees(-7))
-                    .accessibilityHidden(true)
+                Group {
+                    if let asset {
+                        GlossyArtImage(asset: asset, size: 42, fallbackSymbol: symbol)
+                    } else {
+                        GlossyArtImage(symbol: symbol, size: 40)
+                    }
+                }
+                .frame(width: 50, height: 50)
+                .background(accent.opacity(0.18), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .strokeBorder(.white.opacity(0.85), lineWidth: 1.5)
+                )
+                .rotationEffect(.degrees(-5))
+                .accessibilityHidden(true)
                 Text(title)
                     .font(.system(.title, design: .rounded, weight: .black))
                     .minimumScaleFactor(0.78)

@@ -73,8 +73,7 @@ struct CollectionView: View {
     private var wallet: some View {
         let missions = page == .missions
         return HStack(spacing: 8) {
-            Image(systemName: "star.fill")
-                .foregroundStyle(TiltFuseColors.rushOrange)
+            GlossyArtImage(.star, size: 22)
                 .accessibilityHidden(true)
             Text((missions ? CollectionCopy.lifetime : .balance).text(language))
                 .font(.system(.subheadline, design: .rounded, weight: .bold))
@@ -105,10 +104,10 @@ struct CollectionView: View {
                 Divider()
             }
             HStack(spacing: 8) {
-                Label(completed ? language(.allMissionsDone) : CollectionCopy.setBonus.text(language),
-                      systemImage: completed ? "checkmark.seal.fill" : "gift.fill")
+                GlossyLabel(completed ? language(.allMissionsDone) : CollectionCopy.setBonus.text(language),
+                            icon: completed ? .check : .gift, iconSize: 20)
                 Spacer(minLength: 2)
-                Label("+1", systemImage: "star.fill").fixedSize()
+                GlossyLabel("+1", icon: .star, iconSize: 16, spacing: 4).fixedSize()
             }
             .font(.system(.subheadline, design: .rounded, weight: .heavy))
             .foregroundStyle(completed ? TiltFuseColors.mint : TiltFuseColors.rushOrange)
@@ -127,9 +126,9 @@ struct CollectionView: View {
             HStack {
                 Text(tier.text(language)).foregroundStyle(accent)
                 Spacer(minLength: 3)
-                Label("+\(mission.reward)", systemImage: "star.fill")
+                GlossyLabel("+\(mission.reward)", icon: .star, iconSize: 15, spacing: 3)
                     .foregroundStyle(TiltFuseColors.rushOrange)
-                if done { Image(systemName: "checkmark.circle.fill").foregroundStyle(TiltFuseColors.mint) }
+                if done { GlossyArtImage(.check, size: 16).accessibilityHidden(true) }
             }
             .font(.system(.caption, design: .rounded, weight: .heavy))
             Text(mission.title(language))
@@ -156,8 +155,9 @@ struct CollectionView: View {
                     .foregroundStyle(TiltFuseColors.rushBlue)
             }
             .font(.system(.headline, design: .rounded, weight: .heavy))
-            Label((progress.hasShield ? CollectionCopy.shield : .spentShield).text(language),
-                  systemImage: progress.hasShield ? "shield.fill" : "shield")
+            GlossyLabel((progress.hasShield ? CollectionCopy.shield : .spentShield).text(language),
+                        icon: .shield, iconSize: 18)
+                .opacity(progress.hasShield ? 1 : 0.72)
                 .foregroundStyle(TiltFuseColors.mutedInk)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach([3, 7, 14, 30, 60, 100], id: \.self) { days in
@@ -174,9 +174,14 @@ struct CollectionView: View {
         let item = Cosmetic.all.first { $0.gate == .streak(days) }
         let reward = days == 100 ? CollectionCopy.legend.text(language) : (item?.name(language) ?? "+5 ★")
         return HStack(spacing: 8) {
-            Image(systemName: earned ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(earned ? TiltFuseColors.mint : TiltFuseColors.mutedInk)
-                .accessibilityLabel(earned ? language(.missionDone) : language(.pending))
+            if earned {
+                GlossyArtImage(.check, size: 18)
+                    .accessibilityLabel(language(.missionDone))
+            } else {
+                Image(systemName: "circle")
+                    .foregroundStyle(TiltFuseColors.mutedInk)
+                    .accessibilityLabel(language(.pending))
+            }
             Text(language(.streakDays, language.number(Int64(days)))).monospacedDigit()
             Spacer(minLength: 2)
             Text(reward).multilineTextAlignment(.trailing)
@@ -215,9 +220,8 @@ struct CollectionView: View {
                     ArcadeFeedback.click()
                     focused = store.progress.wearing(category)
                 } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: category.symbol)
-                            .font(.system(.footnote, design: .rounded, weight: .bold))
+                    HStack(spacing: 6) {
+                        GlossyArtImage(asset: category.glossyAsset, size: 20, fallbackSymbol: category.symbol)
                             .accessibilityHidden(true)
                         Text(category.name(language))
                             .font(.system(.subheadline, design: .rounded, weight: .heavy))
@@ -244,8 +248,7 @@ struct CollectionView: View {
                 ArcadeFeedback.click()
                 store.equip(item)
             } label: {
-                Label(language(selected ? .themeSelected : .themeEquip),
-                      systemImage: selected ? "checkmark.circle.fill" : "checkmark.circle")
+                GlossyLabel(language(selected ? .themeSelected : .themeEquip), icon: .check, iconSize: 18)
                     .font(.system(.subheadline, design: .rounded, weight: .heavy))
                     .foregroundStyle(selected ? TiltFuseColors.mint : .white)
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -297,7 +300,7 @@ struct CollectionView: View {
     }
 
     private func requirement(_ text: String) -> some View {
-        Label(text, systemImage: "lock.fill")
+        GlossyLabel(text, icon: .lock, iconSize: 16)
             .font(.system(.subheadline, design: .rounded, weight: .bold))
             .foregroundStyle(TiltFuseColors.mutedInk)
             .multilineTextAlignment(.center)
@@ -322,11 +325,11 @@ struct CollectionView: View {
                         .font(.system(.caption, design: .rounded, weight: .heavy))
                         .fixedSize(horizontal: false, vertical: true)
                     if !owned {
-                        Label(lockText(item), systemImage: "lock.fill")
+                        GlossyLabel(lockText(item), icon: .lock, iconSize: 13, spacing: 4)
                             .font(.system(.caption2, design: .rounded, weight: .bold))
                             .fixedSize(horizontal: false, vertical: true)
                     } else if worn {
-                        Image(systemName: "checkmark.circle.fill").accessibilityLabel(language(.themeSelected))
+                        GlossyArtImage(.check, size: 16).accessibilityLabel(language(.themeSelected))
                     }
                 }
                 .multilineTextAlignment(.leading)
@@ -346,11 +349,14 @@ struct CollectionView: View {
         case .block(let theme):
             ThemedBlockFace(color: .violet, theme: theme)
         case .trail(let style):
-            Image(uiImage: CosmeticArt.ribbon(style).image).resizable().frame(width: 11, height: 34).rotationEffect(.degrees(36))
+            Image(uiImage: CosmeticArt.ribbon(style).image).resizable().scaledToFit()
+                .frame(width: 14, height: 32).rotationEffect(.degrees(36))
         case .burst(let style):
-            Image(uiImage: CosmeticArt.particle(style).image).resizable().frame(width: 21, height: 21)
+            Image(uiImage: CosmeticArt.particle(style).image).resizable().scaledToFit()
+                .frame(width: 28, height: 28)
         case .field(let style):
-            Image(uiImage: CosmeticArt.fieldPreview(style)).resizable()
+            Image(uiImage: CosmeticArt.fieldPreview(style)).resizable().scaledToFill()
+                .frame(width: 31, height: 31)
                 .background(TiltFuseColors.sky).clipShape(RoundedRectangle(cornerRadius: 7))
         }
     }

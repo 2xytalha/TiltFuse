@@ -26,7 +26,11 @@ struct CosmeticPreview: View {
                 case .burst(let style):
                     explosion(style, side: min(size.width, size.height))
                 case .field(let style):
-                    Image(uiImage: CosmeticArt.fieldPreview(style)).resizable()
+                    Image(uiImage: CosmeticArt.fieldPreview(style))
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: size.width, height: size.height)
+                        .clipped()
                     blocks(theme, width: size.width, height: size.height * 0.62)
                 }
             }
@@ -60,7 +64,7 @@ struct CosmeticPreview: View {
         let side = min(48, height * 0.44)
         return ZStack(alignment: .bottom) {
             Image(uiImage: CosmeticArt.ribbon(style).image).resizable()
-                .frame(width: side * 0.44, height: height)
+                .frame(width: side * 0.46, height: height)
                 .offset(y: -side * 0.36)
             ThemedBlockFace(color: .blue, theme: theme).frame(width: side, height: side)
         }
@@ -70,19 +74,25 @@ struct CosmeticPreview: View {
 
     private func explosion(_ style: BurstStyle, side: CGFloat) -> some View {
         let art = CosmeticArt.particle(style).image
-        let radius = side * (moving ? 0.40 : (animate ? 0.13 : 0.35))
+        let radius = side * (moving ? 0.38 : (animate ? 0.14 : 0.34))
         return ZStack {
+            Image(uiImage: art)
+                .resizable()
+                .scaledToFit()
+                .frame(width: side * 0.78, height: side * 0.78)
+                .scaleEffect(moving ? 1.05 : 0.72)
+                .opacity(moving ? 0.72 : 0.34)
             ForEach(0..<8, id: \.self) { index in
-                Image(uiImage: art).resizable()
-                    .frame(width: side * 0.15, height: side * 0.15)
+                Image(uiImage: art).resizable().scaledToFit()
+                    .frame(width: side * 0.18, height: side * 0.18)
                     .rotationEffect(.degrees(moving ? 70 : 0))
                     .offset(y: -radius)
                     .rotationEffect(.degrees(Double(index * 45)))
-                    .opacity(moving ? 0.58 : 1)
+                    .opacity(moving ? 0.58 : 0.95)
             }
             ThemedBlockFace(color: .coral, theme: theme)
-                .frame(width: side * 0.48, height: side * 0.48)
-                .scaleEffect(moving ? 0.72 : 1)
+                .frame(width: side * 0.46, height: side * 0.46)
+                .scaleEffect(moving ? 0.74 : 1)
         }
         .animation(animate ? .easeOut(duration: 1.05).repeatForever(autoreverses: false) : nil, value: moving)
     }

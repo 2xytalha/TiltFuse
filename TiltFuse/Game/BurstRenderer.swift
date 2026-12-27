@@ -1,38 +1,44 @@
 import SpriteKit
 
-/// Reuses a bounded set of render-only emitters.
+/// Reuses a bounded set of render-only emitters and brief burst flash sprites.
 @MainActor
 final class BurstRenderer {
     private struct Active {
         let emitter: SKEmitterNode
+        let flash: SKSpriteNode?
         let end: Double
     }
 
-    private static let classicTexture = BurstRenderer.makeShardTexture()
-
     private var available: [SKEmitterNode] = []
+    private var availableFlashes: [SKSpriteNode] = []
     private var active: [Active] = []
     private var time = 0.0
     var style: BurstStyle {
         didSet {
             guard style != oldValue else { return }
-            // Style is captured at scene creation. Update any pooled emitters
-            // without allocating extra emitters or changing cleanup timing.
+            // Style is captured at scene creation. Update any pooled nodes
+            // without allocating extra nodes or changing cleanup timing.
             for emitter in available { applyStyle(to: emitter) }
+            for flash in availableFlashes { applyStyle(to: flash) }
         }
     }
 
     init(style: BurstStyle = .classic) {
         self.style = style
         available.reserveCapacity(JuiceTuning.particlePoolCapacity)
+        availableFlashes.reserveCapacity(JuiceTuning.particlePoolCapacity)
     }
 
     func configure(style: BurstStyle) {
         self.style = style
-        // Warm the existing bounded pool outside play. Allocating emitters
+        // Warm the existing bounded pools outside play. Allocating emitters
         // mid-combo would reintroduce a hitch on large simultaneous clears.
         while available.count + active.count < JuiceTuning.particlePoolCapacity {
             available.append(makeEmitter())
+        }
+        let activeFlashes = active.reduce(0) { $0 + ($1.flash == nil ? 0 : 1) }
+        while availableFlashes.count + activeFlashes < JuiceTuning.particlePoolCapacity {
+            availableFlashes.append(makeFlash())
         }
     }
 
@@ -43,8 +49,9 @@ final class BurstRenderer {
         emitter.particleLifetimeRange = CGFloat(JuiceTuning.shardLifetimeRange)
         emitter.particleAlphaSequence = SKKeyframeSequence(
             keyframeValues: [1.0, 0.82, 0.0], times: [0, 0.35, 1])
-        emitter.particleScaleRange = 0.52
-        emitter.particleScaleSpeed = -0.6
+        emitter.particleSize = CGSize(width: 24, height: 24)
+        emitter.particleScaleRange = 0.42
+        emitter.particleScaleSpeed = -0.82
         emitter.particleRotationRange = .pi * 2
         emitter.particlePositionRange = CGVector(dx: BlockNode.side * 0.64, dy: BlockNode.side * 0.64)
         emitter.zPosition = 22
@@ -52,13 +59,27 @@ final class BurstRenderer {
         return emitter
     }
 
+    private func makeFlash() -> SKSpriteNode {
+        let flash = SKSpriteNode(texture: CosmeticArt.particle(style).texture)
+        flash.size = CGSize(width: BlockNode.side * 1.18, height: BlockNode.side * 1.18)
+        flash.zPosition = 21.5
+        applyStyle(to: flash)
+        return flash
+    }
+
     private func applyStyle(to emitter: SKEmitterNode) {
-        let texture = style == .classic ? Self.classicTexture : CosmeticArt.particle(style).texture
-        emitter.particleTexture = texture
-        emitter.particleColorBlendFactor = style == .classic ? 1 : 0
+        emitter.particleTexture = CosmeticArt.particle(style).texture
+        emitter.particleSize = CGSize(width: 24, height: 24)
+        emitter.particleColorBlendFactor = style == .classic ? 0.35 : 0
         emitter.particleRotationSpeed = style == .confetti ? 13 : (style == .lotus ? 3 : 7)
         emitter.yAcceleration = style == .confetti ? -410 : (style == .supernova ? -55 : -280)
-        emitter.particleScale = style == .corona ? 0.67 : 0.52
+        emitter.particleScale = style == .corona ? 1.12 : 0.92
+    }
+
+    private func applyStyle(to flash: SKSpriteNode) {
+        flash.texture = CosmeticArt.particle(style).texture
+        flash.size = CGSize(width: BlockNode.side * 1.18, height: BlockNode.side * 1.18)
+        flash.colorBlendFactor = style == .classic ? 0.25 : 0
     }
 
     func burst(in parent: SKNode, at position: CGPoint, color: SKColor,
@@ -83,48 +104,54 @@ final class BurstRenderer {
         emitter.particleSpeedRange = reduceMotion ? 20 : 52
         parent.addChild(emitter)
         emitter.resetSimulation()
-        active.append(Active(emitter: emitter, end: time + JuiceTuning.shardCleanupTime))
+
+        var flashNode: SKSpriteNode?
+        if !reduceMotion, budget != .economical, let flash = availableFlashes.popLast() {
+            if flash.parent != nil { flash.removeFromParent() }
+            flash.removeAllActions()
+            flash.position = position
+            flash.color = color
+            flash.alpha = 0.88
+            flash.setScale(0.42)
+            flash.zRotation = CGFloat(level % 4) * (.pi / 8)
+            parent.addChild(flash)
+            flash.run(.group([
+                .scale(to: 1.08, duration: 0.22),
+                .fadeOut(withDuration: 0.22)
+            ]))
+            flashNode = flash
+        }
+
+        active.append(Active(emitter: emitter, flash: flashNode, end: time + JuiceTuning.shardCleanupTime))
     }
 
     func advance(by delta: Double) {
         time += max(0, delta)
         for index in active.indices.reversed() where time >= active[index].end {
-            recycle(active.remove(at: index).emitter)
+            let entry = active.remove(at: index)
+            recycle(entry.emitter, flash: entry.flash)
         }
     }
 
     func clear() {
-        for burst in active { recycle(burst.emitter) }
+        for entry in active { recycle(entry.emitter, flash: entry.flash) }
         active.removeAll(keepingCapacity: true)
         time = 0
     }
 
-    private func recycle(_ emitter: SKEmitterNode) {
+    private func recycle(_ emitter: SKEmitterNode, flash: SKSpriteNode?) {
         emitter.removeAllActions()
         emitter.particleBirthRate = 0
         emitter.resetSimulation()
         emitter.removeFromParent()
         applyStyle(to: emitter)
         available.append(emitter)
-    }
-
-    private static func makeShardTexture() -> SKTexture {
-        // An angular shard with a brighter edge. Premultiplied white pixels
-        // let the emitter tint the entire shard with its source block color.
-        let rows = [
-            "............", ".........#..", ".......###..", ".....####+..",
-            "...#####++..", ".######++...", "..####+++...", "...##+++....",
-            "....+++.....", ".....+......", "............", "............"
-        ]
-        var bytes: [UInt8] = []
-        for row in rows {
-            for pixel in row {
-                let alpha: UInt8 = pixel == "#" ? 255 : pixel == "+" ? 150 : 0
-                bytes.append(contentsOf: [alpha, alpha, alpha, alpha])
-            }
+        if let flash {
+            flash.removeAllActions()
+            flash.alpha = 0
+            flash.removeFromParent()
+            applyStyle(to: flash)
+            availableFlashes.append(flash)
         }
-        let texture = SKTexture(data: Data(bytes), size: CGSize(width: 12, height: 12))
-        texture.filteringMode = .linear
-        return texture
     }
 }

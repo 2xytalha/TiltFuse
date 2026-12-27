@@ -37,6 +37,24 @@ enum ArcadeTextures {
         if let cached = tiles[key] { return cached }
         let tint = BlockNode.tint(color)
         let image = raster(size: tileSize, scale: 3) { context in
+            if let assetName = GlossyAssets.blockAsset(theme: theme, color: color) {
+                if let source = UIImage(named: assetName)?.cgImage {
+                    let trimmed = trimmedBlock(source)
+                    let dest = GlossyRasterLayout.blockDestination(
+                        trimmedWidth: Double(trimmed.width),
+                        trimmedHeight: Double(trimmed.height),
+                        tileSide: Double(tileSide),
+                        padding: Double(padding)
+                    )
+                    context.interpolationQuality = .high
+                    context.draw(trimmed, in: CGRect(x: dest.x, y: dest.y,
+                                                     width: dest.width, height: dest.height))
+                    return
+                }
+                #if DEBUG
+                assertionFailure("Missing Glossy Arcade block asset: \(assetName)")
+                #endif
+            }
             if theme != .classic {
                 drawAlternate(context, tint: tint, theme: theme)
                 return
@@ -307,29 +325,12 @@ enum ArcadeTextures {
                color: .white, width: 2.1)
     }
 
-    // Rasterize into an explicit 8-bit sRGB premultiplied RGBA CGContext
-    // (matching tiles, sparkles and board) instead of UIGraphicsImageRenderer's
-    // automatic monochrome/wide-gamut backing store, which can render blank
-    // under SpriteKit Metal color blending on iPad.
-    static let ribbon: SKTexture = render(size: CGSize(width: 64, height: 320), scale: 2) { context in
-        // Flip Y to match UIKit top-down path coordinates: narrow transparent
-        // tip at the top (y = 0) and wide opaque base at the bottom (y = 320).
-        context.translateBy(x: 0, y: 320)
-        context.scaleBy(x: 1, y: -1)
-        context.move(to: CGPoint(x: 0, y: 320))
-        context.addCurve(to: CGPoint(x: 32, y: 0), control1: CGPoint(x: 2, y: 162),
-                         control2: CGPoint(x: 22, y: 56))
-        context.addCurve(to: CGPoint(x: 64, y: 320), control1: CGPoint(x: 42, y: 56),
-                         control2: CGPoint(x: 62, y: 162))
-        context.closePath()
-        context.clip()
-        guard let ramp = gradient([.white.withAlphaComponent(0), .white.withAlphaComponent(0.23),
-                                   .white.withAlphaComponent(0.48), .white.withAlphaComponent(0.72)]) else { return }
-        context.drawLinearGradient(ramp, start: .zero, end: CGPoint(x: 0, y: 320), options: [])
+    static var ribbon: SKTexture {
+        CosmeticArt.ribbon(.classic).texture
     }
 
     static func ribbon(_ style: TrailStyle) -> SKTexture {
-        style == .classic ? ribbon : CosmeticArt.ribbon(style).texture
+        CosmeticArt.ribbon(style).texture
     }
 
     static let sparkle = render(size: CGSize(width: 16, height: 16), scale: 2) { context in
@@ -346,7 +347,19 @@ enum ArcadeTextures {
     static func board(size: CGSize, style: FieldStyle = .classic) -> SKTexture {
         if let backdrop, backdrop.size == size, backdrop.style == style { return backdrop.texture }
         let texture = render(size: size, scale: 2) { context in
-            if style != .classic { CosmeticArt.drawField(style, context: context, size: size) }
+            if let field = CosmeticArt.fieldCGImage(style) {
+                let dest = GlossyRasterLayout.aspectFill(
+                    sourceWidth: Double(field.width),
+                    sourceHeight: Double(field.height),
+                    targetWidth: Double(size.width),
+                    targetHeight: Double(size.height)
+                )
+                context.interpolationQuality = .high
+                context.draw(field, in: CGRect(x: dest.x, y: dest.y,
+                                               width: dest.width, height: dest.height))
+                return
+            }
+            // Safe Release fallback if a field asset is unavailable.
             let pitch = CGFloat(BlockLayout.side) * 0.5
             let lines = CGMutablePath()
             for x in stride(from: size.width.truncatingRemainder(dividingBy: pitch) / 2,
@@ -362,6 +375,36 @@ enum ArcadeTextures {
         }
         backdrop = (size, style, texture)
         return texture
+    }
+
+    private static func trimmedBlock(_ source: CGImage) -> CGImage {
+        let width = source.width
+        let height = source.height
+        guard width > 0, height > 0 else { return source }
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        guard let context = CGContext(data: &pixels, width: width, height: height,
+                                      bitsPerComponent: 8, bytesPerRow: width * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            return source
+        }
+        context.draw(source, in: CGRect(x: 0, y: 0, width: width, height: height))
+        var minX = width
+        var minY = height
+        var maxX = -1
+        var maxY = -1
+        for y in 0..<height {
+            let row = y * width * 4
+            for x in 0..<width where pixels[row + x * 4 + 3] > 8 {
+                if x < minX { minX = x }
+                if x > maxX { maxX = x }
+                if y < minY { minY = y }
+                if y > maxY { maxY = y }
+            }
+        }
+        guard maxX >= minX, maxY >= minY else { return source }
+        let cropRect = CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
+        return context.makeImage()?.cropping(to: cropRect) ?? source
     }
 
     private static let clearPixel = SKTexture(data: Data([0, 0, 0, 0]), size: CGSize(width: 1, height: 1))

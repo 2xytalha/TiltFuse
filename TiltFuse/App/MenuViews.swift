@@ -41,14 +41,10 @@ struct SettingsRow: View {
             open()
         } label: {
             HStack(spacing: 10) {
-                Group {
-                    if item == .language { Text("🌍") }
-                    else { Image(systemName: "info.circle.fill") }
-                }
-                    .font(.title2)
-                    .foregroundStyle(TiltFuseColors.dailyInk)
+                GlossyArtImage(item == .language ? .globe : .info, size: 28)
                     .frame(width: 36, height: 36)
                     .background(TiltFuseColors.iris, in: RoundedRectangle(cornerRadius: 12))
+                    .accessibilityHidden(true)
                 Text(title)
                     .font(.system(.headline, design: .rounded, weight: .heavy))
                 Spacer(minLength: 2)
@@ -90,15 +86,17 @@ struct MainMenu: View {
             TimelineView(.everyMinute) { context in
                 VStack(spacing: 0) {
                     GeometryReader { geo in
-                        let wide = geo.size.width > geo.size.height * 1.25 && geo.size.width > 610 && !typeSize.isAccessibilitySize
-                        // Restore the original artwork proportions. Only an expanded
-                        // saved game gets a small viewport-dependent height adjustment.
-                        let availableWidth = geo.size.width * (wide ? 0.49 : 0.98)
-                        let originalSide = min(availableWidth, max(min(availableWidth, 305),
-                                               geo.size.height * (wide ? 0.94 : 0.68)), 570)
                         let optionsVisible = savedEndless != nil && endlessExpanded && !typeSize.isAccessibilitySize
-                        let expandedFit = max(min(availableWidth, 270),
-                                              (geo.size.height - 62) / (wide ? 1.0 : 1.47))
+                        let placement = HomeMenuPlacement.compute(
+                            width: Double(geo.size.width),
+                            height: Double(geo.size.height),
+                            accessibility: typeSize.isAccessibilitySize,
+                            optionsVisible: optionsVisible,
+                            hasAnnouncement: !menuUX.pendingAnnouncements.isEmpty
+                        )
+                        let wide = placement.wide
+                        let originalSide = CGFloat(placement.originalSide)
+                        let expandedFit = CGFloat(placement.expandedFit)
                         let side = optionsVisible ? min(originalSide, expandedFit) : originalSide
                         let layout = wide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
                         ScrollViewReader { proxy in
@@ -111,9 +109,11 @@ struct MainMenu: View {
                                     layout {
                                         wordmark
                                             .frame(width: side * 0.96, height: side * 0.47)
-                                        modes(now: context.date, side: side)
+                                        modes(now: context.date, side: side,
+                                              expandedBottomGap: CGFloat(placement.expandedBottomGap))
                                             .frame(width: side)
                                     }
+                                    .padding(.top, CGFloat(placement.topShift))
                                     .frame(maxWidth: .infinity, minHeight: geo.size.height)
                                 }
                                 .frame(maxWidth: 1040)
@@ -199,7 +199,7 @@ struct MainMenu: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func modes(now: Date, side: CGFloat) -> some View {
+    private func modes(now: Date, side: CGFloat, expandedBottomGap: CGFloat) -> some View {
         let today = DailyChallenge(date: now)
         let large = typeSize.isAccessibilitySize
         let layout = large ? AnyLayout(VStackLayout(spacing: 18)) : AnyLayout(ZStackLayout())
@@ -241,7 +241,7 @@ struct MainMenu: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, large ? 0 : -10)
-                .padding(.bottom, 4)
+                .padding(.bottom, max(4, expandedBottomGap))
                 .id("saveOptions")
             }
         }
@@ -250,14 +250,13 @@ struct MainMenu: View {
     private func homeUtilities(now: Date) -> some View {
         let unlocked = menuUX.isUnlocked(.weekly)
         let challenge = WeeklyChallenge(date: now)
+        let large = typeSize.isAccessibilitySize
         return HStack(alignment: .top) {
             Button {
                 ArcadeFeedback.click()
                 openSettings()
             } label: {
-                Image(systemName: "gearshape.fill")
-                    .font(.system(size: 21, weight: .heavy))
-                    .foregroundStyle(TiltFuseColors.rushBlue)
+                GlossyArtImage(.gear, size: 30, fallbackSymbol: "gearshape.fill")
                     .frame(width: 44, height: 44)
                     .arcadeCard(15, fill: TiltFuseColors.sky, accent: TiltFuseColors.electric)
             }
@@ -270,19 +269,20 @@ struct MainMenu: View {
                     ArcadeFeedback.click()
                     openWeekly()
                 } label: {
-                    VStack(spacing: 2) {
-                        Image(systemName: "trophy.fill")
-                            .font(.system(size: 23, weight: .black))
-                            .foregroundStyle(TiltFuseColors.rushOrange)
+                    ZStack(alignment: .bottom) {
+                        GlossyArtImage(.weeklyButton, size: large ? 74 : 62, fallbackSymbol: "trophy.fill")
                         Text(WeeklyCopy.short.text(language))
-                            .font(.system(.caption, design: .rounded, weight: .black))
-                            .lineLimit(1).minimumScaleFactor(0.65)
+                            .font(large ? .caption.weight(.black) : .system(size: 11, weight: .black, design: .rounded))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.62)
                             .foregroundStyle(TiltFuseColors.ink)
+                            .padding(.horizontal, 6)
+                            .frame(maxWidth: large ? 70 : 58)
+                            .padding(.bottom, large ? 6 : 5)
                     }
-                    .padding(.horizontal, 8)
-                    .frame(minWidth: 58, minHeight: 52)
-                    .background(TiltFuseColors.goldRamp, in: RoundedRectangle(cornerRadius: 15))
-                    .arcadeGloss(cornerRadius: 15)
+                    .frame(width: large ? 74 : 62, height: large ? 74 : 62)
+                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    .shadow(color: TiltFuseColors.rushOrange.opacity(0.28), radius: 4, y: 3)
                 }
                 .buttonStyle(ArcadePressStyle(cornerRadius: 15))
                 .menuBadgeDot(challenge.weekUTC > menuUX.badgeRecord.seenWeeklyUTC ||
@@ -434,11 +434,9 @@ struct LobbyDock: View {
                     .shadow(color: TiltFuseColors.ink.opacity(0.19), radius: 1, y: 2)
                     .overlay(alignment: .topTrailing) {
                         if !enabled {
-                            Image(systemName: "lock.fill")
-                                .font(.system(size: 11, weight: .heavy))
-                                .foregroundStyle(Color.white)
-                                .padding(4)
-                                .background(TiltFuseColors.ink, in: Circle())
+                            GlossyArtImage(.lock, size: 15, fallbackSymbol: "lock.fill")
+                                .padding(3)
+                                .background(TiltFuseColors.ink.opacity(0.85), in: Circle())
                         }
                     }
                     .menuBadgeDot(badge && enabled, label: language(.newBadge))
@@ -546,10 +544,8 @@ private struct DashboardGlyph: View {
         RoundedRectangle(cornerRadius: 14, style: .continuous)
             .fill(ramp)
             .overlay {
-                Image(systemName: symbol)
-                    .font(.system(size: size >= 44 ? 17 : 15, weight: .heavy))
-                    .foregroundStyle(TiltFuseColors.ink)
-                    .frame(width: size - 12, height: size - 12)
+                GlossyArtImage(symbol: symbol, size: size - 14)
+                    .frame(width: size - 10, height: size - 10)
                     .background(.white, in: RoundedRectangle(cornerRadius: 10))
             }
             .frame(width: size, height: size)
@@ -576,11 +572,9 @@ struct DashboardShortcut: View {
             action()
         } label: {
             VStack(spacing: 5) {
-                Image(systemName: symbol)
-                    .font(.system(size: 25, weight: .heavy))
-                    .foregroundStyle(ramp)
-                    .shadow(color: .black.opacity(0.4), radius: 1, y: 2)
-                    .frame(width: 40, height: 30)
+                GlossyArtImage(symbol: symbol, size: 30)
+                    .shadow(color: .black.opacity(0.32), radius: 1, y: 2)
+                    .frame(width: 40, height: 32)
                     .menuBadgeDot(badge && !isNew, label: language(.newBadge))
                     .menuNewPill(isNew, label: language(.newBadge))
                     .accessibilityHidden(true)
@@ -611,7 +605,7 @@ private struct DashboardAction: View {
             ArcadeFeedback.click()
             action()
         } label: {
-            Label(title, systemImage: symbol)
+            GlossyLabel(title, symbol: symbol, iconSize: 18)
                 .font(.system(.subheadline, design: .rounded, weight: .heavy))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(TiltFuseColors.ink)
@@ -682,10 +676,11 @@ private struct ArcadeMode: View {
             start(mode)
         } label: {
             VStack(spacing: large ? 6 : side * 0.006) {
-                Image(systemName: symbol)
-                    .font(.system(size: min(50, side * (endless ? 0.075 : 0.092)), weight: .black))
-                    .foregroundStyle(mode == .blitz ? TiltFuseColors.gold : Color.white)
-                    .shadow(color: .black.opacity(0.48), radius: 1, y: 2)
+                GlossyArtImage(mode.glossyIcon,
+                               size: large ? 40 : min(52, side * (endless ? 0.095 : 0.112)),
+                               fallbackSymbol: symbol)
+                    .shadow(color: .black.opacity(0.38), radius: 2, y: 2)
+                    .accessibilityHidden(true)
                 Text(title.uppercased(with: language.locale))
                     .font(large ? .title.bold() : .system(size: side * (endless ? 0.083 : 0.072), weight: .black, design: .rounded))
                     .lineLimit(large ? nil : 1)
@@ -703,7 +698,8 @@ private struct ArcadeMode: View {
                             Label(language(.resume), systemImage: expanded ? "chevron.up" : "chevron.down")
                         }
                         if record > 0 {
-                            Label(language.number(Int64(record)), systemImage: "trophy.fill")
+                            GlossyLabel(language.number(Int64(record)), icon: .trophy,
+                                        iconSize: large ? 16 : min(16, side * 0.038), spacing: 4)
                         }
                     }
                     .font(large ? .footnote.bold() : .system(size: min(16, side * 0.034), weight: .heavy, design: .rounded))
@@ -805,10 +801,10 @@ struct AudioLevels: View {
                 }
             } label: {
                 HStack(spacing: 10) {
-                    Image(systemName: "waveform")
-                        .foregroundStyle(TiltFuseColors.rushBlue)
+                    GlossyArtImage(.speaker, size: 26, fallbackSymbol: "waveform")
                         .frame(width: 36, height: 36)
                         .background(TiltFuseColors.sky, in: RoundedRectangle(cornerRadius: 12))
+                        .accessibilityHidden(true)
                     Text(language(.audio))
                         .font(.system(.headline, design: .rounded, weight: .heavy))
                         .foregroundStyle(TiltFuseColors.ink)
@@ -843,10 +839,10 @@ private struct VolumeTrack: View {
     var body: some View {
         VStack(spacing: 2) {
             HStack(spacing: 9) {
-                Image(systemName: symbol)
-                    .foregroundStyle(tint)
+                GlossyArtImage(symbol: symbol, size: 24)
                     .frame(width: 32, height: 32)
                     .background(tint.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
+                    .accessibilityHidden(true)
                 Text(title)
                     .foregroundStyle(TiltFuseColors.ink)
                 Spacer()
@@ -909,7 +905,7 @@ struct MenuAction: View {
             ArcadeFeedback.click()
             action()
         } label: {
-            Label(title, systemImage: symbol)
+            GlossyLabel(title, symbol: symbol, iconSize: 20)
                 .font(.system(.headline, design: .rounded, weight: .heavy))
                 .foregroundStyle(primary ? Color.white : TiltFuseColors.ink)
                 .shadow(color: primary ? .black.opacity(0.22) : .clear, radius: 1, y: 2)
@@ -970,10 +966,10 @@ struct TiltOptions: View {
                 expanded.toggle()
             } label: {
                 HStack(spacing: 10) {
-                    Image(systemName: "gyroscope")
-                        .foregroundStyle(TiltFuseColors.mint)
+                    GlossyArtImage(.gyroscope, size: 26, fallbackSymbol: "gyroscope")
                         .frame(width: 36, height: 36)
                         .background(TiltFuseColors.mintWash, in: RoundedRectangle(cornerRadius: 12))
+                        .accessibilityHidden(true)
                     Text(language(.tilt))
                         .font(.system(.headline, design: .rounded, weight: .heavy))
                     Spacer()

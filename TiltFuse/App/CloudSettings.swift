@@ -17,7 +17,7 @@ struct CloudSettings: View {
                         .font(.system(.headline, design: .rounded, weight: .heavy))
                         .tint(TiltFuseColors.mint).disabled(cloud.busy)
                     Text(CloudCopy.detail.text(language))
-                    Label(CloudCopy.spend.text(language), systemImage: "star.fill")
+                    GlossyLabel(CloudCopy.spend.text(language), icon: .star, iconSize: 16)
                         .foregroundStyle(TiltFuseColors.mutedInk)
                 }
                 .font(.system(.subheadline, design: .rounded, weight: .medium))

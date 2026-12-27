@@ -13,13 +13,13 @@ struct RoundRewards: View {
             HStack {
                 Text(language(.roundReward))
                 Spacer()
-                Label("+" + language.number(Int64(manager.roundStars)), systemImage: "star.fill")
+                GlossyLabel("+" + language.number(Int64(manager.roundStars)), icon: .star, iconSize: 18, spacing: 4)
                     .foregroundStyle(TiltFuseColors.rushOrange)
             }.font(.system(.headline, design: .rounded, weight: .heavy))
             if !manager.newRecord && best > 0 && best >= manager.score {
                 let deficit = best - manager.score
                 let required = deficit == Int64.max ? deficit : deficit + 1
-                Label(language(.nearBest, language.number(required)), systemImage: "flag.fill")
+                GlossyLabel(language(.nearBest, language.number(required)), icon: .trophy, iconSize: 16)
             }
             if let goal = nearestMission(progress) {
                 let count = progress.progress(for: goal)
@@ -31,7 +31,7 @@ struct RoundRewards: View {
                 ProgressView(value: shown ? Double(count) : 0, total: Double(goal.target))
                     .tint(TiltFuseColors.mint).accessibilityHidden(true)
             } else {
-                Label(language(.allMissionsDone), systemImage: "checkmark.seal.fill")
+                GlossyLabel(language(.allMissionsDone), icon: .check, iconSize: 18)
             }
             if let next = nextReward(progress) {
                 Text(next)

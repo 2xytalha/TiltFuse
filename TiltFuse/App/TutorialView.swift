@@ -121,15 +121,16 @@ private struct TutorialGuideCard: View {
 
     private var starsVisual: some View {
         VStack(spacing: 12) {
-            Image(systemName: "star.circle.fill")
-                .font(.system(size: 52, weight: .bold))
-                .foregroundStyle(TiltFuseColors.gold)
+            GlossyArtImage(.star, size: 56, fallbackSymbol: "star.circle.fill")
                 .accessibilityHidden(true)
             HStack(spacing: 8) {
-                guidePill(language(.loginBonus), symbol: "calendar", fill: TiltFuseColors.sky, ink: TiltFuseColors.rushBlue)
-                guidePill(CollectionCopy.missionsTab.text(language), symbol: "checklist", fill: TiltFuseColors.mintWash, ink: TiltFuseColors.mint)
+                guidePill(language(.loginBonus), asset: GlossyIcon.daily.assetName,
+                          fill: TiltFuseColors.sky, ink: TiltFuseColors.rushBlue)
+                guidePill(CollectionCopy.missionsTab.text(language), asset: GlossyIcon.collection.assetName,
+                          fill: TiltFuseColors.mintWash, ink: TiltFuseColors.mint)
             }
-            guidePill(language(.blockThemes), symbol: "sparkles", fill: TiltFuseColors.cream, ink: TiltFuseColors.rushOrange)
+            guidePill(language(.blockThemes), asset: GlossyIcon.sparkles.assetName,
+                      fill: TiltFuseColors.cream, ink: TiltFuseColors.rushOrange)
         }
     }
 
@@ -139,10 +140,11 @@ private struct TutorialGuideCard: View {
             missionPreviewRow(CollectionCopy.medium.text(language), reward: "+2", progress: 0.7, done: false)
             missionPreviewRow(CollectionCopy.hard.text(language), reward: "+3", progress: 0.4, done: false)
             HStack(spacing: 6) {
-                Image(systemName: "gift.fill")
+                GlossyArtImage(.gift, size: 18, fallbackSymbol: "gift.fill")
+                    .accessibilityHidden(true)
                 Text(CollectionCopy.setBonus.text(language))
                 Spacer(minLength: 4)
-                Label("+1", systemImage: "star.fill")
+                GlossyLabel("+1", icon: .star, iconSize: 15, spacing: 3)
             }
             .font(.system(.caption, design: .rounded, weight: .heavy))
             .foregroundStyle(TiltFuseColors.rushOrange)
@@ -157,8 +159,8 @@ private struct TutorialGuideCard: View {
             HStack {
                 Text(tier).foregroundStyle(tint)
                 Spacer()
-                Label(reward, systemImage: "star.fill").foregroundStyle(TiltFuseColors.rushOrange)
-                if done { Image(systemName: "checkmark.circle.fill").foregroundStyle(TiltFuseColors.mint) }
+                GlossyLabel(reward, icon: .star, iconSize: 14, spacing: 3).foregroundStyle(TiltFuseColors.rushOrange)
+                if done { GlossyArtImage(.check, size: 16).accessibilityHidden(true) }
             }
             .font(.system(.caption, design: .rounded, weight: .heavy))
             ProgressView(value: progress).tint(tint).accessibilityHidden(true)
@@ -178,15 +180,15 @@ private struct TutorialGuideCard: View {
             .accessibilityHidden(true)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                 ForEach(CosmeticCategory.allCases, id: \.self) { category in
-                    guidePill(category.name(language), symbol: category.symbol,
+                    guidePill(category.name(language), asset: category.glossyAsset,
                               fill: TiltFuseColors.iris, ink: TiltFuseColors.dailyInk)
                 }
             }
         }
     }
 
-    private func guidePill(_ title: String, symbol: String, fill: Color, ink: Color) -> some View {
-        Label(title, systemImage: symbol)
+    private func guidePill(_ title: String, asset: String, fill: Color, ink: Color) -> some View {
+        GlossyLabel(title, asset: asset, iconSize: 18, spacing: 5)
             .font(.system(.caption, design: .rounded, weight: .heavy))
             .foregroundStyle(ink)
             .lineLimit(1).minimumScaleFactor(0.75)
@@ -373,10 +375,10 @@ private struct PracticeBoard: View {
             .position(x: unit * 3.5, y: unit * 0.7)
         HStack(spacing: 5) {
             ForEach(0..<5, id: \.self) { index in
-                Image(systemName: solved && index == 4 ? "heart" : "heart.fill")
+                GlossyArtImage(.heart, size: 22, fallbackSymbol: solved && index == 4 ? "heart" : "heart.fill")
+                    .opacity(solved && index == 4 ? 0.28 : 1)
             }
         }
-        .font(.title3).foregroundStyle(TiltFuseColors.pink)
         .position(x: unit * 3.5, y: unit * 2)
     }
 
@@ -392,16 +394,13 @@ private struct PracticeBoard: View {
             }
             ForEach(0..<12, id: \.self) { i in
                 let angle = Double(i) * Double.pi / 6
-                Image(systemName: "sparkle")
-                    .foregroundStyle(tint)
+                GlossyArtImage(.sparkles, size: 18, fallbackSymbol: "sparkle")
                     .offset(x: burst ? CGFloat(cos(angle)) * unit * 2.6 : 0,
                             y: burst ? CGFloat(sin(angle)) * unit * 2.6 : 0)
                     .opacity(burst ? 0 : 1)
             }
         }
-        Image(systemName: "checkmark.circle.fill")
-            .font(.system(size: unit * 1.4, weight: .bold))
-            .foregroundStyle(tint)
+        GlossyArtImage(.check, size: unit * 1.4, fallbackSymbol: "checkmark.circle.fill")
             .scaleEffect(burst || reduceMotion ? 1 : 0.5)
     }
 }

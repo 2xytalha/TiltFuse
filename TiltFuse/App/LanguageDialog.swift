@@ -35,7 +35,8 @@ struct LanguageDialog: View {
                                 .font(.system(.headline, design: .rounded, weight: .bold))
                             Spacer()
                             if selected {
-                                Image(systemName: "checkmark.circle.fill").font(.title3)
+                                GlossyArtImage(.check, size: 22, fallbackSymbol: "checkmark.circle.fill")
+                                    .accessibilityHidden(true)
                             }
                         }
                         .padding(.horizontal, 15)

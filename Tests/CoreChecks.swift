@@ -56,5 +56,6 @@ enum CoreChecks {
         MenuUXChecks.run()
         ReminderChecks.run()
         PerformanceChecks.run()
+        GlossyAssetChecks.run()
     }
 }
