@@ -114,7 +114,8 @@ struct MainMenu: View {
                                             .frame(width: side)
                                     }
                                     .padding(.top, CGFloat(placement.topShift))
-                                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                                    .frame(maxWidth: .infinity, minHeight: geo.size.height,
+                                           alignment: optionsVisible && !wide && menuUX.pendingAnnouncements.isEmpty ? .bottom : .center)
                                 }
                                 .frame(maxWidth: 1040)
                                 .frame(maxWidth: .infinity)

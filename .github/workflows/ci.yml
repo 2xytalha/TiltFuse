@@ -1,5 +1,7 @@
 name: DropRush! · Verify and unsigned IPA
 'on':
+  push:
+    branches: ['work/glossy-arcade-integration']
   workflow_dispatch:
     inputs:
       publish_release:
