@@ -34,9 +34,6 @@ struct CareerView: View {
                            accent: TiltFuseColors.mint)
                 hubTabs
                 profile
-                milestoneRewards
-                HStack(spacing: 8) { tools }
-                synchronization
                 HStack {
                     Text(CareerCopy.achievements.text(language)).accessibilityAddTraits(.isHeader)
                     Spacer()
@@ -50,6 +47,8 @@ struct CareerView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 achievementGroup(earned: true)
                 achievementGroup(earned: false)
+                HStack(spacing: 8) { tools }
+                synchronization
             }
         }
     }
@@ -83,43 +82,11 @@ struct CareerView: View {
     private var profile: some View {
         let summary = store.displayedSummary
         return VStack(spacing: 12) {
-            ZStack {
-                // A live level badge: real XP and level remain bound to the store.
-                Image(systemName: "shield.fill")
-                    .resizable().scaledToFit()
-                    .foregroundStyle(TiltFuseColors.goldRamp)
-                    .frame(width: 120, height: 124)
-                    .shadow(color: TiltFuseColors.rushOrange.opacity(0.60), radius: 2, y: 4)
-                Image(systemName: "shield.fill")
-                    .resizable().scaledToFit()
-                    .foregroundStyle(TiltFuseColors.endlessMenu)
-                    .frame(width: 96, height: 99)
-                Text(language.number(Int64(summary.level)))
-                    .font(.system(size: 44, weight: .black, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(Color.white)
-                    .shadow(color: TiltFuseColors.ink, radius: 1, y: 3)
-                    .offset(y: -4)
-            }
-            .accessibilityLabel(language(.level, String(summary.level)))
-            HStack(spacing: 8) {
-                profileFrame(summary.activeFrame, size: 38, unlocked: true)
-                    .accessibilityHidden(true)
-                Text(summary.title.text(language))
-                    .font(.system(.title3, design: .rounded, weight: .black))
-                    .multilineTextAlignment(.center)
-            }
-            GeometryReader { geo in
-                let fraction = CGFloat(min(1, max(0, summary.fraction)))
-                ZStack(alignment: .leading) {
-                    Capsule().fill(TiltFuseColors.sky)
-                    Capsule().fill(TiltFuseColors.springGreenRamp)
-                        .frame(width: geo.size.width * fraction)
-                    Capsule().strokeBorder(TiltFuseColors.rim, lineWidth: 1.5)
-                }
-            }
-            .frame(height: 18)
-            .accessibilityHidden(true)
+            levelShield(summary)
+            Text(summary.title.text(language))
+                .font(.system(.title3, design: .rounded, weight: .black))
+                .multilineTextAlignment(.center)
+            rankTrack(summary)
             Text(summary.level < 100
                  ? language.number(Int64(summary.xp)) + " / " + language.number(Int64(summary.nextXP)) + " XP"
                  : language.number(Int64(summary.xp)) + " XP")
@@ -139,74 +106,83 @@ struct CareerView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var milestoneRewards: some View {
-        let summary = store.displayedSummary
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(CareerCopy.levelRewards.text(language))
-                    .font(.system(.headline, design: .rounded, weight: .heavy))
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 4)
-                GlossyLabel(language.number(Int64(summary.milestoneStars)), icon: .star, iconSize: 18, spacing: 4)
-                    .font(.system(.headline, design: .rounded, weight: .heavy))
-                    .foregroundStyle(TiltFuseColors.rushOrange)
-                    .accessibilityLabel(CareerCopy.earnedStars.text(language) + ": " +
-                                        language.number(Int64(summary.milestoneStars)))
+    private func levelShield(_ summary: CareerSummary) -> some View {
+        ZStack {
+            if let rank = summary.activeFrame {
+                Image("GlossyRank\(rank)")
+                    .resizable().scaledToFit()
+                    .shadow(color: TiltFuseColors.ink.opacity(0.22), radius: 3, y: 4)
+            } else {
+                Image(systemName: "shield.fill")
+                    .resizable().scaledToFit()
+                    .foregroundStyle(TiltFuseColors.goldRamp)
+                    .frame(width: 120, height: 124)
+                    .shadow(color: TiltFuseColors.rushOrange.opacity(0.60), radius: 2, y: 4)
+                Image(systemName: "shield.fill")
+                    .resizable().scaledToFit()
+                    .foregroundStyle(TiltFuseColors.endlessMenu)
+                    .frame(width: 96, height: 99)
             }
-            if let next = summary.nextRewardLevel {
-                HStack {
-                    Text(CareerCopy.nextReward.text(language))
-                    Spacer(minLength: 4)
-                    Text(language(.levelShort, String(next)))
-                    GlossyLabel("+1", icon: .star, iconSize: 16, spacing: 4).foregroundStyle(TiltFuseColors.rushOrange)
-                }
-                .font(.system(.subheadline, design: .rounded, weight: .semibold))
-                .foregroundStyle(TiltFuseColors.mutedInk)
-            }
-            Divider()
-            Text(CareerCopy.profileFrames.text(language))
-                .font(.system(.subheadline, design: .rounded, weight: .heavy))
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: 8)], spacing: 10) {
-                ForEach(CareerSummary.frameLevels, id: \.self) { level in
-                    let unlocked = summary.level >= level
-                    VStack(spacing: 4) {
-                        profileFrame(level, size: 44, unlocked: unlocked)
-                        Text(language(.levelShort, String(level)))
-                            .font(.system(.caption, design: .rounded, weight: .heavy))
-                            .monospacedDigit()
-                    }
-                    .foregroundStyle(TiltFuseColors.ink)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityValue(unlocked ? CareerCopy.unlocked.text(language) : language(.levelShort, String(level)))
-                }
-            }
+            Text(language.number(Int64(summary.level)))
+                .font(.system(size: 42, weight: .black, design: .rounded))
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
+                .frame(width: 68)
+                .foregroundStyle(.white)
+                .shadow(color: TiltFuseColors.ink, radius: 1, y: 3)
+                .offset(y: summary.level >= 75 ? 2 : -4)
         }
-        .padding(16)
-        .arcadeCard(22)
+        .frame(width: 124, height: 124)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(language(.level, String(summary.level)))
     }
 
-    private func profileFrame(_ level: Int?, size: CGFloat, unlocked: Bool) -> some View {
-        let accent: Color
-        let icon: GlossyIcon
-        switch level {
-        case 25: accent = TiltFuseColors.rushOrange; icon = .trophy
-        case 50: accent = TiltFuseColors.electric; icon = .shield
-        case 75: accent = TiltFuseColors.pink; icon = .star
-        case 100: accent = TiltFuseColors.gold; icon = .trophy
-        default: accent = TiltFuseColors.gold; icon = .trophy
-        }
-        return GlossyArtImage(unlocked ? icon : .lock, size: size * 0.66)
-            .opacity(unlocked ? 1 : 0.62)
-            .frame(width: size, height: size)
-            .background(TiltFuseColors.cream, in: Circle())
-            .overlay(Circle().strokeBorder(unlocked ? accent : TiltFuseColors.rim,
-                                           lineWidth: level == 100 ? 4 : 2))
-            .overlay(alignment: .bottomTrailing) {
-                if unlocked && level != nil {
-                    GlossyArtImage(.check, size: 15)
-                        .background(.white, in: Circle())
+    private func rankTrack(_ summary: CareerSummary) -> some View {
+        let progress = CareerSummary.rankFraction(level: summary.level, progress: summary.fraction)
+        return GeometryReader { geo in
+            let side = min(44, geo.size.width / 5.5)
+            let width = max(0, geo.size.width - side / 2)
+            ZStack(alignment: .topLeading) {
+                Text(CareerCopy.profileFrames.text(language))
+                    .font(.system(.caption, design: .rounded, weight: .heavy))
+                    .lineLimit(1).minimumScaleFactor(0.65)
+                    .frame(width: max(1, width / 4 - side / 2 - 3), height: side, alignment: .leading)
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white)
+                    Capsule().fill(TiltFuseColors.springGreenRamp)
+                        .frame(width: width * CGFloat(progress))
+                    Capsule().strokeBorder(TiltFuseColors.rim, lineWidth: 1.5)
+                }
+                .frame(width: width, height: 10)
+                .offset(y: side + 3)
+                ForEach(CareerSummary.frameLevels, id: \.self) { level in
+                    let earned = summary.level >= level
+                    VStack(spacing: 0) {
+                        Image("GlossyRank\(level)")
+                            .resizable().scaledToFit()
+                            .frame(width: side, height: side)
+                            .saturation(earned ? 1 : 0.55)
+                            .opacity(earned ? 1 : 0.76)
+                            .overlay {
+                                Text(String(level))
+                                    .font(.system(size: side * (level == 100 ? 0.27 : 0.34),
+                                                  weight: .black, design: .rounded))
+                                    .foregroundStyle(.white)
+                                    .offset(y: level >= 75 ? 1 : -1)
+                            }
+                        Circle()
+                            .fill(earned ? TiltFuseColors.mint : Color.white)
+                            .overlay(Circle().strokeBorder(earned ? TiltFuseColors.ink : TiltFuseColors.rim, lineWidth: 2))
+                            .frame(width: 16, height: 16)
+                    }
+                    .position(x: width * CGFloat(level) / 100, y: (side + 16) / 2)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(language(.level, String(level)))
+                    .accessibilityValue(earned ? CareerCopy.unlocked.text(language) : language(.pending))
                 }
             }
+            .frame(width: geo.size.width, height: side + 16, alignment: .topLeading)
+        }
+        .frame(height: 60)
     }
 
     private var synchronization: some View {

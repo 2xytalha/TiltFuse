@@ -292,7 +292,14 @@ struct CareerSummary: Equatable, Sendable {
 
     var milestoneStars: Int { level / Self.rewardInterval }
     var unlockedFrames: [Int] { Self.frameLevels.filter { $0 <= level } }
-    var activeFrame: Int? { unlockedFrames.last }
+    static func rankLevel(for level: Int) -> Int? {
+        frameLevels.last { $0 <= level }
+    }
+    var activeFrame: Int? { Self.rankLevel(for: level) }
+
+    static func rankFraction(level: Int, progress: Double) -> Double {
+        min(1, max(0, (Double(level) + min(1, max(0, progress))) / 100))
+    }
     var nextRewardLevel: Int? {
         level < 100 ? min(100, (level / Self.rewardInterval + 1) * Self.rewardInterval) : nil
     }

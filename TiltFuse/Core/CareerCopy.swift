@@ -22,8 +22,7 @@ enum CareerCopy: CaseIterable {
             row("Level rewards", "Seviye ödülleri", "Recompensas de nivel", "Stufenbelohnungen",
                 "Récompenses de niveau", "レベル報酬", "Recompensas de nível")
         case .profileFrames:
-            row("Profile frames", "Profil çerçeveleri", "Marcos de perfil", "Profilrahmen",
-                "Cadres de profil", "プロフィールフレーム", "Molduras de perfil")
+            row("Rank", "Rütbe", "Rango", "Rang", "Rang", "ランク", "Patente")
         case .nextReward:
             row("Next reward", "Sonraki ödül", "Próxima recompensa", "Nächste Belohnung",
                 "Prochaine récompense", "次の報酬", "Próxima recompensa")

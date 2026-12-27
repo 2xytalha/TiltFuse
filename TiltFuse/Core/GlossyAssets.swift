@@ -1,6 +1,6 @@
 import Foundation
 
-/// Exhaustive catalog of the 206 pre-baked Glossy Arcade raster assets.
+/// Exhaustive catalog of the 210 pre-baked Glossy Arcade raster assets.
 /// Classic and Satin block themes intentionally remain procedural and return nil.
 enum GlossyIcon: String, CaseIterable, Hashable, Sendable {
     case blitz = "GlossyIconBlitz"
@@ -142,6 +142,7 @@ enum GlossyAssets {
         func appendUnique(_ name: String) {
             if seen.insert(name).inserted { names.append(name) }
         }
+        for level in CareerSummary.frameLevels { appendUnique("GlossyRank\(level)") }
         for category in CosmeticCategory.allCases { appendUnique(category.glossyAsset) }
         for tier in WeeklyTier.allCases { appendUnique(tier.cupAsset) }
         for icon in GlossyIcon.allCases { appendUnique(icon.assetName) }

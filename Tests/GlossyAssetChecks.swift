@@ -3,11 +3,21 @@ import Foundation
 enum GlossyAssetChecks {
     static func run() {
         let catalog = Set(GlossyAssets.allAssetNames)
-        precondition(GlossyAssets.allAssetNames.count == 206,
-                     "Expected 206 glossy assets, got \(GlossyAssets.allAssetNames.count)")
-        precondition(catalog.count == 206, "Duplicate glossy asset names found")
+        precondition(GlossyAssets.allAssetNames.count == 210,
+                     "Expected 210 glossy assets, got \(GlossyAssets.allAssetNames.count)")
+        precondition(catalog.count == 210, "Duplicate glossy asset names found")
         precondition(GlossyAssets.allAssetNames.allSatisfy { $0.hasPrefix("Glossy") },
                      "Every glossy asset must start with Glossy")
+
+        for level in 1...100 {
+            let expected = [25, 50, 75, 100].last { $0 <= level }
+            precondition(CareerSummary.rankLevel(for: level) == expected)
+            if let expected { precondition(catalog.contains("GlossyRank\(expected)")) }
+            let fraction = CareerSummary.rankFraction(level: level, progress: 0)
+            precondition(abs(fraction - Double(level) / 100) < 0.0001)
+        }
+        precondition(CareerSummary.rankFraction(level: 100, progress: 1) == 1)
+        precondition(CareerSummary.rankFraction(level: 49, progress: 0.5) == 0.495)
 
         // Classic and Satin remain procedural; the other 10 themes × 11 colors = 110 rasters.
         precondition(BlockColor.allCases.count == 11, "Expected 11 block colors")
@@ -154,7 +164,7 @@ enum GlossyAssetChecks {
                                                   accessibility: false, optionsVisible: false, hasAnnouncement: true)
         precondition(announced.topShift == 0, "Active announcement banner should disable topShift")
 
-        // When executed from the repository root, also verify all 206 imagesets exist in Assets.xcassets.
+        // When executed from the repository root, also verify all 210 imagesets exist in Assets.xcassets.
         let assetsRoot = "TiltFuse/Resources/Assets.xcassets"
         if FileManager.default.fileExists(atPath: assetsRoot) {
             for name in GlossyAssets.allAssetNames {

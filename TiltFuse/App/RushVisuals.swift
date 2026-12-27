@@ -296,7 +296,7 @@ struct RushHeader: View {
                     RoundedRectangle(cornerRadius: 15, style: .continuous)
                         .strokeBorder(.white.opacity(0.85), lineWidth: 1.5)
                 )
-                .rotationEffect(.degrees(-5))
+                .rotationEffect(.degrees(symbol == "square.grid.2x2.fill" || symbol == "trophy.fill" ? 0 : -5))
                 .accessibilityHidden(true)
                 Text(title)
                     .font(.system(.title, design: .rounded, weight: .black))
