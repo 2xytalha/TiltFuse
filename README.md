@@ -6,7 +6,7 @@ DropRush! iPhone ve iPad için fizik tabanlı bir eşleştirme oyunudur. Bloğu 
 
 **1.4.1 (sürüm adayı)** · iOS 17 ve üzeri · Swift 6 · SwiftUI ve SpriteKit · `com.talhaates.droprush`
 
-[Değişiklikler](CHANGELOG.md) · [Geliştirme ve test durumu](DEVELOPMENT_STATUS.md) · [Apple hazırlığı](docs/Apple-1.3.0-TR.md) · [Gizlilik](docs/Privacy-Policy.md) · [Görsel kimlik](docs/DropRush-Brand.md)
+[Değişiklikler](CHANGELOG.md) · [Geliştirme ve test durumu](DEVELOPMENT_STATUS.md) · [Apple hazırlığı](docs/Apple-1.3.0-TR.md) · [Gizlilik](docs/Privacy-Policy.md) · [Görsel kimlik](docs/DropRush-Brand.md) · [Android portu ve eşdeğerlik testleri](docs/Android-Port-1.4.1-TR.md)
 
 ## Oyun
 
