@@ -104,6 +104,7 @@ struct MainMenu: View {
                                 VStack(spacing: 0) {
                                     layout {
                                         wordmark
+                                            .scaleEffect(1.10)
                                             .frame(width: side * 0.96, height: side * 0.47)
                                         modes(now: context.date, side: side,
                                               expandedBottomGap: CGFloat(placement.expandedBottomGap))
@@ -304,11 +305,10 @@ struct MainMenu: View {
                             .minimumScaleFactor(0.62)
                             .foregroundStyle(TiltFuseColors.ink)
                             .padding(.horizontal, 6)
-                            .frame(maxWidth: large ? 70 : 58)
-                            .padding(.bottom, large ? 6 : 5)
+                            .frame(maxWidth: large ? 72 : 62)
+                            .padding(.bottom, large ? 10 : 8)
                     }
                     .frame(width: large ? 74 : 62, height: large ? 74 : 62)
-                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
                     .shadow(color: TiltFuseColors.rushOrange.opacity(0.28), radius: 4, y: 3)
                 }
                 .buttonStyle(ArcadePressStyle(cornerRadius: 15))
@@ -374,6 +374,7 @@ struct LobbyDock: View {
                         destination(item, badges: badges, width: item == .play ? playWidth : tabWidth)
                     }
                 }
+                .background { selectionPlate(tab: tabWidth, play: playWidth) }
                 .padding(5)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .background(alignment: .bottom) {
@@ -388,7 +389,7 @@ struct LobbyDock: View {
                         .frame(height: barHeight - 13)
                         .shadow(color: TiltFuseColors.rushBlue.opacity(0.22), radius: 4, y: 4)
                 }
-                .animation(reduceMotion ? nil : .spring(duration: 0.23), value: selected)
+                .animation(reduceMotion ? nil : .spring(duration: 0.30, bounce: 0.12), value: selected)
             }
             .frame(height: barHeight)
             .frame(maxWidth: 640)
@@ -433,13 +434,48 @@ struct LobbyDock: View {
         }
     }
 
+    // The cup and chart keep their actual asset colors, independent of tab titles.
     private func tint(_ item: Destination) -> Color {
         switch item {
-        case .collection: TiltFuseColors.iris
-        case .missions, .rankings: TiltFuseColors.cream
-        case .play: TiltFuseColors.gold
-        case .career: TiltFuseColors.mintWash
+        case .collection: Color(red: 0.69, green: 0.16, blue: 0.96)
+        case .missions, .play: Color(red: 1, green: 0.67, blue: 0.04)
+        case .rankings: Color(red: 0.91, green: 0.42, blue: 0.08)
+        case .career: Color(red: 0.01, green: 0.73, blue: 0.68)
         }
+    }
+
+    // One persistent plate moves with the pager. The center slot is wider.
+    private func selectionPlate(tab: CGFloat, play: CGFloat) -> some View {
+        let accent = tint(selected)
+        let center = (tab + play) / 2
+        let x: CGFloat = switch selected {
+        case .collection: -center - tab
+        case .missions: -center
+        case .play: 0
+        case .rankings: center
+        case .career: center + tab
+        }
+        let height = barHeight - (selected == .play ? 12 : 20)
+        let width = min(height + 5, (selected == .play ? play : tab) - 4)
+        let shape = RoundedRectangle(cornerRadius: 19, style: .continuous)
+        return shape
+            .fill(LinearGradient(colors: [.white, .white, Color(white: 0.95)],
+                                 startPoint: .top, endPoint: .bottom))
+            .overlay(shape.strokeBorder(.white, lineWidth: 5))
+            .overlay(shape.strokeBorder(accent, lineWidth: 2))
+            .shadow(color: accent.opacity(0.55), radius: 5, y: 1)
+            .frame(width: max(1, width), height: height)
+            .overlay(alignment: .bottom) {
+                Capsule().fill(accent)
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.85), lineWidth: 1))
+                    .overlay(Capsule().fill(.white.opacity(0.55)).padding(.horizontal, 4).frame(height: 1.5).offset(y: -1))
+                    .frame(width: max(1, width * 0.46), height: 8)
+                    .shadow(color: accent.opacity(0.6), radius: 3)
+                    .offset(y: 3)
+            }
+            .offset(x: x)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private func destination(_ item: Destination, badges: MenuBadges, width: CGFloat) -> some View {
@@ -448,59 +484,47 @@ struct LobbyDock: View {
         let enabled = unlocked(item)
         let iconSize = min(play ? 49 : 43, width * (play ? 0.61 : 0.74))
         let badge = hasBadge(item, badges)
-        let radius: CGFloat = play ? 22 : 16
+        let radius: CGFloat = play ? 21 : 16
         return Button {
             ArcadeFeedback.click()
             select(item)
         } label: {
-            VStack(spacing: 1) {
-                Image(item.asset)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: iconSize, height: iconSize)
-                    .offset(x: item == .play ? 2 : 0)
-                    .shadow(color: TiltFuseColors.ink.opacity(0.19), radius: 1, y: 2)
-                    .overlay(alignment: .topTrailing) {
-                        if !enabled {
-                            GlossyArtImage(.lock, size: 15, fallbackSymbol: "lock.fill")
-                                .padding(3)
-                                .background(TiltFuseColors.ink.opacity(0.85), in: Circle())
-                        }
+            Image(item.asset)
+                .resizable()
+                .scaledToFit()
+                .frame(width: iconSize, height: iconSize)
+                .offset(x: play ? 2 : 0)
+                .shadow(color: TiltFuseColors.ink.opacity(0.19), radius: 1, y: 2)
+                .overlay(alignment: .topTrailing) {
+                    if !enabled {
+                        GlossyArtImage(.lock, size: 15, fallbackSymbol: "lock.fill")
+                            .padding(3)
+                            .background(TiltFuseColors.ink.opacity(0.85), in: Circle())
                     }
-                    .menuBadgeDot(badge && enabled, label: language(.newBadge))
-                    .accessibilityHidden(true)
-                if active {
-                    Text(title(item).uppercased(with: language.locale))
-                        .font(typeSize.isAccessibilitySize ? .caption2.weight(.black) :
-                                .system(size: play ? 14 : 11, weight: .black, design: .rounded).width(.compressed))
-                        .foregroundStyle(TiltFuseColors.ink)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.66)
-                        .multilineTextAlignment(.center)
                 }
-            }
-            .padding(.horizontal, 2)
-            .frame(width: max(1, width - 4), height: play ? barHeight - 10 : barHeight - 25)
-            .background {
-                if play {
-                    let shape = RoundedRectangle(cornerRadius: radius)
-                    shape.fill(TiltFuseColors.rushOrange).offset(y: 4)
-                    shape.fill(TiltFuseColors.goldRamp)
-                    shape.strokeBorder(TiltFuseColors.rushOrange.opacity(0.56), lineWidth: 2)
-                    shape.strokeBorder(.white.opacity(0.8), lineWidth: active ? 3 : 1.5)
-                    shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.8), .clear, .black.opacity(0.18)],
-                                                     startPoint: .top, endPoint: .bottom), lineWidth: 5)
-                } else if active {
-                    RoundedRectangle(cornerRadius: radius)
-                        .fill(tint(item))
-                        .overlay(RoundedRectangle(cornerRadius: radius)
-                            .strokeBorder(TiltFuseColors.electric.opacity(0.65), lineWidth: 2))
-                        .arcadeGloss(cornerRadius: radius)
-                        .shadow(color: TiltFuseColors.rushBlue.opacity(0.20), radius: 2, y: 2)
+                .menuBadgeDot(badge && enabled, label: language(.newBadge))
+                .scaleEffect(active ? 1.06 : 1)
+                .offset(y: active ? -2 : 0)
+                .frame(width: max(1, min(width - 6, barHeight - 10)), height: barHeight - 16)
+                .background {
+                    if play && !active {
+                        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        shape.fill(TiltFuseColors.rushOrange).offset(y: 3)
+                        shape.fill(TiltFuseColors.goldRamp)
+                        shape.strokeBorder(TiltFuseColors.rushOrange.opacity(0.56), lineWidth: 2)
+                            .arcadeGloss(cornerRadius: radius)
+                    }
                 }
-            }
-            .frame(width: width)
-            .contentShape(Rectangle())
+                .overlay(alignment: .topTrailing) {
+                    if play || (active && !badge) {
+                        DockGlint(accent: tint(item), animate: play && !reduceMotion)
+                            .frame(width: 15, height: 15)
+                            .offset(x: -1, y: play ? -3 : 1)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .frame(width: width)
+                .contentShape(Rectangle())
         }
         .buttonStyle(ArcadePressStyle(cornerRadius: radius))
         .disabled(!enabled)
@@ -509,6 +533,40 @@ struct LobbyDock: View {
         .accessibilityHint(!enabled ? language(item == .collection ? .unlockCollectionIntro : .unlockCareerWeeklyIntro)
                            : (badge ? language(.newBadge) : ""))
         .accessibilityIdentifier(item.identifier)
+    }
+}
+
+private struct DockGlint: View {
+    let accent: Color
+    let animate: Bool
+
+    var body: some View {
+        if animate {
+            glint.phaseAnimator([false, true]) { view, bright in
+                view.scaleEffect(bright ? 1.16 : 0.92)
+            } animation: { _ in .easeInOut(duration: 1.3) }
+        } else {
+            glint
+        }
+    }
+
+    private var glint: some View {
+        GeometryReader { proxy in
+            let w = proxy.size.width
+            let h = proxy.size.height
+            let star = Path { p in
+                p.move(to: CGPoint(x: w / 2, y: 0))
+                p.addQuadCurve(to: CGPoint(x: w, y: h / 2), control: CGPoint(x: w * 0.59, y: h * 0.41))
+                p.addQuadCurve(to: CGPoint(x: w / 2, y: h), control: CGPoint(x: w * 0.59, y: h * 0.59))
+                p.addQuadCurve(to: CGPoint(x: 0, y: h / 2), control: CGPoint(x: w * 0.41, y: h * 0.59))
+                p.addQuadCurve(to: CGPoint(x: w / 2, y: 0), control: CGPoint(x: w * 0.41, y: h * 0.41))
+                p.closeSubpath()
+            }
+            star.fill(.white)
+                .overlay(star.stroke(accent, lineWidth: 0.8))
+                .shadow(color: .white, radius: 2)
+        }
+        .accessibilityHidden(true)
     }
 }
 

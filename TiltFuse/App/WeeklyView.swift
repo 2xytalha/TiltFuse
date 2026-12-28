@@ -35,14 +35,14 @@ struct WeeklyView: View {
             let event = challenge.event
             VStack(spacing: 0) {
                 HStack(spacing: 8) {
-                    GlossyArtImage(asset: event.glossyAsset, size: 38, fallbackSymbol: event.symbol)
+                    GlossyArtImage(asset: event.glossyAsset, size: 46, fallbackSymbol: event.symbol)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(WeeklyCopy.title.text(language))
                             .font(.system(.caption, design: .rounded, weight: .bold))
                             .foregroundStyle(TiltFuseColors.dailyInk)
                         Text(event.title(in: language))
-                            .font(.system(.title3, design: .rounded, weight: .black))
+                            .font(.system(.title2, design: .rounded, weight: .black))
                             .lineLimit(2).minimumScaleFactor(0.75)
                             .accessibilityAddTraits(.isHeader)
                     }
@@ -60,32 +60,13 @@ struct WeeklyView: View {
                 }
                 .padding(.horizontal, 16).padding(.vertical, 10)
                 .background(TiltFuseColors.sky)
-                ScrollView {
-                    VStack(spacing: 10) {
-                        VStack(spacing: 5) {
-                            WeeklyCountdown(challenge: challenge)
-                            if !challenge.ranked {
-                                Text(WeeklyCopy.preview.text(language))
-                                    .font(.system(.footnote, design: .rounded, weight: .bold))
-                            }
-                            Text(event.rules(in: language))
-                                .font(.system(.subheadline, design: .rounded, weight: .bold))
-                            Text(WeeklyCopy.conditions.text(language))
-                                .font(.system(.caption, design: .rounded, weight: .medium))
-                        }
+                .layoutPriority(1)
+                ViewThatFits(in: .vertical) {
+                    eventDetails(challenge)
                         .fixedSize(horizontal: false, vertical: true)
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 11).padding(.vertical, 9)
-                        .frame(maxWidth: .infinity)
-                        .background(TiltFuseColors.dailyMenu, in: RoundedRectangle(cornerRadius: 18))
-                        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.white, lineWidth: 2))
-                        reward(for: challenge)
-                    }
-                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    ScrollView { eventDetails(challenge) }
+                        .scrollBounceBehavior(.basedOnSize)
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .frame(maxHeight: .infinity)
                 VStack(spacing: 8) {
                     MenuAction(WeeklyCopy.play.text(language), symbol: "play.fill") {
                         if challenge.isCurrent(at: .now) { start() }
@@ -96,10 +77,37 @@ struct WeeklyView: View {
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 15)
                 .background(TiltFuseColors.cream)
+                .layoutPriority(1)
             }
             .foregroundStyle(TiltFuseColors.ink)
             .background(TiltFuseColors.sky)
         }
+    }
+
+    private func eventDetails(_ challenge: WeeklyChallenge) -> some View {
+        let event = challenge.event
+        return VStack(spacing: 10) {
+            VStack(spacing: 5) {
+                WeeklyCountdown(challenge: challenge)
+                if !challenge.ranked {
+                    Text(WeeklyCopy.preview.text(language))
+                        .font(.system(.footnote, design: .rounded, weight: .bold))
+                }
+                Text(event.rules(in: language))
+                    .font(.system(.subheadline, design: .rounded, weight: .bold))
+                Text(WeeklyCopy.conditions.text(language))
+                    .font(.system(.caption, design: .rounded, weight: .medium))
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 11).padding(.vertical, 9)
+            .frame(maxWidth: .infinity)
+            .background(TiltFuseColors.dailyMenu, in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.white, lineWidth: 2))
+            reward(for: challenge)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
     }
 
     private func reward(for challenge: WeeklyChallenge) -> some View {

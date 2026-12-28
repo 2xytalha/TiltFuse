@@ -707,13 +707,13 @@ enum GameText: CaseIterable, Sendable {
                         ja: "最初のスターを獲得！コレクションで星を使ってテーマやエフェクトを解放しよう。",
                         pt: "Você ganhou sua primeira estrela! Use estrelas na Coleção para liberar temas, rastros, explosões e tabuleiros.")
         case .unlockCareerWeeklyIntro:
-            Translation(en: "Weekly Event unlocked! Compete under new rules each week.",
-                        tr: "Haftalık Etkinlik açıldı! Her hafta farklı kurallarla yarış.",
-                        es: "¡Evento semanal desbloqueado! Compite con reglas nuevas cada semana.",
-                        de: "Wochenevent freigeschaltet! Spiele jede Woche mit neuen Regeln.",
-                        fr: "Événement hebdo débloqué ! De nouvelles règles chaque semaine.",
-                        ja: "週間イベントが解放されました！毎週違うルールで競おう。",
-                        pt: "Evento semanal liberado! Compita com novas regras toda semana.")
+            Translation(en: "Events unlocked! Compete under new rules each week.",
+                        tr: "Etkinlikler açıldı! Her hafta farklı kurallarla yarış.",
+                        es: "¡Eventos desbloqueados! Compite con reglas nuevas cada semana.",
+                        de: "Events freigeschaltet! Spiele jede Woche mit neuen Regeln.",
+                        fr: "Événements débloqués ! De nouvelles règles chaque semaine.",
+                        ja: "イベントが解放されました！毎週違うルールで競おう。",
+                        pt: "Eventos liberados! Compita com novas regras toda semana.")
         case .steer:
             Translation(en: "Tilt right or drag the falling block to the target.",
                         tr: "Telefonu sağa eğ veya düşen bloğu hedefe sürükle.",
@@ -875,13 +875,13 @@ enum GameText: CaseIterable, Sendable {
                         ja: "2分間ブリッツ",
                         pt: "Blitz de 2 minutos")
         case .weekly:
-            Translation(en: "Weekly event",
-                        tr: "Haftalık etkinlik",
-                        es: "Evento semanal",
-                        de: "Wochenevent",
-                        fr: "Événement hebdo",
-                        ja: "週間イベント",
-                        pt: "Evento semanal")
+            Translation(en: "Events",
+                        tr: "Etkinlikler",
+                        es: "Eventos",
+                        de: "Events",
+                        fr: "Événements",
+                        ja: "イベント",
+                        pt: "Eventos")
         case .weeklyBest:
             Translation(en: "Weekly best",
                         tr: "Haftanın rekoru",

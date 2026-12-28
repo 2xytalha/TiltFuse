@@ -39,8 +39,7 @@ enum WeeklyCopy: CaseIterable {
             return row("Reward tiers", "Ödül kademeleri", "Niveles de recompensa", "Belohnungsstufen",
                        "Paliers de récompense", "報酬ランク", "Níveis de recompensa")
         case .title: return language(.weekly)
-        case .short:
-            return row("Weekly", "Haftalık", "Semanal", "Woche", "Semaine", "週間", "Semanal")
+        case .short: return language(.weekly)
         case .play:
             return row("Play event", "Etkinliğe katıl", "Jugar al evento", "Event starten",
                        "Participer", "イベントに参加", "Jogar evento")

@@ -388,7 +388,7 @@ struct GameRoot: View {
                         .environment(\.lobbyAccent, TiltFuseColors.rushOrange)
                         .environment(\.lobbyPrimaryPage, false)
                         .environment(\.lobbyBackdropVisible, false)
-                        .frame(maxWidth: 550, maxHeight: 760)
+                        .frame(maxWidth: 550, maxHeight: weeklyPopupRankings ? 760 : nil)
                         .clipShape(RoundedRectangle(cornerRadius: 28))
                         .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(.white, lineWidth: 4))
                         .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(TiltFuseColors.goldRamp, lineWidth: 2))
