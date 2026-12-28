@@ -22,6 +22,7 @@ struct CollectionView: View {
     @Environment(\.gameLanguage) private var language
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lobbyPageActive) private var pageActive
     @ObservedObject var store: CollectionStore
     @ObservedObject var menuUX: MenuUXStore
     let close: () -> Void
@@ -53,11 +54,12 @@ struct CollectionView: View {
                 }
             }
         }
-        .onAppear {
+        .onChange(of: pageActive, initial: true) { _, active in
+            guard active else { return }
             store.refresh()
             markViewed(page)
         }
-        .onChange(of: store.progress) { _, _ in markViewed(page) }
+        .onChange(of: store.progress) { _, _ in if pageActive { markViewed(page) } }
         .alert(CollectionCopy.error.text(language), isPresented: $failed) {
             Button(language(.close), role: .cancel) {}
         }

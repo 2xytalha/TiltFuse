@@ -132,6 +132,7 @@ extension View {
 /// One scroll container per menu. It centers short pages and gives compact
 /// screens and large accessibility fonts enough scrollable room.
 extension EnvironmentValues {
+    @Entry var lobbyPageActive: Bool = true
     @Entry var wideMenu: Bool = false
     @Entry var lobbyBackdropVisible: Bool = false
     @Entry var lobbyPrimaryPage: Bool = false
@@ -147,6 +148,7 @@ struct RushPage<Content: View>: View {
     @Environment(\.lobbyPrimaryPage) private var lobbyPrimaryPage
     @Environment(\.lobbyAccent) private var lobbyAccent
     private let tapBackground: Bool
+    private let centerBelowBack: Bool
     private let dashboard: Bool
     private let introFinished: Bool
     private let backTitle: String?
@@ -154,11 +156,12 @@ struct RushPage<Content: View>: View {
     private let onBack: (() -> Void)?
 
     init(animated: Bool = false, tapBackground: Bool = false, introFinished: Bool = true,
-         dashboard: Bool = false,
+         dashboard: Bool = false, centerBelowBack: Bool = false,
          backTitle: String? = nil, backSymbol: String = "chevron.backward",
          onBack: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
         self.tapBackground = tapBackground
         self.dashboard = dashboard
+        self.centerBelowBack = centerBelowBack
         self.introFinished = introFinished
         self.animated = animated
         self.backTitle = backTitle
@@ -174,6 +177,8 @@ struct RushPage<Content: View>: View {
             let maxWidth: CGFloat = dashboard ? (wide ? 960 : (width >= 600 ? 680 : 420))
                 : (wide ? 900 : (width >= 600 ? 530 : 390))
             let horizontalPadding: CGFloat = width < 360 ? 12 : 22
+            let minimum = onBack == nil ? geometry.size.height :
+                (centerBelowBack ? max(0, geometry.size.height - 58) : 0)
             ScrollView {
                 content
                     .environment(\.wideMenu, wide)
@@ -181,8 +186,8 @@ struct RushPage<Content: View>: View {
                     .frame(maxWidth: maxWidth)
                     .padding(.horizontal, horizontalPadding)
                     .padding(.top, dashboard && introFinished ? 10 : (onBack == nil ? 18 : 8))
-                    .padding(.bottom, 18)
-                    .frame(maxWidth: .infinity, minHeight: onBack == nil ? geometry.size.height : 0,
+                    .padding(.bottom, centerBelowBack ? 8 : 18)
+                    .frame(maxWidth: .infinity, minHeight: minimum,
                            alignment: dashboard && introFinished ? .top : .center)
                     .background {
                         if tapBackground {
@@ -296,7 +301,7 @@ struct RushHeader: View {
                     RoundedRectangle(cornerRadius: 15, style: .continuous)
                         .strokeBorder(.white.opacity(0.85), lineWidth: 1.5)
                 )
-                .rotationEffect(.degrees(symbol == "square.grid.2x2.fill" || symbol == "trophy.fill" ? 0 : -5))
+                .rotationEffect(.degrees(-5))
                 .accessibilityHidden(true)
                 Text(title)
                     .font(.system(.title, design: .rounded, weight: .black))

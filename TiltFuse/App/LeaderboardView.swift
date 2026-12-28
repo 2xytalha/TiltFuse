@@ -4,6 +4,7 @@ import GameKit
 @MainActor
 struct LeaderboardView: View {
     @Environment(\.gameLanguage) private var language
+    @Environment(\.lobbyPageActive) private var pageActive
     @ObservedObject var service: GameCenterService
     let close: () -> Void
     private let presented: Bool
@@ -52,7 +53,7 @@ struct LeaderboardView: View {
         RushPage(backTitle: language(backTitle), backSymbol: presented ? "xmark" : "chevron.backward", onBack: close) {
             VStack(spacing: 12) {
                 RushHeader(title: language(.leaderboards), symbol: "trophy.fill",
-                           accent: TiltFuseColors.rushOrange)
+                           accent: TiltFuseColors.rushOrange, asset: "DockRankings")
                 if !presented { modeChoices }
                 if mode == .daily {
                     HStack(spacing: 6) {
@@ -72,15 +73,19 @@ struct LeaderboardView: View {
                 rankingContent
             }
         }
-        .onChange(of: service.connection, initial: true) { _, connection in
-            let point = GKAccessPoint.shared
-            point.location = .topTrailing
-            point.showHighlights = false
-            point.isActive = connection == .connected
+        .onChange(of: service.connection, initial: true) { _, _ in
+            if pageActive { updateAccessPoint() }
         }
-        .onDisappear { GKAccessPoint.shared.isActive = false }
-        .task(id: request) { await fetch(request) }
-        .task {
+        .onChange(of: pageActive) { _, active in
+            if active { updateAccessPoint() }
+            else { GKAccessPoint.shared.isActive = false }
+        }
+        .onDisappear { if pageActive { GKAccessPoint.shared.isActive = false } }
+        .task(id: pageActive ? request : nil) {
+            if pageActive { await fetch(request) }
+        }
+        .task(id: pageActive) {
+            guard pageActive else { return }
             service.refresh()
             today = LeaderboardRules.utcStart(of: .now)
             while !Task.isCancelled {
@@ -88,6 +93,13 @@ struct LeaderboardView: View {
                 today = LeaderboardRules.utcStart(of: .now)
             }
         }
+    }
+
+    private func updateAccessPoint() {
+        let point = GKAccessPoint.shared
+        point.location = .topTrailing
+        point.showHighlights = false
+        point.isActive = service.connection == .connected
     }
 
     private var modeChoices: some View {

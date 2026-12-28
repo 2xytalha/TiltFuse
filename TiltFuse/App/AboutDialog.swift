@@ -16,7 +16,7 @@ struct AboutDialog: View {
     }
 
     var body: some View {
-        RushPage(backTitle: language(.back), onBack: close) {
+        RushPage(centerBelowBack: true, backTitle: language(.back), onBack: close) {
             VStack(spacing: 12) {
                 RushHeader(title: language(.about), symbol: "info.circle.fill", accent: TiltFuseColors.dailyInk)
                 VStack(spacing: 6) {

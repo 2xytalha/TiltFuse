@@ -170,35 +170,72 @@ struct GameRoot: View {
             CloudSettings(cloud: manager.cloud) { settingsCloud = false }
         } else if showingSettings {
             settingsScreen
-        } else if showingLeaderboards {
-            LeaderboardView(service: manager.gameCenter) { showingLeaderboards = false }
-        } else if let section {
-            extras(section)
-        } else if let collectionPage {
-            CollectionView(store: manager.collection, menuUX: menuUX, initialPage: collectionPage) { self.collectionPage = nil }
-                .id(collectionPage)
+        } else if section == .cloud {
+            CloudSettings(cloud: manager.cloud) { section = .profile }
+        } else if !introFinished {
+            home
         } else {
-            MainMenu(introFinished: introFinished, savedEndless: savedEndless, start: selectMode,
-                     resumeEndless: resumeSavedEndless, openWeekly: openWeeklyPopup,
-                     openSettings: { showingSettings = true }, menuUX: menuUX)
+            lobbyPager
+        }
+    }
+
+    private var home: some View {
+        MainMenu(introFinished: introFinished, savedEndless: savedEndless, start: selectMode,
+                 resumeEndless: resumeSavedEndless, openWeekly: openWeeklyPopup,
+                 openSettings: { showingSettings = true }, menuUX: menuUX)
+    }
+
+    // Native horizontal paging cooperates with the vertical scroll views inside each tab.
+    private var lobbyPager: some View {
+        let pages = LobbyDock.Destination.allCases.filter {
+            $0 != .collection || menuUX.isUnlocked(.collection)
+        }
+        let selection = Binding<LobbyDock.Destination>(
+            get: { currentTab },
+            set: { next in
+                guard next != currentTab, primaryLobbyPage, !showingWeeklyPopup,
+                      pages.contains(next) else { return }
+                ArcadeFeedback.click()
+                switchTab(next)
+            }
+        )
+        return TabView(selection: selection) {
+            ForEach(pages, id: \.self) { tab in
+                lobbyPage(tab)
+                    .environment(\.lobbyPageActive, tab == currentTab)
+                    .accessibilityHidden(tab != currentTab)
+                    .tag(tab)
+            }
+        }
+        .tabViewStyle(.page(indexDisplayMode: .never))
+        .onChange(of: currentTab, initial: true) { _, tab in
+            if tab == .career && section == .profile {
+                menuUX.markCareerSeen(career: manager.career.summary)
+            }
         }
     }
 
     @ViewBuilder
-    private func extras(_ page: Section) -> some View {
-        switch page {
-        case .profile:
-            CareerView(store: manager.career, hubTabs: progressionTabs(statistics: false),
-                       cloud: { section = .cloud },
-                       settings: { showingSettings = true },
-                       close: { section = nil })
-                .onAppear { menuUX.markCareerSeen(career: manager.career.summary) }
-                .onReceive(manager.career.$summary) { summary in menuUX.markCareerSeen(career: summary) }
-        case .stats:
-            LocalStatsView(hubTabs: progressionTabs(statistics: true), close: { section = .profile })
-        case .cloud:
-            CloudSettings(cloud: manager.cloud) { section = .profile }
-
+    private func lobbyPage(_ tab: LobbyDock.Destination) -> some View {
+        switch tab {
+        case .play:
+            home
+        case .missions, .collection:
+            CollectionView(store: manager.collection, menuUX: menuUX,
+                           initialPage: tab == .missions ? .missions : .themes) { switchTab(.play) }
+        case .rankings:
+            LeaderboardView(service: manager.gameCenter) { switchTab(.play) }
+        case .career:
+            if section == .stats {
+                LocalStatsView(hubTabs: progressionTabs(statistics: true), close: { section = .profile })
+            } else {
+                CareerView(store: manager.career, hubTabs: progressionTabs(statistics: false),
+                           cloud: { section = .cloud }, settings: { showingSettings = true },
+                           close: { switchTab(.play) })
+                    .onReceive(manager.career.$summary) { summary in
+                        if section == .profile { menuUX.markCareerSeen(career: summary) }
+                    }
+            }
         }
     }
 
@@ -295,6 +332,7 @@ struct GameRoot: View {
         if tab == .career && !menuUX.isUnlocked(.career) { return }
         dialog = nil
         showingSettings = false
+        settingsCloud = false
         section = nil
         collectionPage = nil
         showingLeaderboards = false
@@ -332,8 +370,8 @@ struct GameRoot: View {
 
     private var decoratedPage: some View {
         VStack(spacing: 0) {
-            if showingGame { menuContent } else { menuContent.clipped() }
-            if lobbyVisible {
+            if showingGame || !introFinished { menuContent } else { menuContent.clipped() }
+            if lobbyVisible && dialog != .about {
                 LobbyDock(collection: manager.collection, career: manager.career, menuUX: menuUX,
                           selected: currentTab, select: switchTab)
             }
@@ -343,7 +381,7 @@ struct GameRoot: View {
         .overlay {
             if showingWeeklyPopup {
                 ZStack {
-                    TiltFuseColors.ink.opacity(0.60).ignoresSafeArea()
+                    Color.clear.ignoresSafeArea().contentShape(Rectangle())
                         .onTapGesture { showingWeeklyPopup = false }
                         .accessibilityHidden(true)
                     weeklyPopup
@@ -364,7 +402,9 @@ struct GameRoot: View {
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.19), value: showingWeeklyPopup)
         .background {
-            if !showingGame {
+            if !introFinished {
+                Color("LaunchSky").ignoresSafeArea()
+            } else if !showingGame {
                 ArcadeSky(active: introFinished && dialog == nil && !showingTutorial && !showingReminderPrompt && !showingWeeklyPopup,
                           interval: renderBudget.backdropInterval).ignoresSafeArea()
             }

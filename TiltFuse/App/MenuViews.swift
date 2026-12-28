@@ -151,9 +151,30 @@ struct MainMenu: View {
     }
 
     private var wordmark: some View {
-        Image("DropRushWordmark")
-            .resizable()
-            .scaledToFit()
+        // Display just the lettering in the original 1080×720 artwork.
+        // Follow the transparent gap between the top bevel and the falling tile.
+        GeometryReader { geo in
+            let w = min(geo.size.width, geo.size.height * 1.5)
+            let h = w / 1.5
+            Image("DropRushWordmark")
+                .resizable()
+                .frame(width: w, height: h)
+                .mask {
+                    Path { path in
+                        path.move(to: CGPoint(x: 0, y: 218))
+                        path.addLine(to: CGPoint(x: 548, y: 218))
+                        path.addLine(to: CGPoint(x: 600, y: 233))
+                        path.addLine(to: CGPoint(x: 650, y: 216))
+                        path.addLine(to: CGPoint(x: 1080, y: 216))
+                        path.addLine(to: CGPoint(x: 1080, y: 720))
+                        path.addLine(to: CGPoint(x: 0, y: 720))
+                        path.closeSubpath()
+                    }.applying(CGAffineTransform(scaleX: w / 1080, y: h / 720))
+                }
+                .position(x: geo.size.width / 2, y: geo.size.height / 2 - h * 0.12)
+        }
+        .aspectRatio(1.5, contentMode: .fit)
+        .accessibilityElement(children: .ignore)
             .accessibilityLabel("Drop Rush")
             .accessibilityAddTraits(.isHeader)
     }

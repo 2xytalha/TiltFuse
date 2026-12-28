@@ -33,37 +33,72 @@ struct WeeklyView: View {
         TimelineView(.everyMinute) { context in
             let challenge = WeeklyChallenge(date: context.date)
             let event = challenge.event
-            RushPage(backTitle: language(.close), backSymbol: "xmark", onBack: close) {
-                VStack(spacing: 14) {
-                    RushHeader(title: event.title(in: language), symbol: event.symbol,
-                               accent: TiltFuseColors.rushOrange, subtitle: WeeklyCopy.title.text(language),
-                               asset: event.glossyAsset)
-                    VStack(spacing: 12) {
-                        WeeklyCountdown(challenge: challenge)
-                        if !challenge.ranked {
-                            Text(WeeklyCopy.preview.text(language))
-                                .font(.system(.footnote, design: .rounded, weight: .bold))
-                        }
-                        Text(event.rules(in: language))
-                            .font(.system(.headline, design: .rounded, weight: .bold))
-                        Text(WeeklyCopy.conditions.text(language))
-                            .font(.system(.subheadline, design: .rounded, weight: .medium))
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    GlossyArtImage(asset: event.glossyAsset, size: 38, fallbackSymbol: event.symbol)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(WeeklyCopy.title.text(language))
+                            .font(.system(.caption, design: .rounded, weight: .bold))
+                            .foregroundStyle(TiltFuseColors.dailyInk)
+                        Text(event.title(in: language))
+                            .font(.system(.title3, design: .rounded, weight: .black))
+                            .lineLimit(2).minimumScaleFactor(0.75)
+                            .accessibilityAddTraits(.isHeader)
                     }
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.white)
-                    .padding(16)
-                    .frame(maxWidth: .infinity)
-                    .background(TiltFuseColors.dailyMenu, in: RoundedRectangle(cornerRadius: 24))
-                    .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(.white, lineWidth: 2))
-                    reward(for: challenge)
+                    Spacer(minLength: 0)
+                    Button {
+                        ArcadeFeedback.click()
+                        close()
+                    } label: {
+                        GlossyArtImage(.close, size: 24)
+                            .frame(width: 44, height: 44)
+                            .arcadeCard(15, fill: .white, accent: TiltFuseColors.rim)
+                    }
+                    .buttonStyle(ArcadePressStyle(cornerRadius: 15))
+                    .accessibilityLabel(language(.close))
+                }
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                .background(TiltFuseColors.sky)
+                ScrollView {
+                    VStack(spacing: 10) {
+                        VStack(spacing: 5) {
+                            WeeklyCountdown(challenge: challenge)
+                            if !challenge.ranked {
+                                Text(WeeklyCopy.preview.text(language))
+                                    .font(.system(.footnote, design: .rounded, weight: .bold))
+                            }
+                            Text(event.rules(in: language))
+                                .font(.system(.subheadline, design: .rounded, weight: .bold))
+                            Text(WeeklyCopy.conditions.text(language))
+                                .font(.system(.caption, design: .rounded, weight: .medium))
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 11).padding(.vertical, 9)
+                        .frame(maxWidth: .infinity)
+                        .background(TiltFuseColors.dailyMenu, in: RoundedRectangle(cornerRadius: 18))
+                        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.white, lineWidth: 2))
+                        reward(for: challenge)
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: .infinity)
+                VStack(spacing: 8) {
                     MenuAction(WeeklyCopy.play.text(language), symbol: "play.fill") {
                         if challenge.isCurrent(at: .now) { start() }
                     }
                     MenuAction(language(.leaderboards), symbol: "trophy.fill", primary: false, action: rankings)
                         .disabled(!challenge.ranked)
                 }
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 15)
+                .background(TiltFuseColors.cream)
             }
+            .foregroundStyle(TiltFuseColors.ink)
+            .background(TiltFuseColors.sky)
         }
     }
 
@@ -86,10 +121,11 @@ struct WeeklyView: View {
         #endif
         let target = challenge.event.target
         let repeatGold = collection.progress.weeklyGoldIsRepeat(for: challenge)
-        return VStack(spacing: 10) {
+        return VStack(spacing: 7) {
             HStack(alignment: .center, spacing: 12) {
                 CosmeticPreview(item: item, theme: collection.theme)
-                    .frame(width: 94, height: 86)
+                    .frame(width: 74, height: 60)
+                    .allowsHitTesting(false)
                     .clipShape(RoundedRectangle(cornerRadius: 15))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 5) {
@@ -120,7 +156,7 @@ struct WeeklyView: View {
                 .accessibilityHidden(true)
             scoreRow(language(.weeklyBest), value: best)
         }
-        .padding(16)
+        .padding(11)
         .arcadeCard(22, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
     }
 
@@ -155,7 +191,7 @@ struct WeeklyView: View {
         }
         .font(.system(.subheadline, design: .rounded, weight: .bold))
         .foregroundStyle(TiltFuseColors.ink)
-        .padding(8)
+        .padding(.horizontal, 8).padding(.vertical, 5)
         .background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .combine)
         .accessibilityValue(earned ? WeeklyCopy.earned.text(language) : language.number(target))
@@ -186,11 +222,11 @@ private struct WeeklyCountdown: View {
             let days = seconds / 86_400
             let clock = String(format: "%02d:%02d:%02d", seconds / 3_600 % 24, seconds / 60 % 60, seconds % 60)
             let prefix = days > 0 ? String(days) + WeeklyCopy.days.text(language) + " " : ""
-            VStack(spacing: 3) {
+            HStack(spacing: 7) {
                 Text(WeeklyCopy.countdown.text(language))
                     .font(.system(.caption, design: .rounded, weight: .semibold))
-                GlossyLabel(prefix + clock, icon: .clock, iconSize: 22, spacing: 6)
-                    .font(.system(.title2, design: .rounded, weight: .black))
+                GlossyLabel(prefix + clock, icon: .clock, iconSize: 18, spacing: 6)
+                    .font(.system(.headline, design: .rounded, weight: .black))
                     .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
             }
             .accessibilityElement(children: .combine)

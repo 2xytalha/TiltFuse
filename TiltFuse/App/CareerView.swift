@@ -116,22 +116,22 @@ struct CareerView: View {
                 Image(systemName: "shield.fill")
                     .resizable().scaledToFit()
                     .foregroundStyle(TiltFuseColors.goldRamp)
-                    .frame(width: 120, height: 124)
+                    .frame(width: 134, height: 139)
                     .shadow(color: TiltFuseColors.rushOrange.opacity(0.60), radius: 2, y: 4)
                 Image(systemName: "shield.fill")
                     .resizable().scaledToFit()
                     .foregroundStyle(TiltFuseColors.endlessMenu)
-                    .frame(width: 96, height: 99)
+                    .frame(width: 108, height: 111)
             }
             Text(language.number(Int64(summary.level)))
-                .font(.system(size: 42, weight: .black, design: .rounded))
+                .font(.system(size: 47, weight: .black, design: .rounded))
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
-                .frame(width: 68)
+                .frame(width: 76)
                 .foregroundStyle(.white)
                 .shadow(color: TiltFuseColors.ink, radius: 1, y: 3)
                 .offset(y: summary.level >= 75 ? 2 : -4)
         }
-        .frame(width: 124, height: 124)
+        .frame(width: 139, height: 139)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(language(.level, String(summary.level)))
     }
@@ -189,7 +189,7 @@ struct CareerView: View {
         HStack(spacing: 8) {
             switch store.sync {
             case .local: Label(CareerCopy.local.text(language), systemImage: "iphone")
-            case .differentAccount: GlossyLabel(CareerCopy.changed.text(language), icon: .profile, iconSize: 16)
+            case .differentAccount: Text(CareerCopy.changed.text(language))
             case .ready: GlossyLabel(CareerCopy.synced.text(language), icon: .check, iconSize: 16)
             case .syncing:
                 ProgressView()
