@@ -119,6 +119,9 @@ extension GameRoot {
         await settle(750)
         precondition(showingPuzzle && !showingGame)
         capture("puzzles")
+        UserDefaults.standard.set(true, forKey: "qa.board")
+        await settle(650)
+        capture("puzzle-board")
         showingPuzzle = false
         await settle(550)
         for file in ["orbit.m4a", "marimba.m4a", "bubble.wav", "wood.wav"] {
@@ -126,10 +129,12 @@ extension GameRoot {
         }
         checkpoint("PASS puzzle sheet state and bundled audio resources")
         await settle()
+        switchTab(.collection)
+        await settle(550)
         for (index, label) in ["collection", "trails", "bursts", "fields", "music", "effects"].enumerated() {
             UserDefaults.standard.set(index, forKey: "qa.preview")
-            collectionPage = .themes
-            await settle(700)
+            await settle(800)
+            precondition(currentTab == .collection && UserDefaults.standard.object(forKey: "qa.visible") as? Int == index)
             capture(label)
             if index == 0 {
                 for locale in [GameLanguage.es, .de] {
@@ -139,9 +144,10 @@ extension GameRoot {
                 }
                 language = .tr
             }
-            collectionPage = nil
             await settle()
         }
+        switchTab(.play)
+        checkpoint("PASS six distinct catalog category selections")
         for (page, label) in [(Section.profile, "career"), (.stats, "stats"), (.cloud, "icloud")] {
             section = page
             await settle(550)

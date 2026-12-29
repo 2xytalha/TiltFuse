@@ -1,17 +1,21 @@
-# DropRush! iOS 17 / iPadOS
-release/1.5.0 üzerinde kal. Main push TestFlight başlatır. Merge, IPA, Release, TestFlight ve Apple hesap değişiklikleri yetkisiz. Android yalnızca belge. Paket ekleme. Arcade, Pearl ve beş sekmeyi koru.
-Son doğrulanan temel 747fd25. Önce ROADMAP-1.5.0.md ve DEVELOPMENT_STATUS.md başını oku. Core saf Swift, Game SpriteKit, App SwiftUI. Eski kayıtları ve bulut birleşimini koru. Her aşamayı ayrı commit et.
+# DropRush! 1.5.0 · iOS ve iPadOS
+Ek QA. İlk çalıştırmada test aracı blok sekmesini tekrar yakaladı. Yalnızca simülatör kopyasında altı kategori seçimini doğrulayan ve ilk bulmaca tahtasını açan ek kontrolün sonucu bekleniyor.
+Dal `release/1.5.0`. Son doğrulanan uygulama [`e069c6a`](https://github.com/2xytalha/TiltFuse/commit/e069c6a9187c54ff680cbdeb5dbd38ed65fc2bf4). [Verify, Simulator, Achievements](https://github.com/2xytalha/TiltFuse/actions/runs/52423259439) başarılı. Bu belge güncellemesi uygulama kaynaklarını değiştirmez.
 
-Plan kaydedildi. Faz 1 sırada. 747fd25 üç iş başarılı https://github.com/2xytalha/TiltFuse/actions/runs/52416091742 . Cihaz, CloudKit ve Game Center canlı testleri bekliyor.
+## Nereden devam edilir
+Beş faz uygulandı. Sıradaki iş aşağıdaki gerçek cihaz doğrulamaları. Önce uzak dal ucunu kontrol et, çalışan kodu baştan yazma. 747fd25 üzerinden gelen P0 ve P1 dahildir. Main push otomatik TestFlight başlatır. Kullanıcı ayrıca istemeden merge, main push, unsigned IPA, GitHub Release veya TestFlight yok. Sertifika ve hesap değişikliği önce kullanıcıya sorulmalı. Son bildirilen TestFlight 1.4.1 build 54. 1.5 için dağıtım numarası ayrılmadı.
 
-Faz 1 uygulandı. MatchReward, GameScene, GameManager ve CoreChecks değişti. Python kontrolleri geçti. Swift doğrulamasından sonra bulmaca.
+## Kod haritası
+- Swift 6, iOS 17, paket yok. Core dosyaları macOS testleriyle paylaşılır. App SwiftUI, Game SpriteKit. Pearl alt menü, logo ve turuncu Blitz korunmalı. Android ayrı ekipte.
+- Dosya düzeyinde `Relay` (Core/MatchReward.swift) kullanılır. GameScene tek anlık görüntüde özel dalgaları çözer. GameManager görev ve kariyer olayını bir kere yazar. EndlessSave şeması aynı kalır.
+- Core/Puzzle.swift sütunlar ve kuyrukla MatchFinder kullanır. App/PuzzleView.swift geçiş animasyonlarını yönetir. Çözüm ve ödül animasyondan bağımsızdır. Sadece bölüm tamamlamaları kaydedilir. Bölüm indekslerini yeniden sıralama.
+- WeeklyChallenge.Remix izinli çiftleri ve UTC döngüsünü belirler. Haftalık makbuzun ana etkinlik numarasını değiştirme. Remix haftalarında v1 tablosuna skor gönderilmez.
+- CollectionProgress, RewardJournal, CollectionStore ve ProgressCloud mevcut cüzdanı kullanır. Bulmaca kümesi birleşir, cihazın musicPack ve soundPack seçimi yerel kalır. AudioManager seri komut kanalında tek önizleme ve efekt havuzu kullanır.
+- [Android kılavuzu](docs/Android-Port-1.5.0-TR.md) ve [test verisi](docs/android-puzzles-1.5.0.json). Linux için `python3 ci/check-puzzles.py`, `python3 ci/check-capabilities.py` ve `python3 ci/check-dashboard-contrast.py`. Xcode sürümü ve macOS komutları README'de. Test koşulları .github/workflows/progression-checks.yml içinde.
 
-385a556 Core ve başarımlar geçti https://github.com/2xytalha/TiltFuse/actions/runs/52420955036 . İpuçları, sınırlı görsel efekt ve Android vektörü eklendi. Sonraki adım bulmaca.
-
-Faz 2. Puzzle, PuzzleView, CollectionProgress, PuzzleChecks ve Android JSON eklendi. 18 çözüm bağımsız çözücüde geçti. 385a556 Release ve typecheck geçti. Swift bulmaca testi bekleniyor.
-
-0858885 bulmaca çekirdek testleri geçti https://github.com/2xytalha/TiltFuse/actions/runs/52421781099 . Faz 3 WeeklyChallenge.Remix, popup ve 24 hafta testi eklendi. UTC vektörleri ve bağımsız bölüm testi geçti. Sırada ses koleksiyonu.
-
-Faz 4. Cosmetics ve CollectionProgress ile iki müzik ve iki efekt ücretli, klasikler ücretsiz. AudioManager kesinti ve önizleme yönetimi. AAC/PCM decode, genlik, döngü sınırı ve başlangıç kontrolleri geçti. 0858885 Core ve iOS typecheck geçti. 028558a CI https://github.com/2xytalha/TiltFuse/actions/runs/52422536712 . Faz 5 cihaz ve CI kontrollerini ayır.
-
-Faz 5. Görev, düşük güç, bulmaca animasyonu ve satın alma sonrası ses güncellendi. 028558a Core ve başarımlar geçti. Dört ses dosyası yerel olarak doğrulandı. Birleşik CI ve fiziksel cihaz testleri bekleniyor.
+## Yayın öncesi gerçek cihaz listesi
+- 1.4.1 build 54 yüklü iPhone ve iPad üzerinde yükselt. Önce ve sonra bakiye, kozmetik, XP, seri, görev, rekor ve kayıtlı turu karşılaştır. Eski istemcinin 1.5 makbuzlarını okumasına güvenme.
+- İki cihazda aynı bölümü çevrimdışı bitir. Production CloudKit birleşiminde tek ödül, aynı anda harcamada bakiye ve cihaz bazlı seçimleri denetle. Canlı Game Center sıralamaları ve 25 başarım için yetkili hesap kullan.
+- iPhone’da 30–45 dk Instruments ile yoğun tahta, kare süreleri, bellek, enerji ve ısıyı ölç. Küçük ekran, iPad çoklu görev, büyük metin, VoiceOver, semboller ve azaltılmış hareketi dene.
+- Hoparlör ve Bluetooth ile her paketi birkaç döngü dinle. Görüşme, kulaklık çıkarma, kilit, menü önizleme ve oyunu duraklatma sırasında sesin geri dönüşünü denetle.
+- İlk iki özel blokta öğretimi, 18 bölümün zorluk eğrisini ve üç Remix hedefini oyuncu testiyle değerlendir. Eşikler tasarım kararıdır, canlı oyuncu ölçümü yoktur.

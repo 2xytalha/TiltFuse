@@ -28,13 +28,38 @@ source = source.replace(marker, marker + """
                         }
 """)
 path.write_text(source + '\n' + Path('ci/SimulatorExercise.swift').read_text())
-# Open the same collection component with a specific item focused for QA.
-view = Path('TiltFuse/App/CollectionView.swift')
-initial = '_focused = State(initialValue: .block(store.theme))'
-assert view.read_text().count(initial) == 1
-view.write_text(view.read_text().replace(initial, """
-        let previewItems: [Cosmetic] = [.block(.hologram), .trail(.electric), .burst(.supernova), .field(.sakura), .music(.marimba), .sound(.wood)]
-        _focused = State(initialValue: previewItems[UserDefaults.standard.integer(forKey: "qa.preview")])"""))
+# The pager retains @State. Drive the same focus state as the category buttons.
+def inject(file, anchor, extra):
+    path = Path('TiltFuse/App/' + file + '.swift')
+    source = path.read_text()
+    assert source.count(anchor) == 1
+    path.write_text(source.replace(anchor, anchor + extra))
+
+inject('CollectionView', 'struct CollectionView: View {', """
+    @AppStorage("qa.preview") private var qaPreview = 0
+""")
+inject('CollectionView', '.onChange(of: focused) { _, _ in audio.stopSample() }', """
+        .onChange(of: qaPreview, initial: true) { _, index in
+            guard page == .themes else { return }
+            let items: [Cosmetic] = [.block(.hologram), .trail(.electric), .burst(.supernova),
+                                     .field(.sakura), .music(.marimba), .sound(.wood)]
+            focused = items[index]
+        }
+        .onChange(of: focused, initial: true) { _, value in
+            if page == .themes {
+                UserDefaults.standard.set(CosmeticCategory.allCases.firstIndex(of: value.category), forKey: "qa.visible")
+            }
+        }
+""")
+inject('PuzzleView', 'struct PuzzleView: View {', """
+    @AppStorage("qa.board") private var qaBoard = false
+""")
+inject('PuzzleView', '.preferredColorScheme(.light)', """
+        .onChange(of: qaBoard) { _, visible in
+            if visible { start(0) }
+        }
+""")
+
 PY
 xcodebuild -project TiltFuse.xcodeproj -scheme TiltFuse -configuration Debug \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
@@ -111,5 +136,10 @@ while read -r family runtime model <&3; do
     echo "::error::The catalog and mission screenshots are identical"
     exit 1
   fi
+  for pair in "music effects" "collection music" "puzzles puzzle-board"; do
+    read -r a b <<< "$pair"
+    test -s "$folder/$a.png" && test -s "$folder/$b.png" || exit 1
+    if cmp -s "$folder/$a.png" "$folder/$b.png"; then exit 1; fi
+  done
   cleanup_simulator
 done 3< "$work/selected"
