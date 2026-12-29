@@ -1,7 +1,7 @@
 ## Zincir ve Blok Diz • release/1.5.0
 
 - [x] Sembol seçimi titreşim satırını ve eski tercihi kullanır. Diğer Oyunlar üst hizası, seviye ve rekor ikonları, Zincir adı yedi dilde hazır.
-- [ ] Blok Diz sabit alan, hassas sürükleme, satır ve sütun efektleri.
+- [x] Blok Diz. Sabit alan, anında sürükleme, ortak hedef hesabı, duraklatma, seri ve çizgi efektleri. FitChecks ve simülatör senaryosu genişletildi, Xcode doğrulaması sırada.
 - [ ] Zincir sabit alan, kademeli düşüş, eşleşme ve sonuç akışı.
 - [ ] Verify, Simulator ve Achievements geçince ayrı önizleme dalında imzasız debug paketi. Main, TestFlight ve Release kapalı.
 
