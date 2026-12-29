@@ -11,16 +11,48 @@ enum ArcadeCue: CaseIterable, Hashable, Sendable {
     case mission, star, checkIn, themeUnlock, colorUnlock
     case assemble, pause, resume, dailyComplete
 
+    case beatLift, beatSet, beatReturn, beatDeal
+    case beatLine, beatDouble, beatBurst, beatCombo2, beatCombo3, beatCombo4
+    case beatPerfect, beatRecord, beatEnd
+
+    var blockBeat: Bool {
+        switch self {
+        case .beatLift, .beatSet, .beatReturn, .beatDeal, .beatLine, .beatDouble, .beatBurst,
+             .beatCombo2, .beatCombo3, .beatCombo4, .beatPerfect, .beatRecord, .beatEnd: true
+        default: false
+        }
+    }
+
+    // One attack and at most one accent. The placement sound is built into the sweep.
+    static func beatFeedback(lines: Int, combo: Int, empty: Bool, record: Bool,
+                             ended: Bool, refill: Bool) -> [Self] {
+        let attack: Self = lines >= 3 ? .beatBurst : (lines == 2 ? .beatDouble : (lines == 1 ? .beatLine : .beatSet))
+        if ended { return [attack, .beatEnd] }
+        if empty && lines > 0 { return [attack, .beatPerfect] }
+        if record { return [attack, .beatRecord] }
+        if combo >= 2 && lines > 0 {
+            return [attack, combo == 2 ? .beatCombo2 : (combo == 3 ? .beatCombo3 : .beatCombo4)]
+        }
+        return refill ? [attack, .beatDeal] : [attack]
+    }
+
     // These sounds can play in menus and across round transitions.
     var interface: Bool {
         switch self {
         case .mission, .star, .checkIn, .themeUnlock, .assemble, .pause, .resume: true
-        default: false
+        default: blockBeat
         }
     }
 
     var gain: Float {
         switch self {
+        case .beatLift: 0.25
+        case .beatSet: 0.49
+        case .beatReturn: 0.30
+        case .beatDeal: 0.29
+        case .beatLine, .beatDouble, .beatBurst: 0.48
+        case .beatCombo2, .beatCombo3, .beatCombo4: 0.36
+        case .beatPerfect, .beatRecord, .beatEnd: 0.43
         case .toss: 0.39
         case .land: 0.41
         case .flyIn: 0.38
@@ -87,8 +119,55 @@ enum ArcadeCue: CaseIterable, Hashable, Sendable {
         }
     }
 
+    private static func sweep(_ strength: Int) -> [Note] {
+        var result = [Note(0, 0.19, 225, 0.80, to: 80, shimmer: 0.24, noise: 0.12),
+                      Note(0, 0.078, 1790, 0.48, to: 665, noise: 0.20)]
+        for n in 0..<strength {
+            let start = Double(n) * 0.047 + 0.012
+            let base = 460.0 + 172.0 * Double(n)
+            result.append(Note(start, 0.215, base, 0.52, to: base * 3.4, shimmer: 0.17, noise: 0.32, decay: 2.8))
+            result.append(Note(start + 0.082, 0.182, base * 2, 0.26, to: base * 2.02, decay: 4.3))
+        }
+        return result
+    }
+
+    private static func glint(_ base: Double) -> [Note] {
+        [Note(0.052, 0.23, base, 0.57, shimmer: 0.29, decay: 3.8),
+         Note(0.112, 0.24, base * 1.5, 0.47, to: base * 1.51, decay: 3.4)]
+    }
+
     private var notes: [Note] {
         switch self {
+        case .beatLift:
+            [Note(0, 0.082, 430, 0.69, to: 1010, shimmer: 0.16, noise: 0.05, decay: 3.3),
+             Note(0.006, 0.055, 1870, 0.24, to: 1500)]
+        case .beatSet:
+            [Note(0, 0.108, 264, 0.83, to: 105, shimmer: 0.22, noise: 0.08, decay: 4.6),
+             Note(0, 0.054, 1540, 0.38, to: 690, noise: 0.19),
+             Note(0.017, 0.096, 525, 0.31, to: 460, decay: 4)]
+        case .beatReturn:
+            [Note(0, 0.124, 615, 0.58, to: 194, noise: 0.07, decay: 3),
+             Note(0.065, 0.073, 310, 0.27, to: 414)]
+        case .beatDeal:
+            [Note(0.018, 0.081, 390, 0.54, to: 860, noise: 0.21),
+             Note(0.068, 0.082, 550, 0.51, to: 1150, noise: 0.18),
+             Note(0.118, 0.095, 790, 0.49, to: 1680, noise: 0.15)]
+        case .beatLine, .beatDouble, .beatBurst:
+            Self.sweep(self == .beatLine ? 1 : (self == .beatDouble ? 2 : 3))
+        case .beatCombo2, .beatCombo3, .beatCombo4:
+            Self.glint(self == .beatCombo2 ? 740 : (self == .beatCombo3 ? 988 : 1245))
+        case .beatPerfect:
+            [Note(0.06, 0.36, 225, 0.51, to: 455, shimmer: 0.35, decay: 3),
+             Note(0.135, 0.41, 1110, 0.54, to: 1114, shimmer: 0.24, decay: 3.4),
+             Note(0.195, 0.39, 1662, 0.39, to: 1670, decay: 3.2),
+             Note(0.267, 0.43, 2218, 0.26, noise: 0.08, decay: 3)]
+        case .beatRecord:
+            [Note(0.043, 0.185, 540, 0.51, to: 1630, noise: 0.16, decay: 2),
+             Note(0.157, 0.39, 1318, 0.51, shimmer: 0.35, decay: 3.6),
+             Note(0.179, 0.34, 1977, 0.35, decay: 3.1)]
+        case .beatEnd:
+            [Note(0.08, 0.25, 405, 0.6, to: 187, shimmer: 0.09, decay: 3),
+             Note(0.235, 0.41, 234, 0.58, to: 106, noise: 0.07, decay: 3.8)]
         case .toss:
             [Note(0, 0.145, 330, 0.62, to: 980, shimmer: 0.04, noise: 0.86, decay: 2.3),
              Note(0.028, 0.085, 510, 0.24, to: 1300, shimmer: 0.1, noise: 0.65, decay: 3)]
