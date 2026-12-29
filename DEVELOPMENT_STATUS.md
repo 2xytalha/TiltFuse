@@ -1,6 +1,12 @@
-## 1.5.0 • Onaylı ikinci tasarım
-iPhone ve çekirdek testleri 56c4f4d üzerinde geçti. iPad arka plan kontrolü süre aşımı ve bölüm yolu başlangıç konumu düzeltildi. Tekrar kontrol bekleniyor.
-Önceki ses paketi hedefi kaldırıldı. Yalnız klasik müzik ve efektler var. Eski test satın alma makbuzları yüklenirken bırakılır, harcanabilir yıldızlar geri gelir. Ödüller altında Koleksiyon ve Günlük Görevler yer alır. Diğer Oyunlar içinde Bulmaca yolu, tam ekran Blok Diz ve Yakında var. Yeni uygulama ve testler eklendi. Birleşik CI bekleniyor. Önceki doğrulamalar aşağıdaki eski kod içindir. Testler geçince sadece preview/1.5.0-debug dalında unsigned IPA üret. Main ve TestFlight yasak.
+# DropRush! 1.5.0 • Ödüller ve Diğer Oyunlar
+Dal `release/1.5.0`. Son kod `1530f8f69a87c92a148eace8534f8f4b25779cb3`. [Üç doğrulama işi](https://github.com/2xytalha/TiltFuse/actions/runs/52442210942) başarılı. Önizleme ayrı `preview/1.5.0-debug` dalında. Yalnızca Debug menülü unsigned IPA isteniyor. Main push, TestFlight ve GitHub Release yasak. iOS 17, Swift 6, dış paket yok.
+
+- Ödüller koleksiyon ve görevleri aynı üst kontrolde toplar. Menü kilidi ödemeyi veya kayıtları sıfırlamaz. Eski ses paketi makbuzları yüklemede ayıklanır. Yalnız klasik sesler kullanılır.
+- GamesHub, PuzzleView ve FitView tam ekran akışı sağlar. 18 bölüm, yerel 8×8 tahta, sürükleme ve dokunma, ayrı rekor. Yeni şekil, puan ve kayıt vektörleri [port rehberinde](docs/Android-Port-1.5.0-TR.md).
+- Ayarlar içinde özel sembol seçici. Altı yeni PNG assets kataloğunda bulunur. Test aracı sadece simülatör kaynak kopyasına eklenir. UNSIGNED_PREVIEW yalnız ci/unsigned.sh içinde. Geçici kilit açma açıkken bulmaca ödülü yazılmaz. Diğer gerçek turlar kaydedilir.
+- Sonraki adım fiziksel cihazda sürükleme, küçük ekran, yüksek metin boyutu, uzun oyun, CloudKit ve Game Center doğrulaması. Canlı servis testi yapılmadı.
+
+## Önceki sürüm kayıtları
 # DropRush! 1.5.0 · iOS ve iPadOS
 Dal `release/1.5.0`. Son doğrulanan uygulama [`47b6ce7`](https://github.com/2xytalha/TiltFuse/commit/47b6ce79337ab8c165da9e9c5755b85efa44619e). [Verify, Simulator, Achievements](https://github.com/2xytalha/TiltFuse/actions/runs/52425428856) başarılı. Bu belge güncellemesi uygulama kaynaklarını değiştirmez.
 
