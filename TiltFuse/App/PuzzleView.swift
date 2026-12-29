@@ -21,51 +21,96 @@ struct PuzzleView: View {
     @State private var level: Int?
     @State private var game = Puzzle.levels[0]
     @State private var earned = false
-    @State private var display: [[BlockColor]]?
+    @Environment(\.scenePhase) private var phase
+    @State private var paused = false
     @State private var animation: Task<Void, Never>?
+    @State private var chips: [[Chip]] = []
+    @State private var flashing = Set<Puzzle.Cell>()
+    @State private var fragments: [Fragment] = []
+    @State private var chain = 0
+    @State private var unlocked: Int?
+    @State private var roadEnd: CGFloat = 0
+    @State private var landing: UUID?
+
+    private struct Chip: Identifiable {
+        let id = UUID()
+        let color: BlockColor
+    }
+
+    private struct Fragment {
+        let cell: Puzzle.Cell
+        let color: BlockColor
+    }
 
     private func resetAnimation() {
         animation?.cancel()
         animation = nil
-        display = nil
+        flashing = []
+        fragments = []
+        chain = 0
+        landing = nil
     }
 
     private var current: Int {
         Puzzle.levels.indices.first { !collection.progress.solvedPuzzles.contains($0) } ?? Puzzle.levels.count - 1
     }
 
+    private func back() {
+        resetAnimation()
+        paused = false
+        if level == nil { close() } else { level = nil }
+    }
+
+    private func pause() {
+        paused = true
+        audio.interfaceCue(.pause)
+    }
+
+    private func resume() {
+        paused = false
+        audio.interfaceCue(.resume)
+    }
+
     var body: some View {
         VStack(spacing: 6) {
-            SideHeader(title: level.map { language(.level, String($0 + 1)) } ?? language.puzzleTitle,
-                       asset: "PuzzlePieces") {
-                resetAnimation()
-                if level != nil { level = nil } else { close() }
-            }.padding(.horizontal, 16)
             if let level {
+                SideBar(back: back, pause: game.finished ? nil : pause) {
+                    GlossyLabel(language(.level, String(level+1)), icon: .star, iconSize: 23)
+                        .font(.system(.title3, design: .rounded, weight: .black))
+                        .lineLimit(1).minimumScaleFactor(0.68)
+                        .padding(.horizontal, 13).frame(height: 44)
+                        .arcadeCard(20, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
+                }.padding(.horizontal, 14)
                 GeometryReader { geo in
-                    let h = max(250, geo.size.height - 240)
-                    ScrollView {
-                        VStack(spacing: 10) {
-                            Text(language.puzzleGoal).font(.subheadline.bold()).multilineTextAlignment(.center)
-                            play(level, height: h)
-                        }
-                        .padding(.horizontal, 16).padding(.vertical, 8)
-                    }
+                    play(level, size: geo.size)
                 }
             } else {
+                SideBar(back: back, pause: nil) {
+                    Text(language.puzzleTitle).font(.system(.title, design: .rounded, weight: .black))
+                }.padding(.horizontal, 16)
                 levels
             }
         }
         .frame(maxWidth: 540).frame(maxWidth: .infinity)
+        .disabled(paused).accessibilityHidden(paused)
+        .overlay {
+            if paused, let level { SidePause(resume: resume, restart: { start(level) }) }
+        }
         .fontDesign(.rounded).foregroundStyle(TiltFuseColors.ink)
-        .accessibilityAction(.escape) { if level == nil { close() } else { resetAnimation(); level = nil } }
+        .accessibilityAction(.escape) { if paused { resume() } else { back() } }
+        .onChange(of: phase) { _, next in
+            if next != .active && level != nil && !game.finished { paused = true }
+        }
         .onDisappear { resetAnimation() }
     }
 
     private func start(_ index: Int) {
+        guard accessible(index) else { return }
         resetAnimation()
         game = Puzzle.levels[index]
+        chips = game.columns.map { $0.map { Chip(color: $0) } }
         earned = false
+        paused = false
         level = index
     }
 
@@ -101,6 +146,8 @@ struct PuzzleView: View {
                     ZStack(alignment: .topLeading) {
                         road(width).stroke(TiltFuseColors.cream, style: StrokeStyle(lineWidth: 54, lineCap: .round))
                             .shadow(color: TiltFuseColors.ink.opacity(0.2), radius: 3, y: 6)
+                        road(width).trim(from: 0, to: roadEnd)
+                            .stroke(TiltFuseColors.gold, style: StrokeStyle(lineWidth: 24, lineCap: .round))
                         road(width).stroke(.white, style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [8,12]))
                         VStack(spacing: 0) {
                             ForEach(Puzzle.levels.indices.reversed(), id: \.self) { i in
@@ -115,9 +162,18 @@ struct PuzzleView: View {
             }
             .defaultScrollAnchor(.bottom)
             .task {
+                let segments = CGFloat(Puzzle.levels.count - 1)
+                let end = CGFloat(current) / segments
+                roadEnd = unlocked == current && !reduced ? max(0, end - 1 / segments) : end
                 guard current > 0 else { return }
                 await Task.yield()
                 reader.scrollTo(current, anchor: .center)
+                if unlocked == current {
+                    do { try await Task.sleep(for: .milliseconds(130)) } catch { return }
+                    withAnimation(reduced ? nil : .easeOut(duration: 0.42)) { roadEnd = end }
+                    do { try await Task.sleep(for: .milliseconds(360)) } catch { return }
+                    withAnimation(reduced ? nil : .spring(response: 0.36, dampingFraction: 0.54)) { unlocked = nil }
+                }
             }
         }
     }
@@ -148,6 +204,7 @@ struct PuzzleView: View {
             .overlay(Capsule().strokeBorder(.white, lineWidth: 3))
             .shadow(color: active ? .yellow : TiltFuseColors.ink.opacity(0.3), radius: active ? 10 : 1, y: 5)
         }
+        .scaleEffect(unlocked == i && active && !reduced ? 0.72 : 1)
         .buttonStyle(ArcadePressStyle(cornerRadius: 38)).disabled(!available)
         .accessibilityLabel(language(.level, String(i+1)))
         .accessibilityValue(solved ? language(.complete) : "")
@@ -159,72 +216,223 @@ struct PuzzleView: View {
             .accessibilityLabel(language(color.title))
     }
 
-    private func play(_ i: Int, height: CGFloat) -> some View {
-        VStack(spacing: 12) {
-            if game.finished && display == nil {
-                Label(game.won ? language(.complete) + (earned ? "  +1 ★" : "") : language(.retry),
-                      systemImage: game.won ? "checkmark.seal.fill" : "arrow.counterclockwise")
-                    .font(.title3.bold()).frame(minHeight: 46)
-            } else {
-                HStack(spacing: 1) {
-                    Text(String(game.queue.count)).font(.title2.bold())
-                    Image(systemName: "arrow.down.circle.fill")
-                    ForEach(game.queue.indices, id: \.self) { n in
-                        tile(game.queue[n], side: n == 0 ? 44 : 29)
-                    }
-                }.padding(5).frame(maxWidth: .infinity).arcadeCard().accessibilityElement(children: .combine)
-            }
+    private func play(_ i: Int, size: CGSize) -> some View {
+        let initial = Puzzle.levels[i]
+        let rows = max(5, (initial.columns.map(\.count).max() ?? 0) + initial.queue.count)
+        let count = CGFloat(initial.columns.count)
+        let width = min(size.width - 28, 458)
+        let h = max(100, size.height - 130)
+        let laneWidth = (width - 20 - (count-1)*6) / count
+        let unit = max(8, min(laneWidth-4, (h-46)/CGFloat(rows), 96))
+        let finished = game.finished && animation == nil
+        return VStack(spacing: 10) {
+            queue(width, finished: finished)
             HStack(alignment: .bottom, spacing: 6) {
-                ForEach(game.columns.indices, id: \.self) { lane in
-                    column(lane, level: i, height: height)
+                ForEach(chips.indices, id: \.self) { x in
+                    column(x, width: laneWidth, height: h-20, unit: unit)
                 }
-            }.padding(10).arcadeCard(24, fill: TiltFuseColors.dailyInk, accent: TiltFuseColors.iris)
-            if game.won && Puzzle.levels.indices.contains(i+1) && collection.progress.solvedPuzzles.contains(i) {
-                MenuAction(language(.level, String(i+2)), symbol: "arrow.right", primary: true) { start(i+1) }
             }
-            MenuAction(language(.retry), symbol: "arrow.counterclockwise", primary: !game.won) { start(i) }
+            .padding(10).arcadeCard(24, fill: TiltFuseColors.dailyInk, accent: TiltFuseColors.iris)
+            .overlay {
+                if finished {
+                    result
+                } else if chain > 1 {
+                    GlossyLabel(language(.combo) + " ×\(chain)", icon: .flame, iconSize: 25)
+                        .font(.system(.title3, design: .rounded, weight: .black))
+                        .padding(10).arcadeCard(20, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
+                        .id(chain).transition(reduced ? .identity : .scale)
+                }
+            }
+            .overlay(alignment: .top) {
+                if !fragments.isEmpty {
+                    SideBurst(sparks: sparks(width: laneWidth, height: h, unit: unit), unit: unit)
+                        .id(chain).allowsHitTesting(false)
+                }
+            }
+            .frame(width: width, height: h)
+            if finished {
+                if !game.won {
+                    MenuAction(language(.retry), symbol: "arrow.counterclockwise") { start(i) }
+                } else if Puzzle.levels.indices.contains(i+1) && accessible(i+1) {
+                    MenuAction(language.nextStage, symbol: "arrow.right") { start(i+1) }
+                } else {
+                    MenuAction(language(.done), symbol: "checkmark", action: back)
+                }
+            } else {
+                Text(language.puzzleGoal)
+                    .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                    .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+                    .frame(height: 48)
+            }
+        }
+        .frame(width: width).frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func queue(_ width: CGFloat, finished: Bool) -> some View {
+        let urgent = game.queue.count <= 2 && !finished
+        let tileSize = min(30, (width - 107)/6)
+        return HStack(spacing: 3) {
+            if game.queue.isEmpty {
+                GlossyArtImage(finished && game.won ? .check : .star, size: 30)
+            } else {
+                Text(String(game.queue.count))
+                    .font(.system(size: 22, weight: .black, design: .rounded))
+                    .foregroundStyle(urgent ? TiltFuseColors.dailyInk : TiltFuseColors.ink)
+                    .frame(width: 32, height: 32)
+                    .background(urgent ? TiltFuseColors.gold : TiltFuseColors.sky, in: Circle())
+                    .accessibilityLabel(language.movesLeft(game.queue.count))
+                Image(systemName: "arrow.right").font(.headline.bold())
+                ForEach(game.queue.indices, id: \.self) { n in
+                    tile(game.queue[n], side: n == 0 ? tileSize + 10 : tileSize)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 48)
+        .arcadeCard(18, fill: .white, accent: urgent ? TiltFuseColors.gold : TiltFuseColors.iris)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var result: some View {
+        VStack(spacing: 8) {
+            if earned {
+                GlossyLabel("+1", icon: .star, iconSize: 52)
+                    .font(.system(.largeTitle, design: .rounded, weight: .black))
+                    .foregroundStyle(.white).shadow(color: .orange, radius: 6)
+            }
+            GlossyLabel(language(game.won ? .complete : .gameOver), icon: game.won ? .trophy : .refresh, iconSize: 30)
+                .font(.system(.title2, design: .rounded, weight: .black))
+                .padding(14).arcadeCard(22, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
+        }
+        .transition(reduced ? .identity : .scale(scale: 0.35).combined(with: .opacity))
+    }
+
+    private func sparks(width: CGFloat, height: CGFloat, unit: CGFloat) -> [SideBurst.Spark] {
+        fragments.map { f in
+            let x = 10 + width/2 + CGFloat(f.cell.lane) * (width+6)
+            let y = height - 10 - (CGFloat(f.cell.row) + 0.5) * unit
+            return SideBurst.Spark(point: CGPoint(x: x, y: y), tint: f.color.sparkTint)
         }
     }
 
-    private func column(_ lane: Int, level i: Int, height: CGFloat) -> some View {
-        let side = min(76, (height-36)/CGFloat(max(5, (display ?? game.columns).map(\.count).max() ?? 5)))
-        let blocks = (display ?? game.columns)[lane]
+    private func column(_ lane: Int, width: CGFloat, height: CGFloat, unit: CGFloat) -> some View {
+        let blocks = chips[lane]
+        let space = max(0, height - unit * CGFloat(blocks.count))
         return Button {
-            guard display == nil, !game.finished else { return }
-            ArcadeFeedback.click()
-            var frames: [[[BlockColor]]] = []
-            let waves = game.drop(lane) { frames.append($0) }
-            if !reduced && waves > 0 {
-                display = frames.first
-                animation = Task { @MainActor [snapshots = frames] in
-                    for snapshot in snapshots.dropFirst() {
-                        do { try await Task.sleep(for: .milliseconds(170)) } catch { return }
-                        guard !Task.isCancelled else { return }
-                        display = snapshot
-                    }
-                    display = nil
-                }
-            }
-            if game.won {
-
-                let first = !collection.progress.solvedPuzzles.contains(i)
-                collection.solvePuzzle(i)
-                earned = first && collection.progress.solvedPuzzles.contains(i)
-                audio.interfaceCue(.star)
-            } else if waves > 0 { audio.interfaceCue(.assemble) }
+            drop(lane)
         } label: {
-            VStack(spacing: 0) {
-                Image(systemName: "arrow.down").foregroundStyle(.white).frame(height: 32)
-                ForEach(blocks.indices.reversed(), id: \.self) { row in
-                    tile(blocks[row], side: side)
-                        .transition(reduced ? .identity : .asymmetric(insertion: .move(edge: .top), removal: .scale.combined(with: .opacity)))
+            ZStack(alignment: .bottom) {
+                Image(systemName: "arrow.down").foregroundStyle(.white)
+                    .font(.headline.bold()).frame(height: 24).offset(y: 24-height)
+                ForEach(Array(blocks.enumerated()), id: \.element.id) { y, chip in
+                    let lit = flashing.contains(Puzzle.Cell(lane: lane, row: y))
+                    tile(chip.color, side: unit)
+                        .brightness(lit ? 0.37 : 0)
+                        .shadow(color: lit ? chip.color.sparkTint : .clear, radius: 8)
+                        .scaleEffect(lit ? 1.08 : (landing == chip.id ? 0.91 : 1))
+                        .offset(y: -CGFloat(y)*unit)
+                        .transition(reduced ? .identity : .asymmetric(
+                            insertion: .offset(y: -space), removal: .scale(scale: 0.1).combined(with: .opacity)))
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: height, alignment: .bottom)
-            .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
-            .animation(reduced ? nil : .easeOut(duration: 0.19), value: blocks)
+            .frame(width: width, height: height, alignment: .bottom)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain).disabled(game.finished || display != nil)
-        .accessibilityLabel(String(lane+1) + " " + blocks.reversed().map { language($0.title) }.joined(separator: ", "))
+        .buttonStyle(LaneStyle(preview: game.queue.first, theme: collection.theme,
+                               symbols: symbols, size: unit, count: blocks.count))
+        .disabled(game.finished || animation != nil)
+        .accessibilityLabel(String(lane+1) + " " + blocks.reversed().map { language($0.color.title) }.joined(separator: ", "))
+    }
+
+    private func drop(_ lane: Int) {
+        guard let level, !paused, animation == nil, !game.finished,
+              game.columns.indices.contains(lane), let next = game.queue.first else { return }
+        var waves: [Puzzle.Wave] = []
+        game.drop(lane) { waves.append($0) }
+        if game.won {
+            let first = !collection.progress.solvedPuzzles.contains(level)
+            collection.solvePuzzle(level)
+            earned = first && collection.progress.solvedPuzzles.contains(level)
+            if earned && level+1 < Puzzle.levels.count { unlocked = level+1 }
+        }
+        ArcadeFeedback.click()
+        if reduced {
+            chips = game.columns.map { $0.map { Chip(color: $0) } }
+            if game.won { audio.interfaceCue(.star) }
+            else if !waves.isEmpty { audio.interfaceCue(.assemble) }
+            return
+        }
+        let chip = Chip(color: next)
+        withAnimation(.easeIn(duration: 0.18)) { chips[lane].append(chip) }
+        animation = Task { @MainActor [waves] in
+            do {
+                try await delay(185)
+                landing = chip.id
+                SideImpact.hit(0.34)
+                try await delay(45)
+                withAnimation(.spring(response: 0.18, dampingFraction: 0.52)) { landing = nil }
+                for (n, wave) in waves.enumerated() {
+                    withAnimation(.easeOut(duration: 0.095)) { flashing = wave.removed }
+                    try await delay(110)
+                    fragments = wave.removed.map { cell in
+                        Fragment(cell: cell, color: chips[cell.lane][cell.row].color)
+                    }
+                    audio.interfaceCue(n == 0 ? .assemble : .star)
+                    SideImpact.hit(0.58 + 0.19 * CGFloat(n))
+                    withAnimation(.spring(response: 0.26, dampingFraction: 0.70)) {
+                        chain = n+1
+                        flashing = []
+                        for x in chips.indices {
+                            chips[x] = chips[x].enumerated().compactMap { y, item in
+                                wave.removed.contains(.init(lane: x, row: y)) ? nil : item
+                            }
+                        }
+                    }
+                    try await delay(245)
+                }
+                if game.won { audio.interfaceCue(.themeUnlock) }
+                withAnimation(.spring(response: 0.36, dampingFraction: 0.61)) {
+                    animation = nil
+                    chain = 0
+                    fragments = []
+                }
+            } catch { return }
+        }
+    }
+
+    private func delay(_ ms: Int) async throws {
+        try await Task.sleep(for: .milliseconds(ms))
+        while paused || phase != .active { try await Task.sleep(for: .milliseconds(60)) }
+        try Task.checkCancellation()
+    }
+}
+
+private struct LaneStyle: ButtonStyle {
+    let preview: BlockColor?
+    let theme: BlockTheme
+    let symbols: Bool
+    let size: CGFloat
+    let count: Int
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(.white.opacity(configuration.isPressed ? 0.31 : 0.14), in: RoundedRectangle(cornerRadius: 15))
+            .overlay(alignment: .bottom) {
+                if configuration.isPressed, let preview {
+                    Image(uiImage: ArcadeTextures.tileImage(preview, theme: theme, symbols: symbols))
+                        .resizable().scaledToFit().frame(width: size, height: size)
+                        .opacity(0.56).offset(y: -CGFloat(count)*size)
+                }
+            }.clipped()
+    }
+}
+
+extension GameLanguage {
+    var nextStage: String {
+        localizedArcade("Next level", "Sonraki Bölüm", "Siguiente nivel", "Nächstes Level",
+                        "Niveau suivant", "次のレベル", "Próximo nível")
+    }
+    func movesLeft(_ n: Int) -> String {
+        localizedArcade("Moves left: \(n)", "Kalan hamle: \(n)", "Movimientos: \(n)", "Züge: \(n)",
+                        "Coups restants: \(n)", "残り手数 \(n)", "Jogadas: \(n)")
     }
 }

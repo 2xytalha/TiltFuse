@@ -69,23 +69,3 @@ struct GamesHub: View {
         }.buttonStyle(ArcadePressStyle(cornerRadius: 30)).disabled(game == nil)
     }
 }
-
-struct SideHeader: View {
-    let title: String
-    let asset: String
-    let back: () -> Void
-    @Environment(\.gameLanguage) private var language
-
-    var body: some View {
-        HStack {
-            Button(action: back) {
-                GlossyArtImage(.back, size: 32).frame(width: 46, height: 46).arcadeCard()
-            }.accessibilityLabel(language(.back))
-            Spacer()
-            Text(title).font(.system(.title, design: .rounded, weight: .black))
-                .minimumScaleFactor(0.68).lineLimit(1)
-            Spacer()
-            Image(asset).resizable().scaledToFit().frame(width: 56, height: 54)
-        }.foregroundStyle(TiltFuseColors.ink)
-    }
-}

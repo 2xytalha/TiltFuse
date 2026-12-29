@@ -53,10 +53,28 @@ inject('CollectionView', '.onChange(of: page) { _, next in if pageActive { markV
 """)
 inject('PuzzleView', 'struct PuzzleView: View {', """
     @AppStorage("qa.board") private var qaBoard = false
+    @AppStorage("qa.play") private var qaPlay = 0
 """)
 inject('PuzzleView', '.onDisappear { resetAnimation() }', """
         .onChange(of: qaBoard) { _, visible in
             if visible { start(0) }
+        }
+        .onChange(of: qaPlay) { _, step in
+            if step == 1 {
+                pause()
+                drop(1)
+                precondition(game == Puzzle.levels[0] && paused)
+                resume()
+                drop(1)
+                precondition(game.finished && !game.won)
+            } else if step == 2 {
+                start(0)
+                drop(2)
+                precondition(game.won)
+            } else if step == 3 {
+                precondition(chips.allSatisfy { $0.isEmpty } && animation == nil)
+                back()
+            }
         }
 """)
 

@@ -12,6 +12,9 @@ struct GameRoot: View {
     @AppStorage("droprush.colorSymbols") private var symbolPreference = -1
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiate
     @ScaledMetric(relativeTo: .caption2) private var hudLabelSize = 10.0
+    private var symbolBinding: Binding<Bool> {
+        Binding(get: { colorSymbols }, set: { symbolPreference = $0 ? 1 : 0 })
+    }
     private var colorSymbols: Bool { symbolPreference == -1 ? differentiate : symbolPreference == 1 }
     @AppStorage("droprush.review.last") private var lastReview = 0.0
     @AppStorage("droprush.rounds") private var finishedRounds = 0
@@ -892,9 +895,7 @@ struct GameRoot: View {
                     showingTutorial = true
                 }
                 AudioLevels(music: $musicVolume, effects: $effectsVolume)
-                PlayOptions(haptics: $hapticsEnabled, symbols: Binding(
-                    get: { colorSymbols }, set: { symbolPreference = $0 ? 1 : 0 }
-                ))
+                PlayOptions(haptics: $hapticsEnabled, symbols: symbolBinding)
                 tiltOptions
                 SettingsRow(item: .about) { dialog = .about }
             }

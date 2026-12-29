@@ -88,6 +88,13 @@ extension GameRoot {
         }
         language = .tr
         showingSettings = true
+        symbolBinding.wrappedValue = true
+        await settle(520)
+        precondition(colorSymbols && UserDefaults.standard.integer(forKey: "droprush.colorSymbols") == 1)
+        capture("symbols")
+        symbolBinding.wrappedValue = false
+        await settle(120)
+        precondition(!colorSymbols && UserDefaults.standard.integer(forKey: "droprush.colorSymbols") == 0)
         dialog = .language
         switchTab(.collection)
         collectionPage = .missions
@@ -126,6 +133,17 @@ extension GameRoot {
         UserDefaults.standard.set(true, forKey: "qa.board")
         await settle(650)
         capture("puzzle-board")
+        UserDefaults.standard.set(1, forKey: "qa.play")
+        await settle(850)
+        capture("chain-retry")
+        UserDefaults.standard.set(2, forKey: "qa.play")
+        await settle(1900)
+        precondition(manager.collection.progress.solvedPuzzles.contains(0))
+        capture("chain-win")
+        UserDefaults.standard.set(3, forKey: "qa.play")
+        await settle(1000)
+        capture("chain-map")
+        checkpoint("PASS symbol toggle, pause, retry, cascade, unlock and persistent puzzle progress")
         sideGame = .fit
         await settle(800)
         precondition(sideGame == .fit && !lobbyVisible)

@@ -32,7 +32,23 @@ enum PuzzleChecks {
             var game = Puzzle.levels[i]
             game.drop(-1)
             precondition(game == Puzzle.levels[i])
-            for move in solution { game.drop(move) }
+            for move in solution {
+                var shadow = game.columns
+                shadow[move].append(game.queue[0])
+                var count = 0
+                let waves = game.drop(move) { wave in
+                    count += 1
+                    precondition(wave.removed.count >= 3)
+                    for x in shadow.indices {
+                        shadow[x] = shadow[x].enumerated().compactMap { y, color in
+                            wave.removed.contains(.init(lane: x, row: y)) ? nil : color
+                        }
+                    }
+                    precondition(shadow == wave.remaining)
+                }
+                precondition(waves == count && shadow == game.columns)
+                if i == 0 { precondition(waves == 2) }
+            }
             precondition(game.won && game.queue.isEmpty)
             wallet.solvePuzzle(i)
             wallet.solvePuzzle(i)

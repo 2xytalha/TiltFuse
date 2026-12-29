@@ -2,7 +2,7 @@
 
 - [x] Sembol seçimi titreşim satırını ve eski tercihi kullanır. Diğer Oyunlar üst hizası, seviye ve rekor ikonları, Zincir adı yedi dilde hazır.
 - [x] Blok Diz. Sabit alan, anında sürükleme, ortak hedef hesabı, duraklatma, seri ve çizgi efektleri. FitChecks ve simülatör senaryosu genişletildi, Xcode doğrulaması sırada.
-- [ ] Zincir sabit alan, kademeli düşüş, eşleşme ve sonuç akışı.
+- [x] Zincir. Sabit tahta, dalga başına silinen koordinatlar, duraklatma ve sonuç işlemleri hazır. 18 çözüm vektörü ve ilerleme testi güncellendi. Birleşik CI sonucu bekleniyor.
 - [ ] Verify, Simulator ve Achievements geçince ayrı önizleme dalında imzasız debug paketi. Main, TestFlight ve Release kapalı.
 
 ## Önceki doğrulama ve tasarım geçmişi
