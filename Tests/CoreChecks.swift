@@ -21,6 +21,7 @@ enum CoreChecks {
         WindowChecks.run()
         PuzzleChecks.run()
         FitChecks.run()
+        MergeChecks.run()
         OrdinaryBlockChecks.run()
         check("empty", [], [], [])
         check("pair", [.mint, .mint], [(2, 1)], [])

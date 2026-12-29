@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum SideGame: Hashable { case puzzle, fit }
+enum SideGame: Hashable { case puzzle, fit, merge }
 
 extension GameLanguage {
     var moreGames: String { localizedArcade("More Games", "Diğer Oyunlar", "Más juegos", "Mehr Spiele", "Autres jeux", "ほかのゲーム", "Mais jogos") }
@@ -20,16 +20,19 @@ struct GamesHub: View {
     let open: (SideGame) -> Void
     @Environment(\.gameLanguage) private var language
     @AppStorage(BlockFit.bestKey) private var best = 0
+    @AppStorage(NumberMerge.bestKey) private var mergeBest = 0
 
     var body: some View {
         RushPage(backTitle: language(.home), onBack: home) {
-            VStack(spacing: 16) {
+            VStack(spacing: 12) {
                 RushHeader(title: language.moreGames, symbol: "gamecontroller.fill", accent: TiltFuseColors.mint, asset: "DockGames")
                 card(.puzzle, "PuzzlePieces", language.puzzleTitle,
                      language(.level, String(min(Puzzle.levels.count, store.progress.solvedPuzzles.count + 1))),
                      [Color(red: 0.68, green: 0.23, blue: 1), TiltFuseColors.dailyInk])
                 card(.fit, "FitTiles", language.fitTitle, language(.highScore) + " " + language.number(Int64(best)),
                      [TiltFuseColors.electric, Color(red: 0.04, green: 0.23, blue: 0.79)])
+                card(.merge, "", "2048", language(.highScore) + " " + language.number(Int64(mergeBest)),
+                     [TiltFuseColors.rushOrange, Color(red: 0.70, green: 0.26, blue: 0.12)])
                 card(nil, "FutureLock", language.upcoming, nil, [TiltFuseColors.sky, TiltFuseColors.iris])
             }
         }
@@ -40,13 +43,16 @@ struct GamesHub: View {
             if let game { ArcadeFeedback.click(); open(game) }
         } label: {
             HStack(spacing: 8) {
-                Image(asset).resizable().scaledToFit().frame(width: 94, height: 94)
+                Group {
+                    if game == .merge { MergeIcon() }
+                    else { Image(asset).resizable().scaledToFit() }
+                }.frame(width: 84, height: 84).accessibilityHidden(true)
                 VStack(spacing: 8) {
                     Text(title).font(.system(.title, design: .rounded, weight: .black))
                         .foregroundStyle(game == nil ? TiltFuseColors.ink : Color.white)
                         .minimumScaleFactor(0.7)
                     if let detail {
-                        GlossyLabel(detail, icon: game == .fit ? .trophy : .star, iconSize: 20, spacing: 5)
+                        GlossyLabel(detail, icon: game == .puzzle ? .star : .trophy, iconSize: 20, spacing: 5)
                             .font(.system(.subheadline, design: .rounded, weight: .black))
                             .foregroundStyle(TiltFuseColors.ink).lineLimit(1).minimumScaleFactor(0.65)
                             .padding(.vertical, 6).padding(.horizontal, 11)
@@ -59,7 +65,7 @@ struct GamesHub: View {
                     }
                 }.frame(maxWidth: .infinity)
             }
-            .padding(14).frame(maxWidth: .infinity, minHeight: 134)
+            .padding(10).frame(maxWidth: .infinity, minHeight: 112)
             .background {
                 RoundedRectangle(cornerRadius: 30)
                     .fill(LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom))

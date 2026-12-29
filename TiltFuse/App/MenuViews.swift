@@ -332,7 +332,6 @@ struct MainMenu: View {
 }
 
 struct LobbyDock: View {
-    let firstRound: Bool
     /// Stable order: the center action always leads to the game mode picker.
     enum Destination: CaseIterable, Hashable {
         case collection, games, play, rankings, career
@@ -374,10 +373,10 @@ struct LobbyDock: View {
             let badges = menuUX.badges(collection: collection.progress, career: career.summary, now: context.date)
             GeometryReader { geo in
                 let inner = max(1, geo.size.width - 10)
-                let playWidth = firstRound ? inner : inner * 0.242
+                let playWidth = inner * 0.242
                 let tabWidth = (inner - playWidth) / 4
                 HStack(alignment: .bottom, spacing: 0) {
-                    ForEach(firstRound ? [Destination.play] : Destination.allCases, id: \.self) { item in
+                    ForEach(Destination.allCases, id: \.self) { item in
                         destination(item, badges: badges, width: item == .play ? playWidth : tabWidth)
                     }
                 }
@@ -399,7 +398,7 @@ struct LobbyDock: View {
                 .animation(reduceMotion ? nil : .spring(duration: 0.30, bounce: 0.12), value: selected)
             }
             .frame(height: barHeight)
-            .frame(maxWidth: firstRound ? 116 : 640)
+            .frame(maxWidth: 640)
             .padding(.horizontal, 8)
             .padding(.bottom, 4)
         }

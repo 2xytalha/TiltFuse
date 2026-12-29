@@ -60,9 +60,12 @@ extension GameRoot {
         selectMode(.daily)
         selectMode(.blitz)
         precondition(!showingGame)
+        precondition(introFinished && lobbyVisible && !dockVisible)
         capture("first-play")
         finishedRounds = 1
         await settle(300)
+        precondition(!firstRound && dockVisible)
+        checkpoint("PASS dock hidden before first finish and visible after")
         switchTab(.career)
         precondition(currentTab == .career)
         if !menuUX.isUnlocked(.collection) {
@@ -182,6 +185,28 @@ extension GameRoot {
         sidePaused = false
         await settle(360)
         precondition(BlockFit.restore(UserDefaults.standard.data(forKey: BlockFit.saveKey)) == savedFit)
+        sideGame = .merge
+        await settle(800)
+        precondition(sideGame == .merge && !dockVisible)
+        let savedMerge = NumberMerge.restore(UserDefaults.standard.data(forKey: NumberMerge.saveKey))
+        precondition(savedMerge?.score == 8 && savedMerge?.board[0] == 4 && savedMerge?.board[1] == 4)
+        capture("merge")
+        sidePaused = true
+        await settle(550)
+        capture("merge-pause")
+        sidePaused = false
+        await settle(350)
+        precondition(NumberMerge.restore(UserDefaults.standard.data(forKey: NumberMerge.saveKey)) == savedMerge)
+        sideGame = nil
+        await settle(450)
+        precondition(dockVisible && currentTab == .games)
+        UserDefaults.standard.set(true, forKey: "qa.reopenMerge")
+        sideGame = .merge
+        await settle(500)
+        precondition(UserDefaults.standard.bool(forKey: "qa.mergeRestored"))
+        precondition(NumberMerge.restore(UserDefaults.standard.data(forKey: NumberMerge.saveKey)) == savedMerge)
+        precondition(BlockFit.restore(UserDefaults.standard.data(forKey: BlockFit.saveKey)) == savedFit)
+        checkpoint("PASS 2048 merge, pause, save, reopen and independent Block Beat state")
         sideGame = nil
         await settle(550)
         for file in ["orbit.m4a", "marimba.m4a", "bubble.wav", "wood.wav"] {

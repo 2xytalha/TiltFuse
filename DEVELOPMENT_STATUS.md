@@ -1,5 +1,17 @@
+## 2048 ve ilk tur navigasyonu
+- [x] İlk tamamlanmış normal tura kadar navigasyon tamamen gizli. Önceki oyuncular ve yalnız önizlemedeki geçici Debug kilit açma korunur.
+- [x] Diğer Oyunlar sırası Zincir, Blok Ritmi, 2048, Yakında. 2048 kendi sabit tahtası, mevcut blok dokusuyla özgün sayı ikonları, puan/rekor, dört yön, birleşme/çıkış animasyonu, ses, haptik ve tam ayarlı duraklatma.
+- [x] 2048 ayrı çevrimdışı kayıt ve rekor; mevcut ekonomi, CloudKit, Game Center ve kariyer kayıtlarına yazmaz. Android portu kuralları ve test vektörleri güncellendi.
+- [x] [İlk çalıştırmada](https://github.com/2xytalha/TiltFuse/actions/runs/52592526023) Verify ve Achievements geçti. Simulator ilk menüden sonra durdu. Test artık giriş animasyonu tamamlanmış GameRoot ile başlıyor. Tek düğmeli eski alt çubuk kaldırıldı.
+- [x] Hızlı ikinci kaydırma animasyon sonuna kadar bekletilir. Duraklatma bunu iptal eder. Birleşme puanı, çoklu birleşme sesi ve kaydı tekrar açma kontrolü eklendi.
+- [ ] Üç kontrol tekrar çalıştırılacak. Kullanıcı bu değişiklik için debug menülü imzasız IPA onayı verdi. Yalnız preview/1.5.0-debug paketlenir. Fiziksel cihaz ve canlı servisler denenmedi. Main/TestFlight/Release kapalı.
+- Kod: `TiltFuse/Core/NumberMerge.swift`, `TiltFuse/App/MergeView.swift`, `GameRoot.swift`, `GamesHub.swift`, `SideArcade.swift`. Yeni kurallar `Tests/MergeChecks.swift`, geçici simülatör senaryoları `ci/simulator.sh` ve `ci/SimulatorExercise.swift`.
+- Son önceki doğrulama: [ilk tur önizleme](https://github.com/2xytalha/TiltFuse/actions/runs/52579222096), sürüm dalı `release/1.5.0` (önceki HEAD `3cc86affac324f239eeac107c36cf17098b774bc`).
+
 ## İlk tur ve ses revizyonu
-İlk tamamlanan tura kadar yalnız Oyna ve Sınırsız. İlk ziyaret ödülü menüye dönüşte. İskele yıldızı kaldırıldı. Zincir ilk zor bölüm 10, girişte yol tekrarı. Blok Ritmi ek kaldırma 27–34 pt. Simülatör beklenmeden imzasız QA paketi isteniyor.
+İlk tamamlanan tura kadar yalnız Oyna ve Sınırsız. İlk ziyaret ödülü menüye dönüşte. Navigasyon çerçevesindeki yıldız kaldırıldı. Zincir ilk zor bölüm 10, girişte yol tekrarı. Blok Ritmi ek kaldırma 27–34 pt. Oyun kodu release/1.5.0 • f7d6dc8929fe61d14ac6d125934d8b323840f5fd. [Doğrudan imzasız paket](https://github.com/2xytalha/TiltFuse/actions/runs/52579222096) • preview/1.5.0-debug • 99e12ca60665497997bd0bdaa162e41b0891bc9c. SHA-256 16f31a8520c9dde5252611a6da52e9f048090e332e1c8ae4ca9b1130451310fb. 13 Blok Ritmi efekti değişti, Zincir için 7 yeni efekt var. Swift çekirdek testleri ve önizleme derlemesi geçti. Bu değişikliklerde simülatör ve canlı servis testi yapılmadı. İlk kurulum, ilk tur dönüşü, 9 → 10, parmak konumu ve ses dengesi cihaz kabulünde açık. Main ve TestFlight kapalı.
+
+## Önceki sürüm kayıtları
 
 # DropRush! 1.5.0 • Blok Ritmi ve Zincir
 Dal `release/1.5.0`. Son doğrulanmış oyun kodu [f64e3c4](https://github.com/2xytalha/TiltFuse/commit/f64e3c401183fa1187fb4cf60189f06bfa14409e). Main, TestFlight ve GitHub Release için kullanıcı talimatı bekle. iOS 17+, Swift 6 ve harici paket yok.

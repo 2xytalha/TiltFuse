@@ -190,6 +190,9 @@ struct GameRoot: View {
             case .puzzle:
                 PuzzleView(collection: manager.collection, audio: manager.audio, language: language, symbols: colorSymbols,
                            paused: $sidePaused, preferences: sidePreferences) { self.sideGame = nil }
+            case .merge:
+                MergeView(store: manager.collection, audio: manager.audio, paused: $sidePaused,
+                          preferences: sidePreferences) { self.sideGame = nil }
             case .fit:
                 FitView(store: manager.collection, audio: manager.audio, paused: $sidePaused,
                         preferences: sidePreferences) { self.sideGame = nil }
@@ -372,8 +375,7 @@ struct GameRoot: View {
     }
 
     private func switchTab(_ tab: LobbyDock.Destination) {
-        // The slots never move for new players, but the same unlock policy
-        // still guards both the UI and the routing function.
+        // Also protect non-visual routes while only Endless is available.
         guard !firstRound || tab == .play else { return }
         if tab == .career && !menuUX.isUnlocked(.career) { return }
         gamesOpen = tab == .games
@@ -415,11 +417,13 @@ struct GameRoot: View {
         (section == nil || section == .profile || section == .stats)
     }
 
+    private var dockVisible: Bool { lobbyVisible && !firstRound && dialog != .about }
+
     private var decoratedPage: some View {
         VStack(spacing: 0) {
             if showingGame || !introFinished { menuContent } else { menuContent.clipped() }
-            if lobbyVisible && dialog != .about {
-                LobbyDock(firstRound: firstRound, collection: manager.collection, career: manager.career, menuUX: menuUX,
+            if dockVisible {
+                LobbyDock(collection: manager.collection, career: manager.career, menuUX: menuUX,
                           selected: currentTab, select: switchTab)
             }
         }

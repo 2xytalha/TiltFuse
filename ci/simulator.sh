@@ -15,7 +15,7 @@ path = Path('TiltFuse/App/GameRoot.swift')
 source = path.read_text()
 hook = '            .environment(\\.gameLanguage, language)'
 assert source.count(hook) == 1
-source = source.replace(hook, hook + '\n            .task { await exerciseSimulator() }')
+source = source.replace(hook, hook + '\n            .task(id: introFinished) { if introFinished { await exerciseSimulator() } }')
 # The runner has no Game Center, iCloud or notification identity.
 source = source.replace('manager.gameCenter.start()', '// Offline simulator')
 source = source.replace('manager.gameCenter.refresh()', '// Offline simulator')
@@ -113,6 +113,22 @@ inject('FitView', '.onAppear { slot = game.rack.firstIndex(where: { $0 != nil })
             precondition(game.score == 3 && game.board[8] == .orange && game.rack[0] == nil)
         }
 """)
+inject('MergeView', '.onAppear { best = max(best, game.score); audio.prepareChain(); save() }', """
+        .task {
+            if UserDefaults.standard.bool(forKey: "qa.reopenMerge") {
+                precondition(game.score == 8 && game.board[0] == 4 && game.board[1] == 4)
+                UserDefaults.standard.set(true, forKey: "qa.mergeRestored")
+                return
+            }
+            game = NumberMerge(seed: 7, board: [2,2,2,2] + Array(repeating: 0, count: 12))
+            pause()
+            move(.left)
+            precondition(paused && game.score == 0)
+            resume()
+            move(.left)
+            precondition(game.score == 8 && game.board[0] == 4 && game.board[1] == 4)
+        }
+""")
 PY
 xcodebuild -project TiltFuse.xcodeproj -scheme TiltFuse -configuration Debug \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
@@ -146,11 +162,15 @@ while read -r family runtime model <&3; do
   current="$(xcrun simctl create "DropRushChecks-$family" "$model" "$runtime")"
   xcrun simctl bootstatus "$current" -b
   xcrun simctl install "$current" "$app"
-  xcrun simctl launch "$current" "$bundle"
+  xcrun simctl launch --stderr="$work/$family.stderr" "$current" "$bundle"
   folder="$(xcrun simctl get_app_container "$current" "$bundle" data)/Documents"
   switched=0
   mkdir -p "$RUNNER_TEMP/Previews/$family"
   for attempt in {1..300}; do
+    if grep -Eq 'Precondition failed|Fatal error|Assertion failed' "$work/$family.stderr" 2>/dev/null; then
+      tail -20 "$work/$family.stderr"
+      break
+    fi
     if [[ "$switched" == 0 ]] && grep -q '^READY background' "$folder/checks.txt" 2>/dev/null; then
       xcrun simctl launch "$current" com.apple.Preferences
       for wait_step in {1..60}; do
@@ -188,7 +208,7 @@ while read -r family runtime model <&3; do
     echo "::error::The catalog and mission screenshots are identical"
     exit 1
   fi
-  for pair in "games fit" "collection fields" "puzzles puzzle-board" "fit beat-pause" "puzzle-board chain-pause" "chain-win chain-warning"; do
+  for pair in "games fit" "collection fields" "puzzles puzzle-board" "fit beat-pause" "puzzle-board chain-pause" "chain-win chain-warning" "games merge" "merge merge-pause"; do
     read -r a b <<< "$pair"
     test -s "$folder/$a.png" && test -s "$folder/$b.png" || exit 1
     if cmp -s "$folder/$a.png" "$folder/$b.png"; then exit 1; fi
