@@ -149,8 +149,6 @@ struct CollectionProgress: Codable, Equatable, Sendable {
     private(set) var selected = BlockTheme.classic
     private(set) var trail = TrailStyle.classic
     private(set) var burst = BurstStyle.classic
-    private(set) var musicPack: MusicPack = .classic
-    private(set) var soundPack: SoundPack = .classic
     private(set) var field = FieldStyle.classic
     private(set) var counters: [MissionMetric: Int] = [:]
     private var journal = RewardJournal()
@@ -238,6 +236,7 @@ struct CollectionProgress: Codable, Equatable, Sendable {
     // CloudKit compare-and-swap on the latest merged balance.
     @discardableResult
     mutating func purchase(_ item: Cosmetic) -> Bool {
+        guard CosmeticCategory.allCases.contains(item.category) else { return false }
         guard case .price(let cost) = item.gate else { return false }
         if owns(item) { return true }
         guard balance >= cost else { return false }
@@ -253,8 +252,7 @@ struct CollectionProgress: Codable, Equatable, Sendable {
         case .trail(let value): trail = value
         case .burst(let value): burst = value
         case .field(let value): field = value
-        case .music(let pack): musicPack = pack
-        case .sound(let pack): soundPack = pack
+        case .music, .sound: return false
         }
         return true
     }
@@ -265,8 +263,8 @@ struct CollectionProgress: Codable, Equatable, Sendable {
         case .trails: .trail(trail)
         case .bursts: .burst(burst)
         case .fields: .field(field)
-        case .music: .music(musicPack)
-        case .sounds: .sound(soundPack)
+        case .music: .music(.classic)
+        case .sounds: .sound(.classic)
         }
     }
 
@@ -375,7 +373,7 @@ struct CollectionProgress: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case day, stars, selected, trail, burst, field, counters, journal, musicPack, soundPack
+        case day, stars, selected, trail, burst, field, counters, journal
     }
     private struct Original: Decodable {
         let attendance: Attendance?
@@ -451,19 +449,3 @@ struct CollectionProgress: Codable, Equatable, Sendable {
         }
         stars = journal.total
         reconcileCalibratedMission()
-        musicPack = (try? values.decode(MusicPack.self, forKey: .musicPack)) ?? .classic
-        soundPack = (try? values.decode(SoundPack.self, forKey: .soundPack)) ?? .classic
-        if !owns(.music(musicPack)) { musicPack = .classic }
-        if !owns(.sound(soundPack)) { soundPack = .classic }
-        if !isUnlocked(selected) { selected = .classic }
-        if !owns(.trail(trail)) { trail = .classic }
-        if !owns(.burst(burst)) { burst = .classic }
-        if !owns(.field(field)) { field = .classic }
-    }
-
-    static func decode(_ data: Data?, date: Date) -> Self {
-        guard let data, var decoded = try? JSONDecoder().decode(Self.self, from: data) else { return Self(date: date) }
-        decoded.refresh(date: date)
-        return decoded
-    }
-}

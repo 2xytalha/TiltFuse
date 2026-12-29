@@ -41,7 +41,8 @@ struct GameRoot: View {
     @State private var settingsCloud = false
     @State private var showingSettings = false
     @State private var showingWeeklyPopup = false
-    @State private var showingPuzzle = false
+    @State private var gamesOpen = false
+    @State private var sideGame: SideGame?
     @State private var weeklyPopupRankings = false
     private enum Section { case profile, stats, cloud }
     @State private var section: Section?
@@ -171,7 +172,14 @@ struct GameRoot: View {
 
     @ViewBuilder
     private var currentPage: some View {
-        if showingGame {
+        if let sideGame {
+            switch sideGame {
+            case .puzzle:
+                PuzzleView(collection: manager.collection, audio: manager.audio, language: language, symbols: colorSymbols) { self.sideGame = nil }
+            case .fit:
+                FitView(store: manager.collection, audio: manager.audio) { self.sideGame = nil }
+            }
+        } else if showingGame {
             gameplay
         } else if showingSettings && settingsCloud {
             CloudSettings(cloud: manager.cloud) { settingsCloud = false }
@@ -189,15 +197,12 @@ struct GameRoot: View {
     private var home: some View {
         MainMenu(introFinished: introFinished, savedEndless: savedEndless, start: selectMode,
                  resumeEndless: resumeSavedEndless, openWeekly: openWeeklyPopup,
-                 openPuzzle: { ArcadeFeedback.click(); showingPuzzle = true },
                  openSettings: { showingSettings = true }, menuUX: menuUX)
     }
 
     // Native horizontal paging cooperates with the vertical scroll views inside each tab.
     private var lobbyPager: some View {
-        let pages = LobbyDock.Destination.allCases.filter {
-            $0 != .collection || menuUX.isUnlocked(.collection)
-        }
+        let pages = LobbyDock.Destination.allCases
         let selection = Binding<LobbyDock.Destination>(
             get: { currentTab },
             set: { next in
@@ -228,9 +233,13 @@ struct GameRoot: View {
         switch tab {
         case .play:
             home
-        case .missions, .collection:
-            CollectionView(audio: manager.audio, store: manager.collection, menuUX: menuUX,
-                           initialPage: tab == .missions ? .missions : .themes) { switchTab(.play) }
+        case .games:
+            GamesHub(store: manager.collection) { selection in sideGame = selection }
+        case .collection:
+            CollectionView(store: manager.collection, menuUX: menuUX, page: Binding(
+                get: { collectionPage ?? (menuUX.isUnlocked(.collection) ? .themes : .missions) },
+                set: { collectionPage = $0 }
+            )) { switchTab(.play) }
         case .rankings:
             LeaderboardView(service: manager.gameCenter) { switchTab(.play) }
         case .career:
@@ -330,15 +339,16 @@ struct GameRoot: View {
     private var currentTab: LobbyDock.Destination {
         if showingLeaderboards { return .rankings }
         if section != nil { return .career }
-        if let collectionPage { return collectionPage == .missions ? .missions : .collection }
+        if gamesOpen { return .games }
+        if collectionPage != nil { return .collection }
         return .play
     }
 
     private func switchTab(_ tab: LobbyDock.Destination) {
         // The slots never move for new players, but the same unlock policy
         // still guards both the UI and the routing function.
-        if tab == .collection && !menuUX.isUnlocked(.collection) { return }
         if tab == .career && !menuUX.isUnlocked(.career) { return }
+        gamesOpen = tab == .games
         dialog = nil
         showingSettings = false
         settingsCloud = false
@@ -347,8 +357,8 @@ struct GameRoot: View {
         showingLeaderboards = false
         switch tab {
         case .play: break
-        case .missions: collectionPage = .missions
-        case .collection: collectionPage = .themes
+        case .games: break
+        case .collection: collectionPage = menuUX.isUnlocked(.collection) ? .themes : .missions
         case .career:
             section = .profile
         case .rankings: showingLeaderboards = true
@@ -369,11 +379,11 @@ struct GameRoot: View {
     }
 
     private var lobbyVisible: Bool {
-        introFinished && !showingGame && !showingTutorial && !showingReminderPrompt
+        sideGame == nil && introFinished && !showingGame && !showingTutorial && !showingReminderPrompt
     }
 
     private var primaryLobbyPage: Bool {
-        lobbyVisible && !showingPuzzle && !showingSettings && dialog == nil &&
+        lobbyVisible && sideGame == nil && !showingSettings && dialog == nil &&
         (section == nil || section == .profile || section == .stats)
     }
 
@@ -410,14 +420,11 @@ struct GameRoot: View {
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.19), value: showingWeeklyPopup)
-        .sheet(isPresented: $showingPuzzle) {
-            PuzzleView(collection: manager.collection, audio: manager.audio, language: language, symbols: colorSymbols)
-        }
         .background {
             if !introFinished {
                 Color("LaunchSky").ignoresSafeArea()
             } else if !showingGame {
-                ArcadeSky(active: introFinished && !showingPuzzle && dialog == nil && !showingTutorial && !showingReminderPrompt && !showingWeeklyPopup,
+                ArcadeSky(active: introFinished && sideGame == nil && dialog == nil && !showingTutorial && !showingReminderPrompt && !showingWeeklyPopup,
                           interval: renderBudget.backdropInterval).ignoresSafeArea()
             }
         }
@@ -473,7 +480,7 @@ struct GameRoot: View {
         decoratedPage
             .onOpenURL { url in
                 guard !showingGame, !showingWeeklyPopup, !showingTutorial, dialog == nil, !showingSettings,
-                      section == nil, !showingLeaderboards, collectionPage == nil,
+                      section == nil, !gamesOpen, sideGame == nil, !showingLeaderboards, collectionPage == nil,
                       DailyInvite.accepts(url, now: .now) else { return }
                 selectMode(.daily)
             }
@@ -539,7 +546,6 @@ struct GameRoot: View {
                 refreshRenderBudget()
                 manager.haptics.enabled = hapticsEnabled
                 MenuTap.prepare()
-                manager.audio.select(manager.collection.progress)
                 manager.audio.musicVolume = Float(musicVolume)
                 manager.audio.effectsVolume = Float(effectsVolume)
                 if isPlaying {
@@ -887,13 +893,9 @@ struct GameRoot: View {
                 }
                 AudioLevels(music: $musicVolume, effects: $effectsVolume)
                 PlayOptions(haptics: $hapticsEnabled)
-                Toggle(language(.colorSymbols), isOn: Binding(
+                SymbolControl(enabled: Binding(
                     get: { colorSymbols }, set: { symbolPreference = $0 ? 1 : 0 }
-                ))
-                .font(.system(.subheadline, design: .rounded, weight: .heavy))
-                .tint(TiltFuseColors.rushBlue)
-                .padding(14)
-                .arcadeCard(18, fill: .white, accent: TiltFuseColors.rushBlue)
+                ), theme: manager.collection.theme)
                 tiltOptions
                 SettingsRow(item: .about) { dialog = .about }
             }

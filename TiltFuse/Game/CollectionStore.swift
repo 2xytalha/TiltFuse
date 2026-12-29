@@ -113,6 +113,9 @@ final class CollectionStore: ObservableObject {
     }
 
     func solvePuzzle(_ index: Int) {
+        #if UNSIGNED_PREVIEW
+        if previewUnlocked { return }
+        #endif
         var next = progress
         next.solvePuzzle(index)
         commit(next)

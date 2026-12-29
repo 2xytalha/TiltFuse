@@ -1,3 +1,5 @@
+## 1.5.0 • Onaylı ikinci tasarım
+Önceki ses paketi hedefi kaldırıldı. Yalnız klasik müzik ve efektler var. Eski test satın alma makbuzları yüklenirken bırakılır, harcanabilir yıldızlar geri gelir. Ödüller altında Koleksiyon ve Günlük Görevler yer alır. Diğer Oyunlar içinde Bulmaca yolu, tam ekran Blok Diz ve Yakında var. Yeni uygulama ve testler eklendi. Birleşik CI bekleniyor. Önceki doğrulamalar aşağıdaki eski kod içindir. Testler geçince sadece preview/1.5.0-debug dalında unsigned IPA üret. Main ve TestFlight yasak.
 # DropRush! 1.5.0
 Temel 747fd25. 1.4.2 ayrıca yayımlanmayacak. Sırayla ilerle, her adımda ilgili regresyonları çalıştır.
 - [x] 1. Core geçti. Fizik ve kayıt uyumlu özel bloklar. Sabit tetik koşulu, sınırlı zincir, farklı sembol ve geri bildirim, eski Endless turu testi.

@@ -27,28 +27,32 @@ struct CollectionView: View {
     @Environment(\.lobbyPageActive) private var pageActive
     @ObservedObject var store: CollectionStore
     @ObservedObject var menuUX: MenuUXStore
-    let audio: AudioManager
     let close: () -> Void
-    private let page: CollectionPage
+    @Binding var page: CollectionPage
     @State private var focused: Cosmetic
     @State private var confirm = false
     @State private var failed = false
 
-    init(audio: AudioManager, store: CollectionStore, menuUX: MenuUXStore, initialPage: CollectionPage, close: @escaping () -> Void) {
-        self.audio = audio
+    init(store: CollectionStore, menuUX: MenuUXStore, page: Binding<CollectionPage>, close: @escaping () -> Void) {
         self.store = store
         self.menuUX = menuUX
         self.close = close
-        page = initialPage
+        _page = page
         _focused = State(initialValue: .block(store.theme))
     }
 
     var body: some View {
         return RushPage(backTitle: language(.home), onBack: close) {
             VStack(spacing: 12) {
-                RushHeader(title: language(page == .missions ? .dailyMissions : .blockThemes),
-                           symbol: page == .missions ? "checklist" : "square.grid.2x2.fill",
-                           accent: page == .missions ? TiltFuseColors.rushOrange : TiltFuseColors.dailyInk)
+                RushHeader(title: language.rewardsTitle, symbol: "gift.fill", accent: TiltFuseColors.dailyInk, asset: "DockRewards")
+                ProgressHubTabs(statistics: page == .missions,
+                                careerBadge: menuUX.hasNewPill(.collection) || !MenuBadgeRecord.affordableCosmeticKeys(in: store.progress).isSubset(of: menuUX.badgeRecord.seenAffordable),
+                                selectCareer: { page = .themes }, selectStats: { page = .missions },
+                                rewards: true, available: menuUX.isUnlocked(.collection),
+                                taskBadge: store.progress.completedMissions > menuUX.badgeRecord.seenCompletedMissions)
+                if !menuUX.isUnlocked(.collection) {
+                    Text(language(.unlockCollectionIntro)).font(.footnote.bold())
+                }
                 wallet
                 FirstVisitGuide(lesson: page == .missions ? .missions : .collection)
                 if page == .missions {
@@ -59,13 +63,12 @@ struct CollectionView: View {
                 }
             }
         }
-        .onChange(of: focused) { _, _ in audio.stopSample() }
-        .onDisappear { if page == .themes { audio.stopSample() } }
         .onChange(of: pageActive, initial: true) { _, active in
-            guard active else { if page == .themes { audio.stopSample() }; return }
+            guard active else { return }
             store.refresh()
             markViewed(page)
         }
+        .onChange(of: page) { _, next in if pageActive { markViewed(next) } }
         .onChange(of: store.progress) { _, _ in if pageActive { markViewed(page) } }
         .alert(CollectionCopy.error.text(language), isPresented: $failed) {
             Button(language(.close), role: .cancel) {}
@@ -218,15 +221,6 @@ struct CollectionView: View {
                 Text(focused.name(language))
                     .font(.system(.headline, design: .rounded, weight: .black))
                     .multilineTextAlignment(.center)
-                if (focused.category == .music || focused.category == .sounds) && store.available(focused) {
-                    Button {
-                        audio.sample(focused)
-                    } label: {
-                        Label(language.localizedArcade("Preview", "Dinle", "Escuchar", "Anhören", "Écouter", "試聴", "Ouvir"),
-                              systemImage: "play.circle.fill")
-                            .font(.headline).foregroundStyle(TiltFuseColors.dailyInk).frame(minHeight: 44)
-                    }
-                }
                 action(for: focused)
             }
             .padding(11)
@@ -273,7 +267,6 @@ struct CollectionView: View {
             Button {
                 ArcadeFeedback.click()
                 store.equip(item)
-                audio.select(store.progress)
             } label: {
                 GlossyLabel(language(selected ? .themeSelected : .themeEquip), icon: .check, iconSize: 18)
                     .font(.system(.subheadline, design: .rounded, weight: .heavy))
@@ -308,7 +301,7 @@ struct CollectionView: View {
                         Button(CollectionCopy.spend.text(language)) {
                             Task {
                                 let success = await store.buy(item)
-                                if success { audio.select(store.progress) } else { failed = true }
+                                if !success { failed = true }
                             }
                         }
                         Button(language(.close), role: .cancel) {}
@@ -381,8 +374,7 @@ struct CollectionView: View {
         case .burst(let style):
             Image(uiImage: CosmeticArt.particle(style).image).resizable().scaledToFit()
                 .frame(width: 28, height: 28)
-        case .music, .sound:
-            GlossyArtImage(asset: item.category.glossyAsset, size: 31, fallbackSymbol: item.category.symbol)
+        case .music, .sound: EmptyView()
         case .field(let style):
             Image(uiImage: CosmeticArt.fieldPreview(style)).resizable().scaledToFill()
                 .frame(width: 31, height: 31).allowsHitTesting(false)

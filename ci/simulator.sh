@@ -38,11 +38,11 @@ def inject(file, anchor, extra):
 inject('CollectionView', 'struct CollectionView: View {', """
     @AppStorage("qa.preview") private var qaPreview = 0
 """)
-inject('CollectionView', '.onChange(of: focused) { _, _ in audio.stopSample() }', """
+inject('CollectionView', '.onChange(of: page) { _, next in if pageActive { markViewed(next) } }', """
         .onChange(of: qaPreview, initial: true) { _, index in
             guard page == .themes else { return }
             let items: [Cosmetic] = [.block(.hologram), .trail(.electric), .burst(.supernova),
-                                     .field(.sakura), .music(.marimba), .sound(.wood)]
+                                     .field(.sakura)]
             focused = items[index]
         }
         .onChange(of: focused, initial: true) { _, value in
@@ -54,7 +54,7 @@ inject('CollectionView', '.onChange(of: focused) { _, _ in audio.stopSample() }'
 inject('PuzzleView', 'struct PuzzleView: View {', """
     @AppStorage("qa.board") private var qaBoard = false
 """)
-inject('PuzzleView', '.preferredColorScheme(.light)', """
+inject('PuzzleView', '.onDisappear { resetAnimation() }', """
         .onChange(of: qaBoard) { _, visible in
             if visible { start(0) }
         }
@@ -136,7 +136,7 @@ while read -r family runtime model <&3; do
     echo "::error::The catalog and mission screenshots are identical"
     exit 1
   fi
-  for pair in "music effects" "collection music" "puzzles puzzle-board"; do
+  for pair in "games fit" "collection fields" "puzzles puzzle-board"; do
     read -r a b <<< "$pair"
     test -s "$folder/$a.png" && test -s "$folder/$b.png" || exit 1
     if cmp -s "$folder/$a.png" "$folder/$b.png"; then exit 1; fi

@@ -42,7 +42,7 @@ extension GameRoot {
         checkpoint("Launch")
         guard let stack = UIImage(named: "ModeStack") else { preconditionFailure("Missing ModeStack") }
         precondition(stack.size.width == stack.size.height && stack.size.width >= 1000)
-        precondition(LobbyDock.Destination.allCases == [.collection, .missions, .play, .rankings, .career])
+        precondition(LobbyDock.Destination.allCases == [.collection, .games, .play, .rankings, .career])
         for destination in LobbyDock.Destination.allCases {
             guard let icon = UIImage(named: destination.asset) else { preconditionFailure("Missing " + destination.asset) }
             precondition(icon.size.width == icon.size.height && icon.size.width >= 128)
@@ -58,7 +58,7 @@ extension GameRoot {
         precondition(currentTab == .career)
         if !menuUX.isUnlocked(.collection) {
             switchTab(.collection)
-            precondition(currentTab == .career)
+            precondition(currentTab == .collection && collectionPage == .missions)
         }
         switchTab(.play)
         openWeeklyPopup()
@@ -89,8 +89,9 @@ extension GameRoot {
         language = .tr
         showingSettings = true
         dialog = .language
-        switchTab(.missions)
-        precondition(currentTab == .missions && dialog == nil && !showingSettings)
+        switchTab(.collection)
+        collectionPage = .missions
+        precondition(currentTab == .collection && collectionPage == .missions && dialog == nil && !showingSettings)
         await settle(520)
         capture("missions")
         switchTab(.collection)
@@ -115,23 +116,30 @@ extension GameRoot {
         await settle(650)
         precondition(currentTab == .play && !showingGame)
         checkpoint("PASS lobby dock navigation, artwork and weekly popup")
-        showingPuzzle = true
+        switchTab(.games)
+        await settle(600)
+        capture("games")
+        sideGame = .puzzle
         await settle(750)
-        precondition(showingPuzzle && !showingGame)
+        precondition(sideGame == .puzzle && !lobbyVisible && !showingGame)
         capture("puzzles")
         UserDefaults.standard.set(true, forKey: "qa.board")
         await settle(650)
         capture("puzzle-board")
-        showingPuzzle = false
+        sideGame = .fit
+        await settle(800)
+        precondition(sideGame == .fit && !lobbyVisible)
+        capture("fit")
+        sideGame = nil
         await settle(550)
         for file in ["orbit.m4a", "marimba.m4a", "bubble.wav", "wood.wav"] {
-            precondition(Bundle.main.url(forResource: file, withExtension: nil) != nil)
+            precondition(Bundle.main.url(forResource: file, withExtension: nil) == nil)
         }
-        checkpoint("PASS puzzle sheet state and bundled audio resources")
+        checkpoint("PASS full screen games and retired audio")
         await settle()
         switchTab(.collection)
         await settle(550)
-        for (index, label) in ["collection", "trails", "bursts", "fields", "music", "effects"].enumerated() {
+        for (index, label) in ["collection", "trails", "bursts", "fields"].enumerated() {
             UserDefaults.standard.set(index, forKey: "qa.preview")
             await settle(800)
             precondition(currentTab == .collection && UserDefaults.standard.object(forKey: "qa.visible") as? Int == index)
@@ -147,7 +155,7 @@ extension GameRoot {
             await settle()
         }
         switchTab(.play)
-        checkpoint("PASS six distinct catalog category selections")
+        checkpoint("PASS four distinct catalog category selections")
         for (page, label) in [(Section.profile, "career"), (.stats, "stats"), (.cloud, "icloud")] {
             section = page
             await settle(550)

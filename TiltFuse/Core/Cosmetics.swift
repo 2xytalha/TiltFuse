@@ -36,6 +36,8 @@ enum SoundPack: String, CaseIterable, Codable, Sendable {
 
 enum CosmeticCategory: CaseIterable, Hashable, Sendable {
     case blocks, trails, bursts, fields, music, sounds
+    // The retired audio cases can still occur in pre-release purchase receipts.
+    static let allCases: [Self] = [.blocks, .trails, .bursts, .fields]
 
     var symbol: String {
         switch self {

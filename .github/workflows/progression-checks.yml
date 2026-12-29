@@ -49,7 +49,7 @@ jobs:
           test -s "$app/PrivacyInfo.xcprivacy"
           test -s "$app/Assets.car"
           test -s "$app/bgm-32s.m4a"
-          for resource in marimba.m4a orbit.m4a bubble.wav wood.wav; do test -s "$app/$resource"; done
+          for resource in marimba.m4a orbit.m4a bubble.wav wood.wav; do test ! -e "$app/$resource"; done
           if strings "$app/TiltFuse" | grep -E "PreviewControls|previewUnlocked|qa\.preview|exerciseSimulator" > /dev/null; then exit 1; fi
           [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")" == 1.5.0 ]]
           [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" == com.talhaates.droprush ]]
