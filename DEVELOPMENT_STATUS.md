@@ -1,3 +1,6 @@
+# 1.5.0 · release/1.5.0
+Plan kaydedildi. Faz 1 sırada. 747fd25 üç iş başarılı https://github.com/2xytalha/TiltFuse/actions/runs/52416091742 . Cihaz, CloudKit ve Game Center canlı testleri bekliyor.
+
 # DropRush! 1.4.2 · Sürüm adayı
 
 - Temel: main `eea88493e7ca56e1781e302b42fe60f0cd8cbe59` (1.4.1).
