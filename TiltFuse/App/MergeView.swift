@@ -84,6 +84,7 @@ struct MergeView: View {
     @State private var moving: AnimationTurn?
     @State private var effect: AnimationTurn?
     @State private var arrived = false
+    @State private var buffered: NumberMerge.Direction?
 
     private struct AnimationTurn: Identifiable {
         let id = UUID()
@@ -92,9 +93,9 @@ struct MergeView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let side = max(64, min(520, geo.size.width - 40, geo.size.height - 164))
+            let side = max(64, min(520, geo.size.width - 40, geo.size.height - 198))
             VStack(spacing: 10) {
-                SideBar(back: close, canPause: true, onPause: pause) {
+                SideBar(back: close, canPause: !game.over, onPause: pause) {
                     HStack(spacing: 6) {
                         stat(.star, language(.score), game.score)
                         stat(.trophy, language(.highScore), best)
@@ -119,15 +120,24 @@ struct MergeView: View {
         .foregroundStyle(TiltFuseColors.ink).fontDesign(.rounded)
         .onAppear { best = max(best, game.score); audio.prepareChain(); save() }
         .onChange(of: phase) { _, next in
-            if next != .active { paused = true; moving = nil; effect = nil }
+            if next != .active {
+                clearMotion()
+                if !game.over { paused = true }
+            }
         }
         .task(id: moving?.id) {
             guard let moving else { return }
             await Task.yield()
+            guard !Task.isCancelled, self.moving?.id == moving.id else { return }
             withAnimation(.easeOut(duration: 0.105)) { arrived = true }
             do { try await Task.sleep(for: .milliseconds(115)) } catch { return }
+            guard self.moving?.id == moving.id else { return }
             effect = moving
             self.moving = nil
+            if let buffered {
+                self.buffered = nil
+                move(buffered)
+            }
         }
         .task(id: effect?.id) {
             guard effect != nil else { return }
@@ -152,6 +162,11 @@ struct MergeView: View {
                 Text(language(.gameOver)).font(.headline.bold())
                 MenuAction(language(.retry), symbol: "arrow.clockwise", action: restart)
             }
+        } else if let effect, effect.turn.gain > 0, !effect.turn.reachedGoal {
+            GlossyLabel("+" + language.number(Int64(effect.turn.gain)), icon: .star, iconSize: 24)
+                .font(.system(.title2, design: .rounded, weight: .black))
+                .padding(.horizontal, 16).padding(.vertical, 8)
+                .arcadeCard(18, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
         } else if game.highest >= NumberMerge.goal {
             GlossyLabel(language.mergeGoalReached, icon: .trophy, iconSize: 29)
                 .font(.system(.headline, design: .rounded, weight: .black))
@@ -216,7 +231,12 @@ struct MergeView: View {
     }
 
     private func move(_ direction: NumberMerge.Direction) {
-        guard !paused, phase == .active, moving == nil else { return }
+        guard !paused, phase == .active, !game.over else { return }
+        // Preserve a quick second swipe without queuing a long sequence of stale inputs.
+        if moving != nil {
+            if buffered == nil { buffered = direction }
+            return
+        }
         var next = game
         guard let turn = next.move(direction) else { return }
         let animation = AnimationTurn(turn: turn)
@@ -230,14 +250,26 @@ struct MergeView: View {
         save()
         if reduced { effect = animation }
         SideImpact.hit(turn.reachedGoal ? 1 : (turn.gain > 0 ? 0.65 : 0.28))
-        audio.interfaceCue(turn.reachedGoal ? .chainWin : (turn.gain > 0 ? .chainPop : .chainTouch))
-        if next.over { audio.interfaceCue(.chainMiss) }
+        let cue: ArcadeCue
+        if turn.reachedGoal { cue = .chainWin }
+        else if next.over { cue = .chainMiss }
+        else if turn.merged.count > 1 { cue = .chainBloom }
+        else if turn.gain >= 128 { cue = .chainRipple }
+        else { cue = turn.gain > 0 ? .chainPop : .chainTouch }
+        audio.interfaceCue(cue)
     }
 
-    private func pause() { paused = true; moving = nil; effect = nil; audio.interfaceCue(.pause) }
+    private func clearMotion() {
+        buffered = nil
+        moving = nil
+        effect = nil
+        arrived = false
+    }
+
+    private func pause() { paused = true; clearMotion(); audio.interfaceCue(.pause) }
     private func resume() { paused = false; audio.interfaceCue(.resume) }
     private func restart() {
-        moving = nil; effect = nil
+        clearMotion()
         game = NumberMerge(seed: UInt64.random(in: 1...UInt64.max))
         paused = false
         save()

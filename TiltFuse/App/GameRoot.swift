@@ -375,8 +375,7 @@ struct GameRoot: View {
     }
 
     private func switchTab(_ tab: LobbyDock.Destination) {
-        // The slots never move for new players, but the same unlock policy
-        // still guards both the UI and the routing function.
+        // Also protect non-visual routes while only Endless is available.
         guard !firstRound || tab == .play else { return }
         if tab == .career && !menuUX.isUnlocked(.career) { return }
         gamesOpen = tab == .games
@@ -424,7 +423,7 @@ struct GameRoot: View {
         VStack(spacing: 0) {
             if showingGame || !introFinished { menuContent } else { menuContent.clipped() }
             if dockVisible {
-                LobbyDock(firstRound: firstRound, collection: manager.collection, career: manager.career, menuUX: menuUX,
+                LobbyDock(collection: manager.collection, career: manager.career, menuUX: menuUX,
                           selected: currentTab, select: switchTab)
             }
         }

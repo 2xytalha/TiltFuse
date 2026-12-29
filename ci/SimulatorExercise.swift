@@ -60,11 +60,12 @@ extension GameRoot {
         selectMode(.daily)
         selectMode(.blitz)
         precondition(!showingGame)
-        precondition(!dockVisible)
+        precondition(introFinished && lobbyVisible && !dockVisible)
         capture("first-play")
         finishedRounds = 1
         await settle(300)
-        precondition(dockVisible)
+        precondition(!firstRound && dockVisible)
+        checkpoint("PASS dock hidden before first finish and visible after")
         switchTab(.career)
         precondition(currentTab == .career)
         if !menuUX.isUnlocked(.collection) {
@@ -196,7 +197,16 @@ extension GameRoot {
         sidePaused = false
         await settle(350)
         precondition(NumberMerge.restore(UserDefaults.standard.data(forKey: NumberMerge.saveKey)) == savedMerge)
-        checkpoint("PASS 2048 merge, pause and save")
+        sideGame = nil
+        await settle(450)
+        precondition(dockVisible && currentTab == .games)
+        UserDefaults.standard.set(true, forKey: "qa.reopenMerge")
+        sideGame = .merge
+        await settle(500)
+        precondition(UserDefaults.standard.bool(forKey: "qa.mergeRestored"))
+        precondition(NumberMerge.restore(UserDefaults.standard.data(forKey: NumberMerge.saveKey)) == savedMerge)
+        precondition(BlockFit.restore(UserDefaults.standard.data(forKey: BlockFit.saveKey)) == savedFit)
+        checkpoint("PASS 2048 merge, pause, save, reopen and independent Block Beat state")
         sideGame = nil
         await settle(550)
         for file in ["orbit.m4a", "marimba.m4a", "bubble.wav", "wood.wav"] {
