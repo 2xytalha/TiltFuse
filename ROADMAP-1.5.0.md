@@ -1,3 +1,12 @@
+## Zincir ve Blok Diz • release/1.5.0
+
+- [x] Sembol seçimi titreşim satırını ve eski tercihi kullanır. Diğer Oyunlar üst hizası, seviye ve rekor ikonları, Zincir adı yedi dilde hazır.
+- [ ] Blok Diz sabit alan, hassas sürükleme, satır ve sütun efektleri.
+- [ ] Zincir sabit alan, kademeli düşüş, eşleşme ve sonuç akışı.
+- [ ] Verify, Simulator ve Achievements geçince ayrı önizleme dalında imzasız debug paketi. Main, TestFlight ve Release kapalı.
+
+## Önceki doğrulama ve tasarım geçmişi
+
 # DropRush! 1.5.0 • Ödüller ve Diğer Oyunlar
 Dal `release/1.5.0`. Son kod `1530f8f69a87c92a148eace8534f8f4b25779cb3`. [Üç doğrulama işi](https://github.com/2xytalha/TiltFuse/actions/runs/52442210942) başarılı. Önizleme ayrı `preview/1.5.0-debug` dalında. Main push, TestFlight ve GitHub Release yasak. iOS 17, Swift 6, dış paket yok.
 

@@ -2,7 +2,7 @@ import SwiftUI
 
 extension GameLanguage {
     var puzzleTitle: String {
-        localizedArcade("Puzzles", "Bulmaca", "Puzles", "Rätsel", "Puzzles", "パズル", "Quebra-cabeças")
+        localizedArcade("Chain Rush", "Zincir", "Cadena", "Kettenrausch", "Cascade", "チェインラッシュ", "Corrente")
     }
     var puzzleGoal: String {
         localizedArcade("Tap a column. Match 3 to clear the board.", "Sütuna dokun. Üçlü eşleştirip tahtayı temizle.",

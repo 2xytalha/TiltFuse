@@ -234,7 +234,7 @@ struct GameRoot: View {
         case .play:
             home
         case .games:
-            GamesHub(store: manager.collection) { selection in sideGame = selection }
+            GamesHub(store: manager.collection, home: { switchTab(.play) }) { selection in sideGame = selection }
         case .collection:
             CollectionView(store: manager.collection, menuUX: menuUX, page: Binding(
                 get: { collectionPage ?? (menuUX.isUnlocked(.collection) ? .themes : .missions) },
@@ -892,10 +892,9 @@ struct GameRoot: View {
                     showingTutorial = true
                 }
                 AudioLevels(music: $musicVolume, effects: $effectsVolume)
-                PlayOptions(haptics: $hapticsEnabled)
-                SymbolControl(enabled: Binding(
+                PlayOptions(haptics: $hapticsEnabled, symbols: Binding(
                     get: { colorSymbols }, set: { symbolPreference = $0 ? 1 : 0 }
-                ), theme: manager.collection.theme)
+                ))
                 tiltOptions
                 SettingsRow(item: .about) { dialog = .about }
             }
