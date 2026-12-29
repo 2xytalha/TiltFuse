@@ -116,17 +116,19 @@ enum CollectionChecks {
 
     private static func purchases() {
         let original = Data(#"{"day":20261221,"stars":37,"selected":"classic","counters":[]}"#.utf8)
-        var upgraded = CollectionProgress.decode(original, date: start)
-        precondition(upgraded.musicPack == .classic && upgraded.soundPack == .classic)
-        precondition(!upgraded.equip(.sound(.wood)))
-        precondition(upgraded.purchase(.music(.orbit)) && upgraded.purchase(.sound(.wood)))
-        precondition(upgraded.balance == 0 && upgraded.stars == 37)
-        var peer = CollectionProgress.decode(original, date: start)
-        peer.merge(upgraded)
-        peer.merge(upgraded)
-        precondition(peer.balance == 0 && peer.equip(.sound(.wood)) && peer.equip(.music(.orbit)))
+        let upgraded = CollectionProgress.decode(original, date: start)
+        var json = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(upgraded)) as! [String: Any]
+        var journal = json["journal"] as! [String: Any]
+        let receipts: [Cosmetic: Int] = [.music(.orbit): 25, .sound(.wood): 12]
+        journal["purchases"] = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(receipts))
+        json["journal"] = journal
+        let data = try! JSONSerialization.data(withJSONObject: json)
+        var restored = try! JSONDecoder().decode(CollectionProgress.self, from: data)
+        restored.merge(upgraded)
+        precondition(restored.balance == 37 && restored.stars == 37 && !restored.purchase(.music(.orbit)))
+        precondition(CosmeticCategory.allCases == [.blocks, .trails, .bursts, .fields])
         let paid = Cosmetic.all.filter { if case .price = $0.gate { return true }; return false }
-        precondition(paid.count == 16 && Set(Cosmetic.all).count == Cosmetic.all.count)
+        precondition(paid.count == 12 && Set(Cosmetic.all).count == Cosmetic.all.count)
         var wallet = CollectionProgress(date: start)
         precondition(!wallet.purchase(.block(.obsidian)) && !wallet.equip(.trail(.rainbow)))
         for i in 0..<110 { wallet.checkIn(date: date(i)); finish(&wallet, on: date(i)) }
@@ -143,7 +145,7 @@ enum CollectionChecks {
             precondition(item.gate == .event(i) && !wallet.owns(item))
             precondition(wallet.awardWeekly(i) && !wallet.awardWeekly(i) && wallet.equip(item))
         }
-        precondition(wallet.ownedCount == Cosmetic.all.count - 6)
+        precondition(wallet.ownedCount == Cosmetic.all.count - 4)
         precondition(CollectionProgress.decode(try! JSONEncoder().encode(wallet), date: start) == wallet)
         print("PASS catalog, equipment, immutable receipts, six weekly rewards, lifetime and spendable balances")
     }

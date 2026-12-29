@@ -77,7 +77,6 @@ struct MainMenu: View {
     let start: (GameMode) -> Void
     let resumeEndless: () -> Void
     let openWeekly: () -> Void
-    let openPuzzle: () -> Void
     let openSettings: () -> Void
     @ObservedObject var menuUX: MenuUXStore
     @State private var endlessExpanded = false
@@ -292,14 +291,6 @@ struct MainMenu: View {
             .buttonStyle(ArcadePressStyle(cornerRadius: 15))
             .accessibilityLabel(language(.settings))
             .accessibilityIdentifier("home.settings")
-            Button(action: openPuzzle) {
-                Image(systemName: "puzzlepiece.fill").font(.title2.bold())
-                    .foregroundStyle(TiltFuseColors.dailyInk).frame(width: 44, height: 44)
-                    .arcadeCard(15, fill: .white, accent: TiltFuseColors.iris)
-            }
-            .buttonStyle(ArcadePressStyle(cornerRadius: 15))
-            .accessibilityLabel(language.puzzleTitle)
-            .accessibilityIdentifier("home.puzzle")
             Spacer(minLength: 8)
             if unlocked {
                 Button {
@@ -337,12 +328,12 @@ struct MainMenu: View {
 struct LobbyDock: View {
     /// Stable order: the center action always leads to the game mode picker.
     enum Destination: CaseIterable, Hashable {
-        case collection, missions, play, rankings, career
+        case collection, games, play, rankings, career
 
         var asset: String {
             switch self {
-            case .collection: "DockCollection"
-            case .missions: "DockMissions"
+            case .collection: "DockRewards"
+            case .games: "DockGames"
             case .play: "DockPlay"
             case .rankings: "DockRankings"
             case .career: "DockCareer"
@@ -352,7 +343,7 @@ struct LobbyDock: View {
         var identifier: String {
             switch self {
             case .collection: "home.collection"
-            case .missions: "home.missions"
+            case .games: "home.moreGames"
             case .play: "home.play"
             case .rankings: "home.rankings"
             case .career: "home.career"
@@ -409,35 +400,26 @@ struct LobbyDock: View {
 
     private func title(_ item: Destination) -> String {
         switch item {
-        case .collection: language(.blockThemes)
+        case .collection: language.rewardsTitle
         case .play: language(.play)
         case .rankings: language(.leaderboards)
         case .career: CareerCopy.career.text(language)
-        case .missions:
-            switch language {
-            case .en: "Missions"
-            case .tr: "Görevler"
-            case .es: "Misiones"
-            case .de: "Aufgaben"
-            case .fr: "Missions"
-            case .ja: "ミッション"
-            case .pt: "Missões"
-            }
+        case .games: language.moreGames
         }
     }
 
     private func unlocked(_ item: Destination) -> Bool {
         switch item {
-        case .collection: menuUX.isUnlocked(.collection)
+        case .collection: true
         case .career: menuUX.isUnlocked(.career)
-        case .missions, .play, .rankings: true
+        case .games, .play, .rankings: true
         }
     }
 
     private func hasBadge(_ item: Destination, _ badges: MenuBadges) -> Bool {
         switch item {
-        case .collection: badges.collection || menuUX.hasNewPill(.collection)
-        case .missions: badges.missions
+        case .collection: badges.missions || badges.collection || menuUX.hasNewPill(.collection)
+        case .games: false
         case .career: badges.career || menuUX.hasNewPill(.career)
         case .play, .rankings: false
         }
@@ -447,7 +429,8 @@ struct LobbyDock: View {
     private func tint(_ item: Destination) -> Color {
         switch item {
         case .collection: Color(red: 0.69, green: 0.16, blue: 0.96)
-        case .missions, .play: Color(red: 1, green: 0.67, blue: 0.04)
+        case .games: Color(red: 0, green: 0.72, blue: 0.88)
+        case .play: Color(red: 1, green: 0.67, blue: 0.04)
         case .rankings: Color(red: 0.91, green: 0.42, blue: 0.08)
         case .career: Color(red: 0.01, green: 0.73, blue: 0.68)
         }
@@ -459,7 +442,7 @@ struct LobbyDock: View {
         let center = (tab + play) / 2
         let x: CGFloat = switch selected {
         case .collection: -center - tab
-        case .missions: -center
+        case .games: -center
         case .play: 0
         case .rankings: center
         case .career: center + tab
@@ -587,16 +570,19 @@ struct ProgressHubTabs: View {
     let careerBadge: Bool
     let selectCareer: () -> Void
     let selectStats: () -> Void
+    var rewards = false
+    var available = true
+    var taskBadge = false
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 5))
         layout {
-            choice(CareerCopy.career.text(language), active: !statistics, badge: careerBadge,
-                   enabled: true, action: selectCareer)
-                .accessibilityIdentifier("hub.career")
-            choice(LocalStatsCopy.title.text(language), active: statistics, badge: false,
+            choice(rewards ? language(.blockThemes) : CareerCopy.career.text(language), active: !statistics, badge: careerBadge,
+                   enabled: available, action: selectCareer)
+                .accessibilityIdentifier(rewards ? "hub.collection" : "hub.career")
+            choice(rewards ? language(.dailyMissions) : LocalStatsCopy.title.text(language), active: statistics, badge: taskBadge,
                    enabled: true, action: selectStats)
-                .accessibilityIdentifier("hub.stats")
+                .accessibilityIdentifier(rewards ? "hub.missions" : "hub.stats")
         }
         .padding(5)
         .arcadeCard(24, fill: TiltFuseColors.cream, accent: TiltFuseColors.electric)

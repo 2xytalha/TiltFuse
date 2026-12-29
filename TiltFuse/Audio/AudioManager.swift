@@ -36,40 +36,6 @@ final class AudioManager {
         didSet { channel.send { [effectsVolume] in $0.effectsVolume = effectsVolume } }
     }
 
-    private var sampleTimeout: Task<Void, Never>?
-
-    #if UNSIGNED_PREVIEW
-    func audition(_ store: CollectionStore) {
-        guard case .music(let track) = store.wearing(.music),
-              case .sound(let effect) = store.wearing(.sounds) else { return }
-        stopSample()
-        channel.send { $0.select(track, effect) }
-    }
-    #endif
-
-    func select(_ progress: CollectionProgress) {
-        stopSample()
-        channel.send { [track = progress.musicPack, effect = progress.soundPack] in
-            $0.select(track, effect)
-        }
-    }
-
-    func sample(_ item: Cosmetic) {
-        sampleTimeout?.cancel()
-        channel.send { $0.sample(item) }
-        sampleTimeout = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(item.category == .music ? 8 : 2)) }
-            catch { return }
-            self?.stopSample()
-        }
-    }
-
-    func stopSample() {
-        sampleTimeout?.cancel()
-        sampleTimeout = nil
-        channel.send { $0.stopSample() }
-    }
-
     func apply(_ playback: AudioPlayback) { channel.send { $0.apply(playback) } }
     func suspend() { channel.send { $0.suspend() } }
     func setStage(_ next: DifficultyProfile.Stage) { channel.send { $0.setStage(next) } }
@@ -131,54 +97,7 @@ private final class AudioOutput {
             uiBank.updateVolume(effectsVolume)
         }
     }
-    private var track = MusicPack.classic
-    private var effect = SoundPack.classic
-    private var preview: AVAudioPlayer?
     private var music: AVAudioPlayer?
-
-    func select(_ nextTrack: MusicPack, _ nextEffect: SoundPack) {
-        if effect != nextEffect {
-            stopMatchEffects()
-            voices.removeAll()
-            effect = nextEffect
-            if effectsActive { prepareMatchPlayers() }
-        }
-        if track != nextTrack {
-            music?.stop()
-            music = nil
-            track = nextTrack
-            if !interrupted, !resumeBlocked, requestedPlayback?.music == .play { playMusic() }
-        }
-    }
-
-    func sample(_ item: Cosmetic) {
-        guard !interrupted, !resumeBlocked, let playback = requestedPlayback, !playback.roundActive else { return }
-        let url: URL?
-        let volume: Float
-        switch item {
-        case .music(let pack):
-            url = Bundle.main.url(forResource: pack.resource, withExtension: "m4a")
-            volume = musicVolume
-        case .sound(let pack):
-            url = Bundle.main.url(forResource: pack.resource, withExtension: "wav")
-            volume = effectsVolume
-        default: return
-        }
-        guard volume > 0, let url, let player = try? AVAudioPlayer(contentsOf: url) else { return }
-        stopSample(resume: false)
-        music?.pause()
-        player.volume = volume
-        preview = player
-        if !player.play() { stopSample() }
-    }
-
-    func stopSample(resume: Bool = true) {
-        guard let preview else { return }
-        preview.stop()
-        self.preview = nil
-        if resume, !interrupted, !resumeBlocked, requestedPlayback?.music == .play { playMusic() }
-    }
-
     private var voices: [AVAudioPlayer] = []
     private var comboVoices: [AVAudioPlayer] = []
     private var whooshVoices: [AVAudioPlayer] = []
@@ -193,7 +112,6 @@ private final class AudioOutput {
     private var resumeBlocked = false
 
     func interruptionBegan() {
-        stopSample(resume: false)
         interrupted = true
         sessionActivated = false
         music?.pause()
@@ -210,7 +128,6 @@ private final class AudioOutput {
     }
 
     func routeChanged() {
-        stopSample(resume: false)
         guard !interrupted, !resumeBlocked, let playback = requestedPlayback else { return }
         synchronize(playback)
     }
@@ -231,7 +148,6 @@ private final class AudioOutput {
 
     func apply(_ playback: AudioPlayback) {
         if requestedPlayback != playback { resumeBlocked = false }
-        stopSample(resume: false)
         requestedPlayback = playback
         guard !interrupted, !resumeBlocked else {
             if playback.music == .stop {
@@ -321,7 +237,7 @@ private final class AudioOutput {
 
     private func playMusic() {
         if music == nil {
-            guard let url = Bundle.main.url(forResource: track.resource, withExtension: "m4a"),
+            guard let url = Bundle.main.url(forResource: "bgm-32s", withExtension: "m4a"),
                   let player = try? AVAudioPlayer(contentsOf: url) else { return }
             player.numberOfLoops = -1
             player.volume = musicVolume
@@ -342,7 +258,7 @@ private final class AudioOutput {
         if voices.isEmpty {
             for band in 0..<3 {
                 let pitch = stage.effectRate * (1 + 0.035 * Double(band))
-                voices += makePool(effect.resource, count: JuiceTuning.audioVoiceCapacity / 3, rate: pitch)
+                voices += makePool("glass", count: JuiceTuning.audioVoiceCapacity / 3, rate: pitch)
             }
         }
         if comboVoices.isEmpty { comboVoices = makePool("combo", rate: stage.effectRate) }
@@ -382,7 +298,6 @@ private final class AudioOutput {
     }
 
     func suspend() {
-        stopSample(resume: false)
         requestedPlayback = nil
         uiBank.stop()
         music?.pause()

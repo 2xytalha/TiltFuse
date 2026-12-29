@@ -38,11 +38,11 @@ def inject(file, anchor, extra):
 inject('CollectionView', 'struct CollectionView: View {', """
     @AppStorage("qa.preview") private var qaPreview = 0
 """)
-inject('CollectionView', '.onChange(of: focused) { _, _ in audio.stopSample() }', """
+inject('CollectionView', '.onChange(of: page) { _, next in if pageActive { markViewed(next) } }', """
         .onChange(of: qaPreview, initial: true) { _, index in
             guard page == .themes else { return }
             let items: [Cosmetic] = [.block(.hologram), .trail(.electric), .burst(.supernova),
-                                     .field(.sakura), .music(.marimba), .sound(.wood)]
+                                     .field(.sakura)]
             focused = items[index]
         }
         .onChange(of: focused, initial: true) { _, value in
@@ -54,12 +54,25 @@ inject('CollectionView', '.onChange(of: focused) { _, _ in audio.stopSample() }'
 inject('PuzzleView', 'struct PuzzleView: View {', """
     @AppStorage("qa.board") private var qaBoard = false
 """)
-inject('PuzzleView', '.preferredColorScheme(.light)', """
+inject('PuzzleView', '.onDisappear { resetAnimation() }', """
         .onChange(of: qaBoard) { _, visible in
             if visible { start(0) }
         }
 """)
 
+inject('FitView', '.onAppear { slot = game.rack.firstIndex(where: { $0 != nil }) ?? 0 }', """
+        .task {
+            try? await Task.sleep(for: .milliseconds(180))
+            guard !Task.isCancelled else { return }
+            precondition(boardFrame.width > 0)
+            let point = CGPoint(x: boardFrame.minX + boardFrame.width/8,
+                                y: boardFrame.minY + boardFrame.width/8 + boardFrame.width/7)
+            let input = Drag(index: 0, point: point)
+            precondition(origin(input) == 0)
+            commit(0, 0)
+            precondition(game.score == 3 && game.board[8] == .orange && game.rack[0] == nil)
+        }
+""")
 PY
 xcodebuild -project TiltFuse.xcodeproj -scheme TiltFuse -configuration Debug \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
@@ -97,9 +110,8 @@ while read -r family runtime model <&3; do
   folder="$(xcrun simctl get_app_container "$current" "$bundle" data)/Documents"
   switched=0
   mkdir -p "$RUNNER_TEMP/Previews/$family"
-  for attempt in {1..140}; do
+  for attempt in {1..300}; do
     if [[ "$switched" == 0 ]] && grep -q '^READY background' "$folder/checks.txt" 2>/dev/null; then
-      xcrun simctl io "$current" screenshot "$RUNNER_TEMP/Previews/$family/playing.png"
       xcrun simctl launch "$current" com.apple.Preferences
       for wait_step in {1..60}; do
         if [[ -s "$folder/background.flag" ]]; then break; fi
@@ -136,7 +148,7 @@ while read -r family runtime model <&3; do
     echo "::error::The catalog and mission screenshots are identical"
     exit 1
   fi
-  for pair in "music effects" "collection music" "puzzles puzzle-board"; do
+  for pair in "games fit" "collection fields" "puzzles puzzle-board"; do
     read -r a b <<< "$pair"
     test -s "$folder/$a.png" && test -s "$folder/$b.png" || exit 1
     if cmp -s "$folder/$a.png" "$folder/$b.png"; then exit 1; fi

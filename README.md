@@ -2,7 +2,7 @@
 
 ### 1.5.0 geliştirme dalı
 Çalışma dalı `release/1.5.0`. [Plan](ROADMAP-1.5.0.md) · [Devir](HANDOFF.md) · [Android farkları](docs/Android-Port-1.5.0-TR.md) · [Bulmaca vektörleri](docs/android-puzzles-1.5.0.json).
-Üç ana fizik moduna ek olarak yapboz simgesinden hamle sınırlı bölüm seçimine girilir. Aynı renkteki taşları birleştirmek için bir sütuna dokun. Kuyruk bitmeden tüm tahtayı temizle. Özel blok ve Remix kuralları için [sürüm geçmişine](CHANGELOG.md) bak.
+Üç ana fizik moduna ek olarak Diğer Oyunlar üzerinden Bulmaca ve Blok Diz açılır. Aynı renkteki taşları birleştirmek için bir sütuna dokun. Kuyruk bitmeden tüm tahtayı temizle. Özel blok ve Remix kuralları için [sürüm geçmişine](CHANGELOG.md) bak.
 
 ![DropRush!](TiltFuse/Resources/Assets.xcassets/DropRushWordmark.imageset/DropRushWordmark.png)
 
@@ -22,7 +22,7 @@ DropRush! iPhone ve iPad için fizik tabanlı bir eşleştirme oyunudur. Bloğu 
 
 **Haftalık etkinlik** her pazartesi 00.00 UTC’de değişir. Altı temel etkinliğin 12 haftalık döngüsünde üç Remix haftası bulunur. Turlar iki dakikadır. Üç hedef kademesi Bronz, Gümüş ve Altın olarak gösterilir. Ana menüden haftanın rekorunu, ödülü ve kalan süreyi takip edebilirsin.
 
-**Koleksiyon** bölümünde blokları, kuyrukları, patlamaları oyun alanlarını, müziği ve ses efektlerini ayrı ayrı seçebilirsin. Ömür boyu kazandığın yıldızlar, bakiyenden yıldız harcadığında azalmaz. Kozmetikler fiziği, puanlamayı veya gelecek blokları etkilemez.
+**Koleksiyon** bölümünde blokları, kuyrukları, patlamaları ve oyun alanlarını ayrı ayrı seçebilirsin. Ömür boyu kazandığın yıldızlar, bakiyenden yıldız harcadığında azalmaz. Kozmetikler fiziği, puanlamayı veya gelecek blokları etkilemez.
 
 **Kariyer** bölümünde kalıcı seviyeni, 25 başarımı ve yalnızca bu cihazdaki oyun istatistiklerini görebilirsin. Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, Japonca ve Portekizce desteklenir. Reklam, gerçek parayla satın alma veya harici analiz SDK’sı yoktur.
 

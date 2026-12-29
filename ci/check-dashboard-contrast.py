@@ -65,7 +65,7 @@ for component in ("ArcadeMode", "DashboardShortcut"):
     assert not re.search(r"foregroundStyle\((?:Color\.)?(?:black|primary|TiltFuseColors.ink)\)", body)
 # The five-slot dock deliberately uses dark ink on light solid faces.
 dock = dashboard.split("struct LobbyDock: View", 1)[1].split("struct ProgressHubTabs: View", 1)[0]
-assert "case collection, missions, play, rankings, career" in dock
+assert "case collection, games, play, rankings, career" in dock
 assert "Text(title(item)" not in dock
 assert ".accessibilityLabel(title(item))" in dock
 assert ".accessibilityAddTraits(active ? .isSelected : [])" in dock
@@ -81,7 +81,7 @@ for name, surface in (("gold", color("gold")), ("gold ramp base", (1, 181/255, 3
     ratio = contrast(color("ink"), surface)
     assert ratio >= 4.5, f"Dock ink on {name}: {ratio:.2f}:1"
     print(f"Dock ink on {name}: {ratio:.2f}:1")
-for asset in ("DockCollection", "DockMissions", "DockPlay", "DockRankings", "DockCareer"):
+for asset in ("DockRewards", "DockGames", "DockPlay", "DockRankings", "DockCareer"):
     assert f'"{asset}"' in dock
     assert (Path("TiltFuse/Resources/Assets.xcassets") / (asset + ".imageset") / (asset + ".png")).is_file()
 assert "shape.fill(ramp)" in dashboard

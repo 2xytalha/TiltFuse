@@ -3,16 +3,10 @@ import Foundation
 
 enum AudioChecks {
     static func run() {
-        for name in ["combo", "whoosh", "bubble", "wood"] {
+        for name in ["combo", "whoosh"] {
             let url = URL(fileURLWithPath: "TiltFuse/Resources/\(name).wav")
             let file = try! AVAudioFile(forReading: url)
             precondition(file.length > 0)
-        }
-        for track in MusicPack.allCases where track != .classic {
-            let url = URL(fileURLWithPath: "TiltFuse/Resources/" + track.resource + ".m4a")
-            let file = try! AVAudioFile(forReading: url)
-            let duration = Double(file.length) / file.processingFormat.sampleRate
-            precondition((15...17).contains(duration))
         }
         let opening = DifficultyProfile.at(elapsed: 0).stage.effectRate
         let medium = DifficultyProfile.at(elapsed: 200).stage.effectRate

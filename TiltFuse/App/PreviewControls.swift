@@ -3,7 +3,6 @@ import SwiftUI
 
 @MainActor
 struct PreviewControls: View {
-    let audio: AudioManager
     @Environment(\.gameLanguage) private var language
     @ObservedObject var menu: MenuUXStore
     @ObservedObject var collection: CollectionStore
@@ -64,12 +63,10 @@ struct PreviewControls: View {
                     collection.previewTier = tier
                     career.previewSummary = .preview(xp: xp, badges: badges)
                     for item in selection.values { collection.equip(item) }
-                    audio.audition(collection)
                 }
                 MenuAction(tr ? "Önizlemeyi kapat" : "Reset preview", symbol: "arrow.clockwise", primary: false) {
                     menu.previewUnlocked = false
                     collection.previewUnlocked = false
-                    audio.select(collection.progress)
                     collection.previewStars = nil
                     collection.previewTier = nil
                     career.previewSummary = nil

@@ -24,18 +24,18 @@ n = floor((UTC saniyesi − 1797811200) / 604800), başlangıç 21 Aralık 2026 
 
 120 saniye. Diğer haftalar klasik. Remix haftasında eski istemciler farklı oynadığı için droprush.weekly.v1 gönderimi ve sıralama kapalı. Bronz toplam 1, gümüş toplam 3, altın toplam 3 ve ana kozmetik. Aynı kozmetiğin farklı haftadaki altını +5. YYYYMMDD anahtarında yalnızca en yüksek kademe tutulur. Aynı haftayı tekrar veya bulut birleştirme ek ödül sağlamaz. Bitiş anı hariçtir.
 
-## Ses kataloğu
-| Kategori | Kimlik | Kaynak | Bedel |
-|---|---|---|---|
-| music | classic | bgm-32s.m4a | 0 |
-| music | marimba | marimba.m4a | 25 |
-| music | orbit | orbit.m4a | 25 |
-| sounds | classic | glass.wav | 0 |
-| sounds | bubble | bubble.wav | 12 |
-| sounds | wood | wood.wav | 12 |
+## İkinci tasarım • Ödüller ve Diğer Oyunlar
+Alt sıra Ödüller, Diğer Oyunlar, Oyna, Sıralama, Kariyer. Ödüller içindeki iki sayfa kariyer kontrolünü kullanır. Kilitli koleksiyon günlük görevlere erişimi kesmez. Görev ve koleksiyon rozetleri ilk sekmede birleşir. Yeni dokular DockRewards, DockGames, PuzzlePieces, FitTiles, FutureLock ve ColorMarks. Bulmaca ana ekrandan taşındı. Yolun altından başla, bitenler mint, sıradaki turuncu, kapalı düğümler mavi. İki oyunda da ana sayfanın alt çubuğu yok.
+Ses paketi kataloğu kaldırıldı. Yalnız klasik bgm-32s.m4a ve özgün ses efektleri kalır. Önizleme sürümünün music ve sound makbuzlarını okuduktan sonra satın alma listesinden ayıkla. Ömür boyu yıldızları değiştirme. 37 yıldız + 25 ve 12 yıldızlık eski ses makbuzları yükleme ve yeniden birleşim sonrası 37 bakiye verir.
 
-Uygulamadaki 4 yeni kaynağı aynen kullan. Müzikler mono AAC 32 kHz, yaklaşık 16 ve 15,808 s, 360 ms geçiş dosyada. Boşluksuz tekrarla. Efektler mono PCM16 48 kHz, 320 ve 160 ms. Üç perdeli havuzu önceden hazırla. Kombo ve süpürme sesleri ortak. Önizleme için tek oynatıcı, en çok 8 s müzik veya 2 s efekt, ses ayarına uy. Uygulama arka plana geçtiğinde veya kesintide durdur.
-Satın alımlar mevcut makbuzda music(pack) veya sound(pack), bedel satın alma anındaki değer. Aynı üründe merge max, borç iki defa yazılmaz. Ömür boyu yıldızı azaltma. musicPack ve soundPack cihaz bazlı, eksik veya kilitliyse classic. Eski uygulama yeni satın alımları okuyamayabilir, bulut verisi çözülemediğinde uzak kopyayı değiştirme. Test vektörü 37 yıldız → orbit + wood → 0 bakiye, 37 ömür boyu, iki kez eşitleme sonrası aynı.
+## Blok Diz / Block Fit
+8×8, satır öncelikli 0…63. Boş kare null, dolu kare BlockColor. İlk üç parça turuncu [0,8,9], mint [0,1,8,9], mor [0,1,2]. Döndürme yok. Tepsiden sürükle veya seçip sol üst başlangıç karesine dokun. Her hücre tahtada ve boş olmalı. Dolu satır ve sütunları aynı karede say, kesişimleri bir kez sil. k çizgide seri k>0 ise min(8,önceki+1), yoksa 0. Artış = yerleşen hücre + 10 × k × (k + seri − 1). Puan tavanı 1.000.000.000. Kalan parçalardan hiçbiri sığmazsa oyun biter. Ayrı yerel rekor, yıldız ve Game Center gönderimi yok.
+Üç yuva boşalınca 64 bit taşmalı seed = seed × 6364136223846793005 + 1442695040888963407. Her çekimde üst 32 bit mod liste uzunluğu. Her yuva için sırayla şekil ve renk çek. Palet mint, coral, violet, honey, blue, orange. Şekiller
+```
+[[0],[0,1],[0,8],[0,1,2],[0,8,16],[0,1,8,9],[0,8,9],[0,1,8],[0,1,9],[1,8,9],[0,1,2,9],[0,1,2,3],[0,8,16,24],[0,8,16,17,18],[0,1,2,8,9,10],[0,1,2,8,9,10,16,17,18],[0,1,9,10],[0,1,2,3,4]]
+```
+Yeni çekimde hiçbiri sığmazsa ilk yuvaya honey [0] koy. droprush.fit.round.v1 içinde board, rack (null veya cells ve color), score, combo ve seed. droprush.fit.best.v1 ayrı rekor. Her hamlede sakla.
+Vektör A. Boş tahtada yuva 0 → 0, 1 → 2, 2 → 4. Skor 10 ve yeni tepsi. Vektör B. 3…7 ve 8,16,24,32,40,48,56 doluyken yatay üçlü → 0. İki çizgi, boş tahta ve 43 puan.
 
 ## Görev ve performans
 Üçlü veya üzeri bir çözümde tetiklenen özel blok, specials sayacını çözüm başına bire çıkarır. Aynı anda dörtlü veya tam temizlik varsa çift sayma. blocks toplamı eşleşen + benzersiz ek isabet, crosses yalnız gerçek dörtlüler. Kariyer aynı olayı alır. Bulmaca seri, görev veya Game Center skoru üretmez. Bir dalgada en çok iki özel kaynağın görselini çiz, ekonomik bütçede bir. Skor bütçeden bağımsız. Bulmaca zincirinde ara kare aralığı 170 ms, azaltılmış hareket açıkken doğrudan sonucu göster.

@@ -64,7 +64,7 @@ enum GlossyAssetChecks {
             precondition(catalog.contains(event.glossyAsset), "Missing event asset \(event.glossyAsset)")
         }
         precondition(Set(WeeklyTier.allCases.map(\.cupAsset)).count == 3)
-        precondition(Set(CosmeticCategory.allCases.map(\.glossyAsset)).count == 6)
+        precondition(Set(CosmeticCategory.allCases.map(\.glossyAsset)).count == 4)
         for category in CosmeticCategory.allCases {
             precondition(catalog.contains(category.glossyAsset), "Missing category asset \(category.glossyAsset)")
         }

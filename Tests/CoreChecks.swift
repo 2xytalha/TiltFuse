@@ -20,6 +20,7 @@ enum CoreChecks {
     static func main() {
         WindowChecks.run()
         PuzzleChecks.run()
+        FitChecks.run()
         precondition(Relay.kind(id(14), mode: .endless) == .pulse && Relay.kind(id(20), mode: .blitz) == .beam)
         precondition(Relay.kind(id(14), mode: .daily) == nil && Relay.kind(id(28), mode: .weekly) == nil)
         RelayChecks.run()
