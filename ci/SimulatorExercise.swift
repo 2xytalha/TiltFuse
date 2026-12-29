@@ -152,26 +152,30 @@ extension GameRoot {
         capture("chain-pause")
         sidePaused = false
         await settle(280)
-        UserDefaults.standard.set(1, forKey: "qa.play")
-        await settle(850)
+        func chainStep(_ number: Int) async {
+            UserDefaults.standard.set(number, forKey: "qa.play")
+            for _ in 0..<160 {
+                if UserDefaults.standard.integer(forKey: "qa.chainSettled") == number {
+                    await settle(850)
+                    return
+                }
+                await settle(100)
+            }
+            preconditionFailure("Chain action did not finish: " + String(number))
+        }
+        await chainStep(1)
         capture("chain-retry")
-        UserDefaults.standard.set(2, forKey: "qa.play")
-        await settle(1900)
+        await chainStep(2)
         precondition(manager.collection.progress.solvedPuzzles.contains(0))
         capture("chain-win")
-        UserDefaults.standard.set(3, forKey: "qa.play")
-        await settle(1000)
+        await chainStep(3)
         capture("chain-map")
-        UserDefaults.standard.set(4, forKey: "qa.play")
-        await settle(1750)
-        UserDefaults.standard.set(7, forKey: "qa.play")
-        await settle(1700)
-        UserDefaults.standard.set(5, forKey: "qa.play")
-        await settle(1950)
+        await chainStep(4)
+        await chainStep(7)
+        await chainStep(5)
         precondition(manager.collection.progress.solvedPuzzles.contains(8))
         capture("chain-warning")
-        UserDefaults.standard.set(6, forKey: "qa.play")
-        await settle(1100)
+        await chainStep(6)
         capture("chain-hard")
         checkpoint("PASS Chain Rush stage 9 win and upcoming hard stage 10")
         checkpoint("PASS symbol toggle, pause, retry, cascade, unlock and persistent puzzle progress")

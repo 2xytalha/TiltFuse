@@ -89,6 +89,12 @@ inject('PuzzleView', '.onDisappear { resetAnimation() }', """
                 precondition(animation == nil)
                 back()
             }
+            // Wait for the actual cascade on slow simulators before driving the next action.
+            let cascade = animation
+            Task { @MainActor in
+                await cascade?.value
+                UserDefaults.standard.set(step, forKey: "qa.chainSettled")
+            }
         }
 """)
 
