@@ -1,4 +1,5 @@
 ## 1.5.0 • Onaylı ikinci tasarım
+iPhone ve çekirdek testleri 56c4f4d üzerinde geçti. iPad arka plan kontrolü süre aşımı ve bölüm yolu başlangıç konumu düzeltildi. Tekrar kontrol bekleniyor.
 Önceki ses paketi hedefi kaldırıldı. Yalnız klasik müzik ve efektler var. Eski test satın alma makbuzları yüklenirken bırakılır, harcanabilir yıldızlar geri gelir. Ödüller altında Koleksiyon ve Günlük Görevler yer alır. Diğer Oyunlar içinde Bulmaca yolu, tam ekran Blok Diz ve Yakında var. Yeni uygulama ve testler eklendi. Birleşik CI bekleniyor. Önceki doğrulamalar aşağıdaki eski kod içindir. Testler geçince sadece preview/1.5.0-debug dalında unsigned IPA üret. Main ve TestFlight yasak.
 # DropRush! 1.5.0 · iOS ve iPadOS
 Dal `release/1.5.0`. Son doğrulanan uygulama [`47b6ce7`](https://github.com/2xytalha/TiltFuse/commit/47b6ce79337ab8c165da9e9c5755b85efa44619e). [Verify, Simulator, Achievements](https://github.com/2xytalha/TiltFuse/actions/runs/52425428856) başarılı. Bu belge güncellemesi uygulama kaynaklarını değiştirmez.

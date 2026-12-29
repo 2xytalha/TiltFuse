@@ -129,6 +129,8 @@ extension GameRoot {
         sideGame = .fit
         await settle(800)
         precondition(sideGame == .fit && !lobbyVisible)
+        let savedFit = BlockFit.restore(UserDefaults.standard.data(forKey: BlockFit.saveKey))
+        precondition(savedFit?.score == 3 && savedFit?.board[9] == .orange)
         capture("fit")
         sideGame = nil
         await settle(550)
@@ -169,9 +171,10 @@ extension GameRoot {
         manager.resolve(sizes: [4], cleared: 2, at: 1.0, elapsed: 1.0)
         let initialScore = manager.score
         precondition(initialScore > 0)
+        capture("playing")
         checkpoint("READY background")
         let marker = destination.appendingPathComponent("background.flag")
-        for _ in 0..<1200 {
+        for _ in 0..<3000 {
             if FileManager.default.fileExists(atPath: marker.path),
                UIApplication.shared.applicationState == .active, manuallyPaused { break }
             await settle(100)

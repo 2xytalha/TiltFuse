@@ -102,15 +102,23 @@ struct PuzzleView: View {
                         road(width).stroke(TiltFuseColors.cream, style: StrokeStyle(lineWidth: 54, lineCap: .round))
                             .shadow(color: TiltFuseColors.ink.opacity(0.2), radius: 3, y: 6)
                         road(width).stroke(.white, style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [8,12]))
-                        ForEach(Puzzle.levels.indices, id: \.self) { i in
-                            let p = point(i, width: width)
-                            node(i).id(i).position(p)
-                        }
+                        VStack(spacing: 0) {
+                            ForEach(Puzzle.levels.indices.reversed(), id: \.self) { i in
+                                node(i)
+                                    .offset(x: point(i, width: width).x - width/2)
+                                    .frame(width: width, height: 102)
+                                    .id(i)
+                            }
+                        }.padding(.vertical, 17)
                     }.frame(width: width, height: proxy.size.height, alignment: .topLeading)
                 }.frame(height: CGFloat(Puzzle.levels.count) * 102 + 34)
             }
             .defaultScrollAnchor(.bottom)
-            .onAppear { reader.scrollTo(current, anchor: .center) }
+            .task {
+                guard current > 0 else { return }
+                await Task.yield()
+                reader.scrollTo(current, anchor: .center)
+            }
         }
     }
 
