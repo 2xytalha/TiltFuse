@@ -27,7 +27,51 @@ struct WeeklyChallenge: Equatable, Sendable {
         event = events[offset < 0 ? offset + events.count : offset]
     }
 
-    var ranked: Bool { start >= Self.firstRankedStart }
+    // Keep base event IDs stable for legacy receipts and cosmetic gates.
+    // Only explicit pairs are valid. Each secondary changes one subsystem.
+    enum Remix: Int, CaseIterable, Sendable {
+        case lunarBlast = 6, lastLink = 9, solarWind = 10
+        var pair: (primary: WeeklyEvent, secondary: WeeklyEvent) {
+            switch self {
+            case .lunarBlast: (.zeroGravity, .bombFestival)
+            case .lastLink: (.oneLife, .comboMadness)
+            case .solarWind: (.speedStorm, .zeroGravity)
+            }
+        }
+        var gold: Int64 {
+            switch self {
+            case .lunarBlast: 14_000
+            case .lastLink: 11_000
+            case .solarWind: 14_000
+            }
+        }
+    }
+
+    var remix: Remix? {
+        let n = Int(start.timeIntervalSinceReferenceDate / Self.duration) - Self.firstRotation
+        guard n >= 6, let rule = Remix(rawValue: n % 12), rule.pair.primary == event else { return nil }
+        return rule
+    }
+
+    var ranked: Bool { start >= Self.firstRankedStart && remix == nil }
+    var target: Int64 { remix?.gold ?? event.target }
+    var tripleBlast: Bool { event.tripleBlast || remix?.pair.secondary == .bombFestival }
+    var scoringEvent: WeeklyEvent { remix?.pair.secondary == .comboMadness ? .comboMadness : event }
+    func gravity(_ base: PlayVector, elapsed: Double) -> PlayVector {
+        let source: WeeklyEvent = remix?.pair.secondary == .zeroGravity ? .zeroGravity : event
+        return source.gravity(base, elapsed: elapsed)
+    }
+
+    func title(in language: GameLanguage) -> String {
+        guard let remix else { return event.title(in: language) }
+        return event.compactTitle(in: language) + " + " + remix.pair.secondary.compactTitle(in: language)
+    }
+
+    func rules(in language: GameLanguage) -> String {
+        let base = event.rules(in: language)
+        guard let remix else { return base }
+        return base + " " + remix.pair.secondary.rules(in: language)
+    }
 
     // Reconstruct an occurrence from a persisted YYYYMMDD receipt. Reject
     // invalid calendar dates and non-Mondays rather than normalizing them.
@@ -56,12 +100,12 @@ struct WeeklyChallenge: Equatable, Sendable {
     /// stepping stones; all rewards are keyed by the captured UTC occurrence.
     func tier(score: Int64, at date: Date) -> WeeklyTier? {
         guard isCurrent(at: date) else { return nil }
-        return WeeklyTier.allCases.reversed().first { score >= $0.target(for: event) }
+        return WeeklyTier.allCases.reversed().first { score >= $0.target(for: self) }
     }
 
     /// Compatibility with the original gold qualification check.
     func qualifies(score: Int64, at date: Date) -> Bool {
-        isCurrent(at: date) && score >= event.target
+        isCurrent(at: date) && score >= target
     }
 }
 
@@ -120,6 +164,10 @@ enum WeeklyEvent: Int, CaseIterable, Sendable {
 
 enum WeeklyTier: Int, Codable, Equatable, CaseIterable, Sendable {
     case bronze = 1, silver, gold
+
+    func target(for challenge: WeeklyChallenge) -> Int64 {
+        challenge.target * Int64(rawValue + 2) / 5
+    }
 
     func target(for event: WeeklyEvent) -> Int64 {
         switch self {

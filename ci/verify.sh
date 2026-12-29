@@ -3,6 +3,7 @@ set -euo pipefail
 source ci/toolchain.sh
 python3 ci/check-capabilities.py
 python3 ci/check-dashboard-contrast.py
+python3 ci/check-puzzles.py
 for script in ci/testflight-automatic.sh ci/testflight.sh ci/unsigned.sh; do bash -n "$script"; done
 plutil -lint Config/Info.plist Config/GameCenter.entitlements TiltFuse/PrivacyInfo.xcprivacy
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.game-center' Config/GameCenter.entitlements)" == true ]]

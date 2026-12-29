@@ -127,7 +127,7 @@ final class GameManager: ObservableObject {
         audio.resetRound()
         audio.setStage(.opening)
         cueSignals = RoundCueSignals()
-        scoring = RoundScoring(mode: mode, event: weekly?.event)
+        scoring = RoundScoring(mode: mode, event: weekly?.scoringEvent)
         health = RoundLives()
         lives = health.remaining
         isGameOver = false
@@ -268,7 +268,7 @@ final class GameManager: ObservableObject {
         let largestCluster = max(sizes.max() ?? 3, relay ? 4 : 3)
         let level = JuiceTuning.popLevel(blockCount: largestCluster, multiplier: multiplier)
         audio.pop(reward: MatchReward(sizes: sizes, multiplier: multiplier), chain: multiplier)
-        if relay || sizes.contains(4) || (weekly?.event.tripleBlast == true && sizes.contains(3)) { audio.cue(.crossBlast) }
+        if relay || sizes.contains(4) || (weekly?.tripleBlast == true && sizes.contains(3)) { audio.cue(.crossBlast) }
         haptics.pop(level: level)
         return level
     }

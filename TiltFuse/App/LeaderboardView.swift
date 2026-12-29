@@ -65,7 +65,7 @@ struct LeaderboardView: View {
                         .foregroundStyle(TiltFuseColors.mutedInk)
                 }
                 if mode == .weekly {
-                    Text(WeeklyChallenge(date: today).event.title(in: language))
+                    Text(WeeklyChallenge(date: today).title(in: language))
                         .font(.system(.headline, design: .rounded, weight: .bold))
                 }
                 localCard

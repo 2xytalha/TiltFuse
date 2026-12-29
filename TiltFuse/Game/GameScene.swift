@@ -1160,7 +1160,7 @@ final class GameScene: SKScene {
     }
 
     private var effectiveGravity: PlayVector {
-        manager?.weekly?.event.gravity(tiltPhysics.gravity, elapsed: clock.elapsed) ?? tiltPhysics.gravity
+        manager?.weekly?.gravity(tiltPhysics.gravity, elapsed: clock.elapsed) ?? tiltPhysics.gravity
     }
 
     private func updateTilt() {
@@ -1611,7 +1611,7 @@ final class GameScene: SKScene {
             CGPoint(x: group.map { $0.position.x }.reduce(0, +) / CGFloat(group.count),
                     y: group.map { $0.position.y }.reduce(0, +) / CGFloat(group.count))
         }
-        let festival = manager.weekly?.event.tripleBlast == true
+        let festival = manager.weekly?.tripleBlast == true
         func makesCross(_ size: Int) -> Bool { size == 4 || (festival && size == 3) }
         let crosses = valid.indices.filter { makesCross(sizes[$0]) }.map {
             PlayVector(x: Double(centers[$0].x), y: Double(centers[$0].y))

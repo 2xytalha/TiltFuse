@@ -324,7 +324,7 @@ struct MainMenu: View {
                 .menuBadgeDot(challenge.weekUTC > menuUX.badgeRecord.seenWeeklyUTC ||
                               menuUX.hasNewPill(.weekly), label: language(.newBadge))
                 .accessibilityLabel(WeeklyCopy.title.text(language))
-                .accessibilityValue(challenge.event.title(in: language))
+                .accessibilityValue(challenge.title(in: language))
                 .accessibilityIdentifier("home.weekly.reminder")
             }
         }

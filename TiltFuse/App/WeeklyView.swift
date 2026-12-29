@@ -9,12 +9,12 @@ struct WeeklyEntryButton: View {
 
     var body: some View {
         TimelineView(.everyMinute) { context in
-            let event = WeeklyChallenge(date: context.date).event
-            DashboardShortcut(title: WeeklyCopy.short.text(language), subtitle: event.title(in: language),
+            let challenge = WeeklyChallenge(date: context.date)
+            DashboardShortcut(title: WeeklyCopy.short.text(language), subtitle: challenge.title(in: language),
                               symbol: "trophy.fill", ramp: TiltFuseColors.goldRamp,
                               badge: badge, isNew: isNew, action: open)
                 .accessibilityLabel(WeeklyCopy.title.text(language))
-                .accessibilityValue(event.title(in: language))
+                .accessibilityValue(challenge.title(in: language))
         }
     }
 }
@@ -41,7 +41,7 @@ struct WeeklyView: View {
                         Text(WeeklyCopy.title.text(language))
                             .font(.system(.caption, design: .rounded, weight: .bold))
                             .foregroundStyle(TiltFuseColors.dailyInk)
-                        Text(event.title(in: language))
+                        Text(challenge.title(in: language))
                             .font(.system(.title2, design: .rounded, weight: .black))
                             .lineLimit(2).minimumScaleFactor(0.75)
                             .accessibilityAddTraits(.isHeader)
@@ -85,15 +85,15 @@ struct WeeklyView: View {
     }
 
     private func eventDetails(_ challenge: WeeklyChallenge) -> some View {
-        let event = challenge.event
         return VStack(spacing: 10) {
             VStack(spacing: 5) {
                 WeeklyCountdown(challenge: challenge)
                 if !challenge.ranked {
-                    Text(WeeklyCopy.preview.text(language))
+                    Text(challenge.remix == nil ? WeeklyCopy.preview.text(language) :
+                         language.localizedArcade("Remix • Unranked", "Remix • Sıralamasız", "Remix • Sin clasificación", "Remix • Ohne Rangliste", "Remix • Hors classement", "リミックス・ランキング対象外", "Remix • Sem classificação"))
                         .font(.system(.footnote, design: .rounded, weight: .bold))
                 }
-                Text(event.rules(in: language))
+                Text(challenge.rules(in: language))
                     .font(.system(.subheadline, design: .rounded, weight: .bold))
                 Text(WeeklyCopy.conditions.text(language))
                     .font(.system(.caption, design: .rounded, weight: .medium))
@@ -118,7 +118,7 @@ struct WeeklyView: View {
         #if UNSIGNED_PREVIEW
         if let tier = collection.previewTier {
             claimed = WeeklyTier(rawValue: tier)
-            best = claimed?.target(for: challenge.event) ?? 0
+            best = claimed?.target(for: challenge) ?? 0
         } else {
             claimed = collection.progress.weeklyTier(for: challenge)
             best = ModeRecord(.weekly, week: challenge).best()
@@ -127,7 +127,7 @@ struct WeeklyView: View {
         claimed = collection.progress.weeklyTier(for: challenge)
         best = ModeRecord(.weekly, week: challenge).best()
         #endif
-        let target = challenge.event.target
+        let target = challenge.target
         let repeatGold = collection.progress.weeklyGoldIsRepeat(for: challenge)
         return VStack(spacing: 7) {
             HStack(alignment: .center, spacing: 12) {
@@ -171,7 +171,7 @@ struct WeeklyView: View {
     private func tierRow(_ tier: WeeklyTier, challenge: WeeklyChallenge,
                          claimed: WeeklyTier?, repeatGold: Bool) -> some View {
         let earned = (claimed?.rawValue ?? 0) >= tier.rawValue
-        let target = tier.target(for: challenge.event)
+        let target = tier.target(for: challenge)
         let item = Cosmetic.weekly(challenge.event.rawValue)
         return HStack(spacing: 9) {
             GlossyArtImage(asset: tier.cupAsset, size: 28, fallbackSymbol: tier.symbol)
@@ -254,7 +254,7 @@ struct WeeklyResultView: View {
         let now = Date.now
         let reached = challenge.tier(score: score, at: now)
         VStack(spacing: 6) {
-            GlossyLabel(event.title(in: language), asset: event.glossyAsset,
+            GlossyLabel(challenge.title(in: language), asset: event.glossyAsset,
                         fallbackSymbol: event.symbol, iconSize: 22)
                 .font(.system(.headline, design: .rounded, weight: .heavy))
                 .foregroundStyle(TiltFuseColors.dailyInk)
@@ -265,9 +265,9 @@ struct WeeklyResultView: View {
                     .foregroundStyle(TiltFuseColors.mint)
             } else {
                 Text(WeeklyTier.bronze.copy.text(language) + " · " +
-                     language.number(WeeklyTier.bronze.target(for: event)))
+                     language.number(WeeklyTier.bronze.target(for: challenge)))
                     .monospacedDigit()
-                ProgressView(value: Double(max(0, score)), total: Double(WeeklyTier.bronze.target(for: event)))
+                ProgressView(value: Double(max(0, score)), total: Double(WeeklyTier.bronze.target(for: challenge)))
                     .tint(TiltFuseColors.dailyInk)
                     .accessibilityHidden(true)
             }

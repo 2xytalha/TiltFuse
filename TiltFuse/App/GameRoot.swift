@@ -910,7 +910,7 @@ struct GameRoot: View {
         RushPage {
             VStack(spacing: 13) {
                 RushHeader(title: language(.paused), symbol: "pause.fill", accent: TiltFuseColors.rushBlue,
-                           subtitle: manager.weekly?.event.title(in: language) ?? language(manager.mode.title))
+                           subtitle: manager.weekly?.title(in: language) ?? language(manager.mode.title))
                 if let daily = manager.daily { DailyPauseDetails(round: daily) }
                 if manager.mode == .blitz {
                     HStack(alignment: .top, spacing: 10) {
@@ -924,8 +924,9 @@ struct GameRoot: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .arcadeCard(18, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
                 }
-                if let event = manager.weekly?.event {
-                    GlossyLabel(event.rules(in: language), asset: event.glossyAsset,
+                if let week = manager.weekly {
+                    let event = week.event
+                    GlossyLabel(week.rules(in: language), asset: event.glossyAsset,
                                 fallbackSymbol: event.symbol, iconSize: 22)
                         .font(.system(.subheadline, design: .rounded, weight: .semibold))
                         .fixedSize(horizontal: false, vertical: true)
@@ -978,7 +979,7 @@ struct GameRoot: View {
             VStack(spacing: 15) {
                 RushHeader(title: title, symbol: timed ? "flag.checkered" : "heart.slash.fill",
                            accent: timed ? TiltFuseColors.rushOrange : TiltFuseColors.pink,
-                           subtitle: manager.weekly?.event.title(in: language) ?? language(manager.mode.title))
+                           subtitle: manager.weekly?.title(in: language) ?? language(manager.mode.title))
                 scorePanel
                 if manager.newRecord {
                     RecordCelebration(title: language(.newRecord))
@@ -1149,9 +1150,10 @@ private struct RoundFooter: View {
                     if let daily = manager.daily {
                         dailyProgress(daily)
                         targetCard(language(.dailyBest), value: language.number(manager.highScore), fill: TiltFuseColors.iris)
-                    } else if let event = manager.weekly?.event {
-                        targetCard(WeeklyCopy.short.text(language), value: event.compactTitle(in: language), fill: TiltFuseColors.iris)
-                        targetCard(WeeklyCopy.target.text(language), value: language.number(event.target), fill: TiltFuseColors.cream)
+                    } else if let week = manager.weekly {
+                        let event = week.event
+                        targetCard(WeeklyCopy.short.text(language), value: week.remix == nil ? event.compactTitle(in: language) : week.title(in: language), fill: TiltFuseColors.iris)
+                        targetCard(WeeklyCopy.target.text(language), value: language.number(week.target), fill: TiltFuseColors.cream)
                     } else if manager.mode == .blitz {
                         fever
                         targetCard(language(.timeEarned), value: language.bonus(manager.blitz.bonusSeconds), fill: TiltFuseColors.sky)
