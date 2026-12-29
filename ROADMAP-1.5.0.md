@@ -1,7 +1,7 @@
 # DropRush! 1.5.0
 Temel 747fd25. 1.4.2 ayrıca yayımlanmayacak. Sırayla ilerle, her adımda ilgili regresyonları çalıştır.
 - [x] 1. Core geçti. Fizik ve kayıt uyumlu özel bloklar. Sabit tetik koşulu, sınırlı zincir, farklı sembol ve geri bildirim, eski Endless turu testi.
-- [ ] 2. Çevrimdışı hamle bulmacaları. Sabit tahta, çözüm kanıtı, seçim ve tekrar, kalıcı ilerleme ve tek seferlik yıldız.
+- [ ] 2. 18 çözüm yerel olarak doğrulandı. Çevrimdışı hamle bulmacaları. Sabit tahta, çözüm kanıtı, seçim ve tekrar, kalıcı ilerleme ve tek seferlik yıldız.
 - [ ] 3. Altı haftayı koruyan UTC kombinasyonları. Çakışma ve tekrar ödül testi, sıralama izolasyonu.
 - [ ] 4. Özgün müzik ve efektler. Ücretsiz eski sesler, satın alma, önizleme, seçim, kesinti ve döngü kontrolü.
 - [ ] 5. Ekonomi, görev, kariyer, fizik ve bellek, erişilebilirlik, diller, kayıt geçişi, CloudKit, dağıtım koşulları, Android rehberi ve vektörler.

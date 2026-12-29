@@ -41,6 +41,7 @@ struct GameRoot: View {
     @State private var settingsCloud = false
     @State private var showingSettings = false
     @State private var showingWeeklyPopup = false
+    @State private var showingPuzzle = false
     @State private var weeklyPopupRankings = false
     private enum Section { case profile, stats, cloud }
     @State private var section: Section?
@@ -188,6 +189,7 @@ struct GameRoot: View {
     private var home: some View {
         MainMenu(introFinished: introFinished, savedEndless: savedEndless, start: selectMode,
                  resumeEndless: resumeSavedEndless, openWeekly: openWeeklyPopup,
+                 openPuzzle: { ArcadeFeedback.click(); showingPuzzle = true },
                  openSettings: { showingSettings = true }, menuUX: menuUX)
     }
 
@@ -408,6 +410,9 @@ struct GameRoot: View {
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.19), value: showingWeeklyPopup)
+        .sheet(isPresented: $showingPuzzle) {
+            PuzzleView(collection: manager.collection, audio: manager.audio, language: language, symbols: colorSymbols)
+        }
         .background {
             if !introFinished {
                 Color("LaunchSky").ignoresSafeArea()

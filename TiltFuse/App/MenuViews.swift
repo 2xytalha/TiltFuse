@@ -77,6 +77,7 @@ struct MainMenu: View {
     let start: (GameMode) -> Void
     let resumeEndless: () -> Void
     let openWeekly: () -> Void
+    let openPuzzle: () -> Void
     let openSettings: () -> Void
     @ObservedObject var menuUX: MenuUXStore
     @State private var endlessExpanded = false
@@ -291,6 +292,14 @@ struct MainMenu: View {
             .buttonStyle(ArcadePressStyle(cornerRadius: 15))
             .accessibilityLabel(language(.settings))
             .accessibilityIdentifier("home.settings")
+            Button(action: openPuzzle) {
+                Image(systemName: "puzzlepiece.fill").font(.title2.bold())
+                    .foregroundStyle(TiltFuseColors.dailyInk).frame(width: 44, height: 44)
+                    .arcadeCard(15, fill: .white, accent: TiltFuseColors.iris)
+            }
+            .buttonStyle(ArcadePressStyle(cornerRadius: 15))
+            .accessibilityLabel(language.puzzleTitle)
+            .accessibilityIdentifier("home.puzzle")
             Spacer(minLength: 8)
             if unlocked {
                 Button {

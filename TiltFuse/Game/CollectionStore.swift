@@ -112,6 +112,12 @@ final class CollectionStore: ObservableObject {
         return commit(next) ? reward : nil
     }
 
+    func solvePuzzle(_ index: Int) {
+        var next = progress
+        next.solvePuzzle(index)
+        commit(next)
+    }
+
     func awardCareer(level: Int) -> CollectionReward? {
         var next = progress
         guard next.awardCareer(level: level) > 0 else { return nil }

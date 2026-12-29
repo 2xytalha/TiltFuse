@@ -66,6 +66,7 @@ private struct RewardJournal: Codable, Equatable, Sendable {
     var careerLevel: Int?
     var weeklyTiers: [UInt64: WeeklyClaim]?
     var legacyWeekly: Set<Int>?
+    var puzzles: Set<Int>?
 
     struct WeeklyClaim: Codable, Equatable, Sendable {
         let event: Int
@@ -87,7 +88,7 @@ private struct RewardJournal: Codable, Equatable, Sendable {
     }
 
     var total: Int {
-        visits.values.reduce(legacyStars + (threeDays ? 5 : 0) + milestoneStars + weeklyStars) { $0 + DayReceipt(bits: $1).stars }
+        visits.values.reduce(legacyStars + (threeDays ? 5 : 0) + milestoneStars + weeklyStars + (puzzles?.count ?? 0)) { $0 + DayReceipt(bits: $1).stars }
     }
 
     mutating func credit(_ mask: UInt8, day: UInt64) -> Int {
@@ -105,6 +106,7 @@ private struct RewardJournal: Codable, Equatable, Sendable {
             legacyWeekly = (legacyWeekly ?? weekly).union(other.legacyWeekly ?? other.weekly)
         }
         weekly.formUnion(other.weekly)
+        if let solved = other.puzzles { puzzles = (puzzles ?? []).union(solved) }
         if careerLevel != nil || other.careerLevel != nil {
             careerLevel = max(careerLevel ?? 0, other.careerLevel ?? 0)
         }
@@ -154,6 +156,13 @@ struct CollectionProgress: Codable, Equatable, Sendable {
     init(date: Date) { day = DailyChallenge(date: date).dayUTC }
 
     var balance: Int { max(0, stars - journal.purchases.values.reduce(0, +)) }
+    var solvedPuzzles: Set<Int> { journal.puzzles ?? [] }
+    mutating func solvePuzzle(_ index: Int) {
+        guard Puzzle.levels.indices.contains(index), index == 0 || solvedPuzzles.contains(index - 1),
+              !solvedPuzzles.contains(index) else { return }
+        journal.puzzles = solvedPuzzles.union([index])
+        stars += 1
+    }
     var careerRewardStars: Int { journal.milestoneStars }
     func weeklyTier(for challenge: WeeklyChallenge) -> WeeklyTier? {
         journal.weeklyTiers?[challenge.weekUTC]?.tier
@@ -379,6 +388,7 @@ struct CollectionProgress: Codable, Equatable, Sendable {
         if values.contains(.journal) {
             journal = try values.decode(RewardJournal.self, forKey: .journal)
             guard (0...1_000_000).contains(journal.legacyStars),
+                  (journal.puzzles ?? []).allSatisfy({ Puzzle.levels.indices.contains($0) }),
                   journal.purchases.allSatisfy({ item, cost in
                       if case .price = item.gate { return (1...10_000).contains(cost) }
                       return false

@@ -7,3 +7,5 @@ Plan kaydedildi. Faz 1 sırada. 747fd25 üç iş başarılı https://github.com/
 Faz 1 uygulandı. MatchReward, GameScene, GameManager ve CoreChecks değişti. Python kontrolleri geçti. Swift doğrulamasından sonra bulmaca.
 
 385a556 Core ve başarımlar geçti https://github.com/2xytalha/TiltFuse/actions/runs/52420955036 . İpuçları, sınırlı görsel efekt ve Android vektörü eklendi. Sonraki adım bulmaca.
+
+Faz 2. Puzzle, PuzzleView, CollectionProgress, PuzzleChecks ve Android JSON eklendi. 18 çözüm bağımsız çözücüde geçti. 385a556 Release ve typecheck geçti. Swift bulmaca testi bekleniyor.

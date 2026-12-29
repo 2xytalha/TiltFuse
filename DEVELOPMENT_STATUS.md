@@ -1,4 +1,7 @@
 # 1.5.0 · release/1.5.0
+Faz 2. Puzzle, PuzzleView, CollectionProgress, PuzzleChecks ve Android JSON eklendi. 18 çözüm bağımsız çözücüde geçti. 385a556 Release ve typecheck geçti. Swift bulmaca testi bekleniyor.
+
+# 1.5.0 · release/1.5.0
 385a556 Core ve başarımlar geçti https://github.com/2xytalha/TiltFuse/actions/runs/52420955036 . İpuçları, sınırlı görsel efekt ve Android vektörü eklendi. Sonraki adım bulmaca.
 
 # 1.5.0 · release/1.5.0
