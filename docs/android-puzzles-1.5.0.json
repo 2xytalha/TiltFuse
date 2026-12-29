@@ -59,7 +59,7 @@
       2,
       2
     ],
-    "hard": true
+    "hard": false
   },
   {
     "columns": [
@@ -117,7 +117,7 @@
       0,
       2
     ],
-    "hard": true
+    "hard": false
   },
   {
     "columns": [
@@ -133,7 +133,7 @@
       2,
       2
     ],
-    "hard": false
+    "hard": true
   },
   {
     "columns": [

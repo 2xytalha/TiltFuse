@@ -90,7 +90,7 @@ struct GameRoot: View {
             .environment(\.locale, language.locale)
             .preferredColorScheme(.light)
             .overlay(alignment: .top) {
-                if let arrival, !showingWeeklyPopup, menuUX.pendingAnnouncements.isEmpty, !showingGame, phase == .active, dialog == nil, !showingTutorial {
+                if let arrival, !showingWeeklyPopup, !showingGame, phase == .active, dialog == nil, !showingTutorial {
                     arrivalNotice(arrival)
                         .padding(.top, 6)
                         .transition(.opacity)
@@ -102,8 +102,8 @@ struct GameRoot: View {
                 do { try await Task.sleep(for: .milliseconds(460)) } catch { return }
                 if phase == .active { manager.audio.interfaceCue(.assemble) }
             }
-            .task(id: introFinished && phase == .active) {
-                guard introFinished, phase == .active else { return }
+            .task(id: visitReady) {
+                guard visitReady else { return }
                 await watchVisits()
             }
             .task(id: arrival) {
@@ -209,15 +209,26 @@ struct GameRoot: View {
         }
     }
 
+    private var firstRound: Bool {
+        #if UNSIGNED_PREVIEW
+        if menuUX.previewUnlocked { return false }
+        #endif
+        return completedRoundsCount == 0
+    }
+
+    private var visitReady: Bool {
+        introFinished && phase == .active && !showingGame && completedRoundsCount > 0
+    }
+
     private var home: some View {
-        MainMenu(introFinished: introFinished, savedEndless: savedEndless, start: selectMode,
+        MainMenu(firstRound: firstRound, announce: arrival == nil, introFinished: introFinished, savedEndless: savedEndless, start: selectMode,
                  resumeEndless: resumeSavedEndless, openWeekly: openWeeklyPopup,
                  openSettings: { showingSettings = true }, menuUX: menuUX)
     }
 
     // Native horizontal paging cooperates with the vertical scroll views inside each tab.
     private var lobbyPager: some View {
-        let pages = LobbyDock.Destination.allCases
+        let pages: [LobbyDock.Destination] = firstRound ? [.play] : LobbyDock.Destination.allCases
         let selection = Binding<LobbyDock.Destination>(
             get: { currentTab },
             set: { next in
@@ -272,6 +283,7 @@ struct GameRoot: View {
     }
 
     private func selectMode(_ mode: GameMode) {
+        guard !firstRound || mode == .endless else { return }
         if tutorialSeen {
             startGame(mode)
         } else {
@@ -362,6 +374,7 @@ struct GameRoot: View {
     private func switchTab(_ tab: LobbyDock.Destination) {
         // The slots never move for new players, but the same unlock policy
         // still guards both the UI and the routing function.
+        guard !firstRound || tab == .play else { return }
         if tab == .career && !menuUX.isUnlocked(.career) { return }
         gamesOpen = tab == .games
         dialog = nil
@@ -406,7 +419,7 @@ struct GameRoot: View {
         VStack(spacing: 0) {
             if showingGame || !introFinished { menuContent } else { menuContent.clipped() }
             if lobbyVisible && dialog != .about {
-                LobbyDock(collection: manager.collection, career: manager.career, menuUX: menuUX,
+                LobbyDock(firstRound: firstRound, collection: manager.collection, career: manager.career, menuUX: menuUX,
                           selected: currentTab, select: switchTab)
             }
         }
@@ -446,7 +459,7 @@ struct GameRoot: View {
     }
 
     private func openWeeklyPopup() {
-        guard menuUX.isUnlocked(.weekly), currentTab == .play, !showingSettings, !showingGame else { return }
+        guard !firstRound, menuUX.isUnlocked(.weekly), currentTab == .play, !showingSettings, !showingGame else { return }
         weeklyPopupRankings = false
         menuUX.markWeeklySeen()
         showingWeeklyPopup = true

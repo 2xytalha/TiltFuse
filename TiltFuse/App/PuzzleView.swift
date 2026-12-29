@@ -105,6 +105,7 @@ struct PuzzleView: View {
         .onChange(of: phase) { _, next in
             if next != .active && level != nil && !game.finished { paused = true }
         }
+        .onAppear { audio.prepareChain() }
         .onDisappear { resetAnimation() }
     }
 
@@ -165,10 +166,13 @@ struct PuzzleView: View {
                 }.frame(height: CGFloat(Puzzle.levels.count) * 102 + 34)
             }
             .defaultScrollAnchor(.bottom)
+            .onDisappear { roadEnd = 0 }
             .task {
                 let segments = CGFloat(Puzzle.levels.count - 1)
                 let end = CGFloat(current) / segments
-                roadEnd = unlocked == current && !reduced ? max(0, end - 1 / segments) : end
+                let replay = current > 0 && !reduced && !collection.progress.solvedPuzzles.contains(current)
+                if replay { unlocked = current }
+                roadEnd = replay ? max(0, end - 1 / segments) : end
                 guard current > 0 else { return }
                 await Task.yield()
                 reader.scrollTo(current, anchor: .center)
@@ -381,18 +385,18 @@ struct PuzzleView: View {
             earned = first && collection.progress.solvedPuzzles.contains(level)
             if earned && level+1 < Puzzle.levels.count { unlocked = level+1 }
         }
-        ArcadeFeedback.click()
         if reduced {
             chips = game.columns.map { $0.map { Chip(color: $0) } }
-            if game.won { audio.interfaceCue(.star) }
-            else if !waves.isEmpty { audio.interfaceCue(.assemble) }
+            audio.interfaceCue(game.won ? .chainWin : (game.finished ? .chainMiss : (waves.isEmpty ? .chainTouch : .chainPop)))
             return
         }
+        audio.interfaceCue(.chainFall)
         let chip = Chip(color: next)
         withAnimation(.easeIn(duration: 0.18)) { chips[lane].append(chip) }
         animation = Task { @MainActor [waves] in
             do {
                 try await delay(185)
+                audio.interfaceCue(.chainTouch)
                 landing = chip.id
                 SideImpact.hit(0.34)
                 try await delay(45)
@@ -403,7 +407,7 @@ struct PuzzleView: View {
                     fragments = wave.removed.map { cell in
                         Fragment(cell: cell, color: chips[cell.lane][cell.row].color)
                     }
-                    audio.interfaceCue(n == 0 ? .assemble : .star)
+                    audio.interfaceCue(n == 0 ? .chainPop : (n == 1 ? .chainRipple : .chainBloom))
                     SideImpact.hit(0.58 + 0.19 * CGFloat(n))
                     withAnimation(.spring(response: 0.26, dampingFraction: 0.70)) {
                         chain = n+1
@@ -416,7 +420,7 @@ struct PuzzleView: View {
                     }
                     try await delay(245)
                 }
-                if game.won { audio.interfaceCue(.themeUnlock) }
+                if game.finished { audio.interfaceCue(game.won ? .chainWin : .chainMiss) }
                 withAnimation(.spring(response: 0.36, dampingFraction: 0.61)) {
                     animation = nil
                     chain = 0

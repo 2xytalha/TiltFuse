@@ -15,6 +15,15 @@ enum ArcadeCue: CaseIterable, Hashable, Sendable {
     case beatLine, beatDouble, beatBurst, beatCombo2, beatCombo3, beatCombo4
     case beatPerfect, beatRecord, beatEnd
 
+    case chainFall, chainTouch, chainPop, chainRipple, chainBloom, chainWin, chainMiss
+
+    var chainSound: Bool {
+        switch self {
+        case .chainFall, .chainTouch, .chainPop, .chainRipple, .chainBloom, .chainWin, .chainMiss: true
+        default: false
+        }
+    }
+
     var blockBeat: Bool {
         switch self {
         case .beatLift, .beatSet, .beatReturn, .beatDeal, .beatLine, .beatDouble, .beatBurst,
@@ -40,13 +49,17 @@ enum ArcadeCue: CaseIterable, Hashable, Sendable {
     var interface: Bool {
         switch self {
         case .mission, .star, .checkIn, .themeUnlock, .assemble, .pause, .resume: true
-        default: blockBeat
+        default: blockBeat || chainSound
         }
     }
 
     var gain: Float {
         switch self {
-        case .beatLift: 0.25
+        case .chainFall: 0.23
+        case .chainTouch: 0.34
+        case .chainPop, .chainRipple, .chainBloom: 0.43
+        case .chainWin, .chainMiss: 0.40
+        case .beatLift: 0.21
         case .beatSet: 0.49
         case .beatReturn: 0.30
         case .beatDeal: 0.29
@@ -119,55 +132,49 @@ enum ArcadeCue: CaseIterable, Hashable, Sendable {
         }
     }
 
-    private static func sweep(_ strength: Int) -> [Note] {
-        var result = [Note(0, 0.19, 225, 0.80, to: 80, shimmer: 0.24, noise: 0.12),
-                      Note(0, 0.078, 1790, 0.48, to: 665, noise: 0.20)]
-        for n in 0..<strength {
-            let start = Double(n) * 0.047 + 0.012
-            let base = 460.0 + 172.0 * Double(n)
-            result.append(Note(start, 0.215, base, 0.52, to: base * 3.4, shimmer: 0.17, noise: 0.32, decay: 2.8))
-            result.append(Note(start + 0.082, 0.182, base * 2, 0.26, to: base * 2.02, decay: 4.3))
-        }
-        return result
+    // Tuned body with a short, inharmonic wooden contact and a softer tail.
+    private static func knock(_ f: Double, _ t: Double = 0, _ a: Double = 1) -> [Note] {
+        [Note(t, 0.138, f, a * 0.74, to: f * 0.91, shimmer: 0.05, decay: 5.2),
+         Note(t, 0.062, f * 2.69, a * 0.31, shimmer: 0.08, noise: 0.19, decay: 4),
+         Note(t + 0.002, 0.041, f * 4.13, a * 0.18, noise: 0.55)]
     }
 
-    private static func glint(_ base: Double) -> [Note] {
-        [Note(0.052, 0.23, base, 0.57, shimmer: 0.29, decay: 3.8),
-         Note(0.112, 0.24, base * 1.5, 0.47, to: base * 1.51, decay: 3.4)]
+    private static func bubble(_ f: Double, _ t: Double = 0, _ a: Double = 1) -> [Note] {
+        [Note(t, 0.12, f * 0.64, a * 0.64, to: f * 1.57, shimmer: 0.03, decay: 3.4),
+         Note(t + 0.026, 0.21, f * 1.56, a * 0.29, shimmer: 0.06, decay: 4.8)]
+    }
+
+    private static func scatter(_ depth: Int) -> [Note] {
+        var taps = knock(168)
+        for i in 0..<(depth + 2) {
+            let f = [362.0, 495, 428, 645, 735][i]
+            taps += knock(f, 0.027 + Double(i)*0.035, 0.68)
+        }
+        return taps
     }
 
     private var notes: [Note] {
         switch self {
-        case .beatLift:
-            [Note(0, 0.082, 430, 0.69, to: 1010, shimmer: 0.16, noise: 0.05, decay: 3.3),
-             Note(0.006, 0.055, 1870, 0.24, to: 1500)]
-        case .beatSet:
-            [Note(0, 0.108, 264, 0.83, to: 105, shimmer: 0.22, noise: 0.08, decay: 4.6),
-             Note(0, 0.054, 1540, 0.38, to: 690, noise: 0.19),
-             Note(0.017, 0.096, 525, 0.31, to: 460, decay: 4)]
-        case .beatReturn:
-            [Note(0, 0.124, 615, 0.58, to: 194, noise: 0.07, decay: 3),
-             Note(0.065, 0.073, 310, 0.27, to: 414)]
-        case .beatDeal:
-            [Note(0.018, 0.081, 390, 0.54, to: 860, noise: 0.21),
-             Note(0.068, 0.082, 550, 0.51, to: 1150, noise: 0.18),
-             Note(0.118, 0.095, 790, 0.49, to: 1680, noise: 0.15)]
-        case .beatLine, .beatDouble, .beatBurst:
-            Self.sweep(self == .beatLine ? 1 : (self == .beatDouble ? 2 : 3))
-        case .beatCombo2, .beatCombo3, .beatCombo4:
-            Self.glint(self == .beatCombo2 ? 740 : (self == .beatCombo3 ? 988 : 1245))
-        case .beatPerfect:
-            [Note(0.06, 0.36, 225, 0.51, to: 455, shimmer: 0.35, decay: 3),
-             Note(0.135, 0.41, 1110, 0.54, to: 1114, shimmer: 0.24, decay: 3.4),
-             Note(0.195, 0.39, 1662, 0.39, to: 1670, decay: 3.2),
-             Note(0.267, 0.43, 2218, 0.26, noise: 0.08, decay: 3)]
-        case .beatRecord:
-            [Note(0.043, 0.185, 540, 0.51, to: 1630, noise: 0.16, decay: 2),
-             Note(0.157, 0.39, 1318, 0.51, shimmer: 0.35, decay: 3.6),
-             Note(0.179, 0.34, 1977, 0.35, decay: 3.1)]
-        case .beatEnd:
-            [Note(0.08, 0.25, 405, 0.6, to: 187, shimmer: 0.09, decay: 3),
-             Note(0.235, 0.41, 234, 0.58, to: 106, noise: 0.07, decay: 3.8)]
+        case .beatLift: Self.knock(528, 0, 0.72)
+        case .beatSet: Self.knock(238) + Self.knock(386, 0.013, 0.34)
+        case .beatReturn: Self.knock(322, 0, 0.6) + Self.knock(191, 0.065, 0.55)
+        case .beatDeal: Self.knock(295, 0.042, 0.55) + Self.knock(362, 0.098, 0.61) + Self.knock(433, 0.15, 0.59)
+        case .beatLine: Self.scatter(1)
+        case .beatDouble: Self.scatter(2)
+        case .beatBurst: Self.scatter(3)
+        case .beatCombo2: Self.knock(640, 0.163) + Self.knock(958, 0.20, 0.55)
+        case .beatCombo3: Self.knock(720, 0.163) + Self.knock(1078, 0.20, 0.55)
+        case .beatCombo4: Self.knock(856, 0.163) + Self.knock(1281, 0.20, 0.53)
+        case .beatPerfect: Self.knock(320, 0.12) + Self.bubble(678, 0.187) + Self.bubble(1020, 0.275, 0.68)
+        case .beatRecord: Self.knock(570, 0.115) + Self.bubble(850, 0.193, 0.87)
+        case .beatEnd: Self.knock(277, 0.12) + Self.knock(206, 0.245) + Self.knock(155, 0.41, 0.85)
+        case .chainFall: [Note(0, 0.16, 637, 0.5, to: 246, shimmer: 0.01, noise: 0.64, decay: 1.8)]
+        case .chainTouch: Self.knock(355, 0, 0.71)
+        case .chainPop: Self.bubble(436) + Self.bubble(516, 0.05, 0.61)
+        case .chainRipple: Self.bubble(541) + Self.bubble(651, 0.044, 0.67)
+        case .chainBloom: Self.bubble(669) + Self.bubble(853, 0.053, 0.64)
+        case .chainWin: Self.bubble(589) + Self.bubble(888, 0.094, 0.83) + Self.bubble(1176, 0.18, 0.54)
+        case .chainMiss: [Note(0, 0.32, 365, 0.62, to: 165, shimmer: 0.04, decay: 3.4)]
         case .toss:
             [Note(0, 0.145, 330, 0.62, to: 980, shimmer: 0.04, noise: 0.86, decay: 2.3),
              Note(0.028, 0.085, 510, 0.24, to: 1300, shimmer: 0.1, noise: 0.65, decay: 3)]

@@ -41,6 +41,7 @@ final class AudioManager {
     func setStage(_ next: DifficultyProfile.Stage) { channel.send { $0.setStage(next) } }
     func resetRound(playStart: Bool = true) { channel.send { $0.resetRound(playStart: playStart) } }
     func playStageSweep() { channel.send { $0.playStageSweep() } }
+    func prepareChain() { channel.send { $0.prepareChain() } }
     func prepareBeat() { channel.send { $0.prepareBeat() } }
     func interfaceCue(_ cue: ArcadeCue) { channel.send { $0.interfaceCue(cue) } }
     func reward(_ reward: CollectionReward) {
@@ -207,6 +208,11 @@ private final class AudioOutput {
         startPending = playStart
     }
 
+    func prepareChain() {
+        guard !interrupted, !resumeBlocked, effectsVolume > 0 else { return }
+        uiBank.prepareChain()
+    }
+
     func prepareBeat() {
         guard !interrupted, !resumeBlocked, effectsVolume > 0 else { return }
         uiBank.prepareBeat()
@@ -214,7 +220,7 @@ private final class AudioOutput {
 
     func interfaceCue(_ cue: ArcadeCue) {
         guard !interrupted, !resumeBlocked, effectsVolume > 0 else { return }
-        if cue.blockBeat { uiBank.prepareBeat() } else { uiBank.prepare() }
+        if cue.chainSound { uiBank.prepareChain() } else if cue.blockBeat { uiBank.prepareBeat() } else { uiBank.prepare() }
         uiBank.play(cue, volume: effectsVolume)
     }
 

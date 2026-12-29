@@ -146,7 +146,7 @@ struct FitView: View {
     private func center(_ input: Drag) -> CGPoint {
         let unit = boardFrame.width / 8
         let height = CGFloat(game.rack[input.index]?.height ?? 1)
-        let extra = min(20, max(15, unit * 0.38))
+        let extra = min(34, max(27, unit * 0.65))
         let lift = max(36, unit * (height * 0.5 + 0.38)) + extra
         return CGPoint(x: input.point.x + (input.point.x - boardFrame.midX) * 0.09,
                        y: input.point.y - lift)

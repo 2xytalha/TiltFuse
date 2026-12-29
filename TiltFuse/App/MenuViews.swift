@@ -69,6 +69,8 @@ struct SettingsRow: View {
 }
 
 struct MainMenu: View {
+    let firstRound: Bool
+    let announce: Bool
     @Environment(\.gameLanguage) private var language
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -120,7 +122,7 @@ struct MainMenu: View {
                             .scrollIndicators(.hidden)
                             .scrollBounceBehavior(.basedOnSize)
                             .overlay(alignment: .top) {
-                                if !menuUX.pendingAnnouncements.isEmpty {
+                                if !firstRound && announce && !menuUX.pendingAnnouncements.isEmpty {
                                     unlockAnnouncement(menuUX.pendingAnnouncements, narrow: geo.size.width < 370)
                                         .frame(maxWidth: 510)
                                         .padding(12)
@@ -243,8 +245,12 @@ struct MainMenu: View {
                         .accessibilityHidden(true)
                 }
                 ArcadeMode(mode: .blitz, day: nil, side: side, start: start)
+                    .disabled(firstRound).opacity(firstRound ? 0.44 : 1)
+                    .overlay { if firstRound { GlossyArtImage(.lock, size: 32).allowsHitTesting(false) } }
                     .offset(x: large ? 0 : -side * 0.196, y: large ? 0 : -side * 0.09)
                 ArcadeMode(mode: .daily, day: today, side: side, start: start)
+                    .disabled(firstRound).opacity(firstRound ? 0.44 : 1)
+                    .overlay { if firstRound { GlossyArtImage(.lock, size: 32).allowsHitTesting(false) } }
                     .offset(x: large ? 0 : side * 0.19, y: large ? 0 : -side * 0.09)
                     .id(today.dayUTC)
                 ArcadeMode(mode: .endless, day: nil, side: side,
@@ -326,6 +332,7 @@ struct MainMenu: View {
 }
 
 struct LobbyDock: View {
+    let firstRound: Bool
     /// Stable order: the center action always leads to the game mode picker.
     enum Destination: CaseIterable, Hashable {
         case collection, games, play, rankings, career
@@ -367,10 +374,10 @@ struct LobbyDock: View {
             let badges = menuUX.badges(collection: collection.progress, career: career.summary, now: context.date)
             GeometryReader { geo in
                 let inner = max(1, geo.size.width - 10)
-                let playWidth = inner * 0.242
+                let playWidth = firstRound ? inner : inner * 0.242
                 let tabWidth = (inner - playWidth) / 4
                 HStack(alignment: .bottom, spacing: 0) {
-                    ForEach(Destination.allCases, id: \.self) { item in
+                    ForEach(firstRound ? [Destination.play] : Destination.allCases, id: \.self) { item in
                         destination(item, badges: badges, width: item == .play ? playWidth : tabWidth)
                     }
                 }
@@ -392,7 +399,7 @@ struct LobbyDock: View {
                 .animation(reduceMotion ? nil : .spring(duration: 0.30, bounce: 0.12), value: selected)
             }
             .frame(height: barHeight)
-            .frame(maxWidth: 640)
+            .frame(maxWidth: firstRound ? 116 : 640)
             .padding(.horizontal, 8)
             .padding(.bottom, 4)
         }
@@ -507,14 +514,6 @@ struct LobbyDock: View {
                             .arcadeGloss(cornerRadius: radius)
                     }
                 }
-                .overlay(alignment: .topTrailing) {
-                    if play || (active && !badge) {
-                        DockGlint(accent: tint(item), animate: play && !reduceMotion)
-                            .frame(width: 15, height: 15)
-                            .offset(x: -1, y: play ? -3 : 1)
-                            .allowsHitTesting(false)
-                    }
-                }
                 .frame(width: width)
                 .contentShape(Rectangle())
         }
@@ -525,40 +524,6 @@ struct LobbyDock: View {
         .accessibilityHint(!enabled ? language(item == .collection ? .unlockCollectionIntro : .unlockCareerWeeklyIntro)
                            : (badge ? language(.newBadge) : ""))
         .accessibilityIdentifier(item.identifier)
-    }
-}
-
-private struct DockGlint: View {
-    let accent: Color
-    let animate: Bool
-
-    var body: some View {
-        if animate {
-            glint.phaseAnimator([false, true]) { view, bright in
-                view.scaleEffect(bright ? 1.16 : 0.92)
-            } animation: { _ in .easeInOut(duration: 1.3) }
-        } else {
-            glint
-        }
-    }
-
-    private var glint: some View {
-        GeometryReader { proxy in
-            let w = proxy.size.width
-            let h = proxy.size.height
-            let star = Path { p in
-                p.move(to: CGPoint(x: w / 2, y: 0))
-                p.addQuadCurve(to: CGPoint(x: w, y: h / 2), control: CGPoint(x: w * 0.59, y: h * 0.41))
-                p.addQuadCurve(to: CGPoint(x: w / 2, y: h), control: CGPoint(x: w * 0.59, y: h * 0.59))
-                p.addQuadCurve(to: CGPoint(x: 0, y: h / 2), control: CGPoint(x: w * 0.41, y: h * 0.59))
-                p.addQuadCurve(to: CGPoint(x: w / 2, y: 0), control: CGPoint(x: w * 0.41, y: h * 0.41))
-                p.closeSubpath()
-            }
-            star.fill(.white)
-                .overlay(star.stroke(accent, lineWidth: 0.8))
-                .shadow(color: .white, radius: 2)
-        }
-        .accessibilityHidden(true)
     }
 }
 
