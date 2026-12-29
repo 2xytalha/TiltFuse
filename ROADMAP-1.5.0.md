@@ -1,5 +1,7 @@
 ## İlk tur ve ses revizyonu
-İlk tamamlanan tura kadar yalnız Oyna ve Sınırsız. İlk ziyaret ödülü menüye dönüşte. İskele yıldızı kaldırıldı. Zincir ilk zor bölüm 10, girişte yol tekrarı. Blok Ritmi ek kaldırma 27–34 pt. Simülatör beklenmeden imzasız QA paketi isteniyor.
+İlk tamamlanan tura kadar yalnız Oyna ve Sınırsız. İlk ziyaret ödülü menüye dönüşte. Navigasyon çerçevesindeki yıldız kaldırıldı. Zincir ilk zor bölüm 10, girişte yol tekrarı. Blok Ritmi ek kaldırma 27–34 pt. Oyun kodu release/1.5.0 • f7d6dc8929fe61d14ac6d125934d8b323840f5fd. [Doğrudan imzasız paket](https://github.com/2xytalha/TiltFuse/actions/runs/52579222096) • preview/1.5.0-debug • 99e12ca60665497997bd0bdaa162e41b0891bc9c. SHA-256 16f31a8520c9dde5252611a6da52e9f048090e332e1c8ae4ca9b1130451310fb. 13 Blok Ritmi efekti değişti, Zincir için 7 yeni efekt var. Swift çekirdek testleri ve önizleme derlemesi geçti. Bu değişikliklerde simülatör ve canlı servis testi yapılmadı. İlk kurulum, ilk tur dönüşü, 9 → 10, parmak konumu ve ses dengesi cihaz kabulünde açık. Main ve TestFlight kapalı.
+
+## Önceki sürüm kayıtları
 
 # DropRush! 1.5.0 • Blok Ritmi ve Zincir
 Dal `release/1.5.0`. Son doğrulanmış oyun kodu [f64e3c4](https://github.com/2xytalha/TiltFuse/commit/f64e3c401183fa1187fb4cf60189f06bfa14409e). Main, TestFlight ve GitHub Release için kullanıcı talimatı bekle. iOS 17+, Swift 6 ve harici paket yok.
