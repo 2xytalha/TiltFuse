@@ -73,6 +73,7 @@ struct MergeView: View {
     @ObservedObject var store: CollectionStore
     let audio: AudioManager
     @Binding var paused: Bool
+    @State private var changedScore = false
     let preferences: SidePreferences
     let close: () -> Void
     @Environment(\.gameLanguage) private var language
@@ -120,7 +121,10 @@ struct MergeView: View {
         }
         .foregroundStyle(TiltFuseColors.ink).fontDesign(.rounded)
         .onAppear { best = max(best, game.score); audio.prepareChain(); save() }
+        .onDisappear { flushScore() }
+        .onChange(of: paused) { _, stopped in if stopped { flushScore() } }
         .onChange(of: phase) { _, next in
+            if next != .active { flushScore() }
             if next != .active {
                 clearMotion()
                 if !game.over { paused = true }
@@ -277,6 +281,11 @@ struct MergeView: View {
         }
         save()
         store.recordArcade(.merge, amount: turn.merged.count)
+        if turn.gain > 0 {
+            changedScore = true
+            let threshold = next.score >= 2048 && next.score - turn.gain < 2048
+            preferences.checkpoint(.merge, next.score, next.highest, next.over || turn.reachedGoal || threshold)
+        } else if next.over { flushScore() }
         if reduced { effect = animation }
         SideImpact.hit(turn.reachedGoal ? 1 : (turn.gain > 0 ? 0.65 : 0.28))
         let cue: ArcadeCue
@@ -297,7 +306,14 @@ struct MergeView: View {
 
     private func pause() { paused = true; clearMotion(); audio.interfaceCue(.pause) }
     private func resume() { paused = false; audio.interfaceCue(.resume) }
+    private func flushScore() {
+        guard changedScore else { return }
+        preferences.checkpoint(.merge, game.score, game.highest, true)
+        changedScore = false
+    }
+
     private func restart() {
+        flushScore()
         clearMotion()
         game = NumberMerge(seed: UInt64.random(in: 1...UInt64.max))
         paused = false

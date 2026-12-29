@@ -4,6 +4,7 @@ struct FitView: View {
     @ObservedObject var store: CollectionStore
     let audio: AudioManager
     @Binding var paused: Bool
+    @State private var changedScore = false
     let preferences: SidePreferences
     let close: () -> Void
     @Environment(\.gameLanguage) private var language
@@ -95,7 +96,10 @@ struct FitView: View {
         .onChange(of: drag?.index) { _, index in
             if index != nil && !paused { audio.interfaceCue(.beatLift) }
         }
+        .onDisappear { flushScore() }
+        .onChange(of: paused) { _, stopped in if stopped { flushScore() } }
         .onChange(of: phase) { _, next in
+            if next != .active { flushScore() }
             if next != .active && !closing { paused = true }
         }
         .onChange(of: returning) { _, value in
@@ -121,7 +125,14 @@ struct FitView: View {
         audio.interfaceCue(.resume)
     }
 
+    private func flushScore() {
+        guard changedScore else { return }
+        preferences.checkpoint(.beat, game.score, 0, true)
+        changedScore = false
+    }
+
     private func restart() {
+        flushScore()
         game = BlockFit(seed: UInt64.random(in: 1...UInt64.max))
         effects = nil
         slot = 0
@@ -332,6 +343,9 @@ struct FitView: View {
         closing = next.over
         save()
         store.recordArcade(.beat, amount: lines)
+        changedScore = true
+        let milestone = (old < 1000 && next.score >= 1000) || (old < 5000 && next.score >= 5000)
+        preferences.checkpoint(.beat, next.score, 0, closing || milestone)
         SideImpact.hit(perfect || trophy || lines > 1 ? 1 : (lines == 1 ? 0.72 : 0.36))
         for cue in ArcadeCue.beatFeedback(lines: lines, combo: next.combo, empty: perfect,
                                          record: trophy, ended: closing, refill: newTray) {

@@ -41,6 +41,7 @@ struct SidePreferences {
     let effects: Binding<Double>
     let haptics: Binding<Bool>
     let symbols: Binding<Bool>
+    let checkpoint: (ArcadeBoard, Int, Int, Bool) -> Void
     let home: () -> Void
 }
 

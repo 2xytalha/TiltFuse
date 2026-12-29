@@ -71,6 +71,12 @@ xcodebuild "${project_args[@]}" -configuration Release -archivePath "$archive" \
 app="$archive/Products/Applications/TiltFuse.app"
 plist="$app/Info.plist"
 test -s "$app/PrivacyInfo.xcprivacy"
+# Check the actual signed archive before export or upload.
+strings "$app/TiltFuse" > "$work/production-strings.txt"
+if grep -Eq 'PreviewControls|previewUnlocked|Unlock all and apply|qa\.preview|exerciseSimulator|qa\.reopenMerge' "$work/production-strings.txt"; then
+  echo "::error::Preview or simulator code in production archive"
+  exit 1
+fi
 test -s "$app/embedded.mobileprovision"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" == "$APP_BUNDLE_ID" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" == "$BUILD_NUMBER" ]]
@@ -100,6 +106,12 @@ codesign --verify --strict --verbose=2 "$app"
 codesign -d --entitlements :- "$app" > "$work/signed-entitlements.plist"
 python3 ci/check-capabilities.py "$work/signed-entitlements.plist" --production
 test -s "$app/PrivacyInfo.xcprivacy"
+# Check the actual signed archive before export or upload.
+strings "$app/TiltFuse" > "$work/production-strings.txt"
+if grep -Eq 'PreviewControls|previewUnlocked|Unlock all and apply|qa\.preview|exerciseSimulator|qa\.reopenMerge' "$work/production-strings.txt"; then
+  echo "::error::Preview or simulator code in production archive"
+  exit 1
+fi
 plist="$app/Info.plist"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" == "$APP_BUNDLE_ID" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" == "$BUILD_NUMBER" ]]

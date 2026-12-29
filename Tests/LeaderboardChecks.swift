@@ -39,6 +39,26 @@ enum LeaderboardChecks {
         precondition(decoded.entries == queue.entries)
         queue.acknowledge(better)
         precondition(queue.entries == [other])
+        precondition(ArcadeBoard.merge.leaderboardID == "droprush.merge.v1")
+        precondition(ArcadeBoard.beat.leaderboardID == "droprush.beat.v1")
+        precondition(Set(ids + ArcadeBoard.allCases.map(\.leaderboardID)).count == 6)
+        precondition(LeaderboardSubmission(playerID: "a", arcade: .merge, score: 2044) == nil)
+        precondition(LeaderboardSubmission(playerID: "a", arcade: .merge, score: 2047) == nil)
+        precondition(LeaderboardSubmission(playerID: "a", arcade: .merge, score: 2049) == nil)
+        precondition(LeaderboardSubmission(playerID: "a", arcade: .beat, score: 0) == nil)
+        precondition(LeaderboardSubmission(playerID: "a", arcade: .beat, score: 1_000_000_001) == nil)
+        let merge = LeaderboardSubmission(playerID: "a", arcade: .merge, score: 2048)!
+        let beat = LeaderboardSubmission(playerID: "a", arcade: .beat, score: 2048)!
+        let switched = LeaderboardSubmission(playerID: "b", arcade: .merge, score: 2048)!
+        let upgraded = LeaderboardSubmission(playerID: "a", arcade: .merge, score: 2052)!
+        var mixed = LeaderboardQueue()
+        for item in [first, merge, switched, beat, upgraded, merge] { mixed.enqueue(item, now: before) }
+        mixed.acknowledge(merge)
+        precondition(mixed.entries == [first, switched, beat, upgraded])
+        let stored = try! JSONEncoder().encode(mixed)
+        let restored = try! JSONDecoder().decode(LeaderboardQueue.self, from: stored)
+        precondition(restored.entries == mixed.entries)
+        print("PASS six board identities, 2048 threshold and independent account queues")
         weeklyCases(before)
         let official = WeeklyChallenge.firstRankedStart
         let preview = official.addingTimeInterval(-1)

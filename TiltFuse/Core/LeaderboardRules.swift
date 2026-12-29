@@ -57,10 +57,23 @@ enum LeaderboardRules {
     }
 }
 
-/// Only completed rounds are queued; the account and seed are fixed at completion.
+/// These are scoreboards, never physics modes or timed occurrences.
+enum ArcadeBoard: String, Codable, CaseIterable, Sendable {
+    case beat, merge
+    var leaderboardID: String { "droprush." + rawValue + ".v1" }
+    var minimum: Int64 { self == .merge ? 2048 : 1 }
+    var bestKey: String { self == .merge ? NumberMerge.bestKey : BlockFit.bestKey }
+
+    func accepts(_ score: Int64) -> Bool {
+        (minimum...1_000_000_000).contains(score) && (self != .merge || score.isMultiple(of: 4))
+    }
+}
+
+/// Physics rounds are final. Open-ended arcade boards can also post a score checkpoint.
 struct LeaderboardSubmission: Codable, Equatable, Sendable {
     let playerID: String
-    let mode: GameMode
+    let mode: GameMode?
+    let arcade: ArcadeBoard?
     let score: Int64
     let dayUTC: UInt64?
 
@@ -70,18 +83,31 @@ struct LeaderboardSubmission: Codable, Equatable, Sendable {
         if mode == .weekly && occurrence == nil { return nil }
         if let occurrence, dayUTC != occurrence { return nil }
         self.playerID = playerID
+        self.arcade = nil
         self.mode = mode
         self.score = score
         self.dayUTC = occurrence
     }
 
+    init?(playerID: String, arcade: ArcadeBoard, score: Int64) {
+        guard !playerID.isEmpty, arcade.accepts(score) else { return nil }
+        self.playerID = playerID
+        self.mode = nil
+        self.arcade = arcade
+        self.score = score
+        self.dayUTC = nil
+    }
+
     func isCurrent(at now: Date) -> Bool {
-        score > 0 && score <= LeaderboardRules.scoreCeiling(for: mode) &&
+        guard !playerID.isEmpty else { return false }
+        if let arcade { return mode == nil && dayUTC == nil && arcade.accepts(score) }
+        guard let mode else { return false }
+        return score > 0 && score <= LeaderboardRules.scoreCeiling(for: mode) &&
         (mode != .weekly || dayUTC != nil) && dayUTC == LeaderboardRules.occurrence(for: mode, at: now)
     }
 
     func sharesBoard(with other: Self) -> Bool {
-        playerID == other.playerID && mode == other.mode && dayUTC == other.dayUTC
+        playerID == other.playerID && mode == other.mode && arcade == other.arcade && dayUTC == other.dayUTC
     }
 }
 

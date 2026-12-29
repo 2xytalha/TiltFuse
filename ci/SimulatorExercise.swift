@@ -124,6 +124,8 @@ extension GameRoot {
         precondition(currentTab == .career && section == .profile)
         switchTab(.rankings)
         precondition(currentTab == .rankings && section == nil)
+        await settle(600)
+        capture("podium")
         switchTab(.play)
         precondition(currentTab == .play && !showingLeaderboards && collectionPage == nil && section == nil)
         openWeeklyPopup()
@@ -190,6 +192,8 @@ extension GameRoot {
         precondition(sideGame == .merge && !dockVisible)
         let savedMerge = NumberMerge.restore(UserDefaults.standard.data(forKey: NumberMerge.saveKey))
         precondition(savedMerge?.score == 8 && savedMerge?.board[0] == 4 && savedMerge?.board[1] == 4)
+        precondition(manager.collection.progress.arcadeCount(.merge) == 2)
+        precondition(manager.collection.progress.arcadeCount(.chain) == ArcadeMission.chain.target(manager.collection.progress.day))
         capture("merge")
         sidePaused = true
         await settle(550)

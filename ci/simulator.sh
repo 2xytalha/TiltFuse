@@ -113,6 +113,15 @@ inject('FitView', '.onAppear { slot = game.rack.firstIndex(where: { $0 != nil })
             precondition(game.score == 3 && game.board[8] == .orange && game.rack[0] == nil)
         }
 """)
+# Render podium data only in this disposable, offline build.
+inject('LeaderboardView', '                if !presented { modeChoices }', """
+                if !presented {
+                    ForEach(1...3, id: \\.self) { rank in
+                        rankRow(RankingEntry(id: String(rank), rank: rank, name: "Pilot " + String(rank),
+                                             score: Int64(4096 - rank * 240), isLocal: false), own: nil)
+                    }
+                }
+""")
 inject('MergeView', '.onAppear { best = max(best, game.score); audio.prepareChain(); save() }', """
         .task {
             if UserDefaults.standard.bool(forKey: "qa.reopenMerge") {
@@ -120,6 +129,12 @@ inject('MergeView', '.onAppear { best = max(best, game.score); audio.prepareChai
                 UserDefaults.standard.set(true, forKey: "qa.mergeRestored")
                 return
             }
+            precondition(controls == .both)
+            controls = .buttons
+            precondition(controls == .buttons)
+            controls = .swipe
+            precondition(controls == .swipe)
+            controls = .both
             game = NumberMerge(seed: 7, board: [2,2,2,2] + Array(repeating: 0, count: 12))
             pause()
             move(.left)

@@ -2,9 +2,9 @@
 Dal `release/1.5.0`. Kullanıcı doğrulamalardan sonra debug içermeyen TestFlight yüklemesini onayladı. App Store Connect tanımları ayrı ajanda. GitHub Release ve unsigned IPA bu aşamanın dışında.
 
 - [x] Altı yeni başarım, yedi dil, D★C ve kontrol dokuları, Game Center çizim kodu. 31 başarım ve 990 puan. Yeni tanımlar `docs/gamecenter-1.5.json`.
-- [ ] Blok Ritmi ve 2048 tabloları, toplam 2048 puan eşiği, ilk üç kupası.
+- [x] Blok Ritmi ve 2048 tabloları, toplam 2048 puan eşiği, ilk üç kupası.
 - [x] 2048 kontrolleri ve büyük tahta, ayrı coin gösterimi, üç ek günlük görev.
-- [ ] Kayıt, simülatör ve dağıtım testleri, debug kodu kontrolü, TestFlight.
+- [ ] CI ve TestFlight. 2048 puanı (taş değeri değil) ve Blok Ritmi ayrı kalıcı tablolara gider. Üç günlük DC görevi yalnız harcanabilir bakiyeye eklenir. Dağıtım arşivi yüklemeden önce debug işaretleri için taranır. Önceki doğrulanmış kod 78b6c60. Canlı Game Center tanımları için diğer ajan `docs/gamecenter-1.5.json` kullanmalı.
 
 ## 2048 ve ilk tur navigasyonu
 - [x] İlk tamamlanmış normal tura kadar navigasyon tamamen gizli. Önceki oyuncular ve yalnız önizlemedeki geçici Debug kilit açma korunur.

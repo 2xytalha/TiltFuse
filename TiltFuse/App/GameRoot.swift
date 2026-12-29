@@ -50,7 +50,16 @@ struct GameRoot: View {
 
     private var sidePreferences: SidePreferences {
         SidePreferences(music: $musicVolume, effects: $effectsVolume, haptics: $hapticsEnabled,
-                        symbols: symbolBinding, home: {
+                        symbols: symbolBinding, checkpoint: { board, points, tile, flush in
+            #if UNSIGNED_PREVIEW
+            if menuUX.previewUnlocked { return }
+            #endif
+            manager.gameCenter.postArcade(board, score: points, flush: flush)
+            if flush {
+                manager.career.trackArcade(beat: board == .beat ? points : 0,
+                                           merge: board == .merge ? points : 0, tile: tile)
+            }
+        }, home: {
             sidePaused = false
             sideGame = nil
             switchTab(.play)
@@ -515,6 +524,9 @@ struct GameRoot: View {
                       section == nil, !gamesOpen, sideGame == nil, !showingLeaderboards, collectionPage == nil,
                       DailyInvite.accepts(url, now: .now) else { return }
                 selectMode(.daily)
+            }
+            .onChange(of: sideGame) { old, new in
+                if old != nil && new == nil { manager.cloud.refresh() }
             }
             .onChange(of: language) { _, value in scene?.language = value }
             .onChange(of: musicVolume) { _, volume in manager.audio.musicVolume = Float(volume) }
