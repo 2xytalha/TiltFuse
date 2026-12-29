@@ -2,6 +2,8 @@
 
 ## 1.5.0 — Geliştirme dalı
 
+- İlk tur bitene kadar alt çubuk gizlenir. İlk ziyaret yıldızı ana menüye dönüşte verilir.
+- Diğer Oyunlar’a 2048 eklendi. Sabit 4×4 tahtada aynı sayıları kaydırarak birleştirebilir, 2048’e ulaştıktan sonra oynamaya devam edebilirsin. Tur ve rekor cihazda otomatik kaydedilir. Yakında kartı 2048’in altında kalır.
 - Sınırsız Akış ve Blitz’ten deneysel özel taşlar kaldırıldı. Dörtlü artı ve beşli temizleme korundu.
 - Zincir’de 60 çevrimdışı bölüm, düşüş ve zincirleme eşleşme animasyonları bulunur. Tekrar Dene yalnız kaybedince, Sonraki Bölüm kazanınca görünür. Her bölüm ilk çözümde bir yıldız kazandırıyor.
 - Altı haftalık etkinlik türü korunuyor. 12 haftalık döngüde üç hafta iki kural birlikte oynanıyor. Bu haftalarda eski sürümlerle skor karşılaştırması kapalı.
@@ -9,7 +11,7 @@
 - Blok Ritmi’nde sabit 8×8 tahtaya sürüklenen parçanın yerleşeceği hücreler ve temizlenecek çizgiler önceden görünür. Kombolar, ışık dalgaları ve rekor kutlamaları eklendi.
 - Zor bölümler haritada ve önceki zafer ekranında alevle gösterilir. Yeni bölüm dağılımı aralarda daha kısa bulmacalar sunar.
 - Blok Ritmi’nin yeni üçlüleri oynanabilir bir dizilime sahip. Taşlar parmağın biraz daha üstünde. 13 özgün etkileşim ve ödül efekti eklendi.
-- İki oyunun duraklatma menüsünde ses, titreşim, renk sembolleri ve oyun bilgileri bulunur. Renk sembolleri titreşimle aynı ayar kartında. Diğer Oyunlar başlığı sekmelerle hizalandı ve seviye ile rekora yıldız ve kupa eklendi.
+- Üç yan oyunun duraklatma menüsünde ses, titreşim, renk sembolleri ve oyun bilgileri bulunur. Renk sembolleri titreşimle aynı ayar kartında. Diğer Oyunlar başlığı sekmelerle hizalandı ve seviye ile rekora yıldız ve kupa eklendi.
 - Aşağıdaki 1.4.2 değişiklikleri bu sürüme dahildir. Ayrı 1.4.2 yayını yok.
 
 ## 1.4.2 — Yayın güvenliği ve erişilebilirlik

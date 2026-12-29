@@ -2,7 +2,9 @@
 
 ### 1.5.0 geliştirme dalı
 Çalışma dalı `release/1.5.0`. [Plan](ROADMAP-1.5.0.md) · [Devir](HANDOFF.md) · [Android farkları](docs/Android-Port-1.5.0-TR.md) · [Zincir vektörleri](docs/android-puzzles-1.5.0.json).
-Üç ana fizik moduna ek olarak Diğer Oyunlar üzerinden Zincir ve Blok Ritmi açılır. Blok Ritmi’nde parçaları sürükleyerek veya parça ve hedef hücreye sırayla dokunarak satır ve sütunları doldur. Zincir’de aynı renkteki taşları birleştirmek için bir sütuna dokun. Kuyruk bitmeden tüm tahtayı temizle. 60 bölümün zorluk işaretleri ve Remix kuralları için [sürüm geçmişine](CHANGELOG.md) bak.
+İlk Sınırsız Akış turu tamamlanınca alt menü açılır. Diğer Oyunlar sekmesinde Zincir, Blok Ritmi ve 2048 bulunur. 2048’de dört yönden birine kaydırarak eşit sayıları birleştir. 2048’e ulaştıktan sonra rekora devam edebilirsin. Tahta ve rekor bu cihazda saklanır.
+
+Blok Ritmi’nde parçaları sürükleyerek veya parça ve hedef hücreye sırayla dokunarak satır ve sütunları doldur. Zincir’de aynı renkteki taşları birleştirmek için bir sütuna dokun. Kuyruk bitmeden tüm tahtayı temizle. 60 bölümün zorluk işaretleri ve Remix kuralları için [sürüm geçmişine](CHANGELOG.md) bak.
 
 ![DropRush!](TiltFuse/Resources/Assets.xcassets/DropRushWordmark.imageset/DropRushWordmark.png)
 
