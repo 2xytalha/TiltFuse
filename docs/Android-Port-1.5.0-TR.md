@@ -30,7 +30,7 @@ Alt sıra Ödüller, Diğer Oyunlar, Oyna, Sıralama, Kariyer. Ödüller içinde
 Ses paketi kataloğu kaldırıldı. Yalnız klasik bgm-32s.m4a ve özgün ses efektleri kalır. Önizleme sürümünün music ve sound makbuzlarını okuduktan sonra satın alma listesinden ayıkla. Ömür boyu yıldızları değiştirme. 37 yıldız + 25 ve 12 yıldızlık eski ses makbuzları yükleme ve yeniden birleşim sonrası 37 bakiye verir.
 
 ## Blok Ritmi / Block Beat
-8×8, satır öncelikli 0…63. Boş kare null, dolu kare BlockColor. İlk üç parça turuncu [0,8,9], mint [0,1,8,9], mor [0,1,2]. Döndürme yok. Tepsiden sürükle veya seçip sol üst başlangıç karesine dokun. Her hücre tahtada ve boş olmalı. Dolu satır ve sütunları aynı karede say, kesişimleri bir kez sil. k çizgide seri k>0 ise min(8,önceki+1), yoksa 0. Artış = yerleşen hücre + 10 × k × (k + seri − 1). Puan tavanı 1.000.000.000. Kalan parçalardan hiçbiri sığmazsa oyun biter. Ayrı yerel rekor, yıldız ve Game Center gönderimi yok.
+8×8, satır öncelikli 0…63. Boş kare null, dolu kare BlockColor. İlk üç parça turuncu [0,8,9], mint [0,1,8,9], mor [0,1,2]. Döndürme yok. Tepsiden sürükle veya seçip sol üst başlangıç karesine dokun. Her hücre tahtada ve boş olmalı. Dolu satır ve sütunları aynı karede say, kesişimleri bir kez sil. k çizgide seri k>0 ise min(8,önceki+1), yoksa 0. Artış = yerleşen hücre + 10 × k × (k + seri − 1). Puan tavanı 1.000.000.000. Kalan parçalardan hiçbiri sığmazsa oyun biter. Yerel rekor ve ayrı Blok Ritmi sıralaması kullanılır.
 Üç yuva boşalınca 64 bit taşmalı seed = seed × 6364136223846793005 + 1442695040888963407. Her çekimde üst 32 bit mod liste uzunluğu. Hesap işaretsiz yürür. Şekillerin ve renklerin dizinleri sıfırdan başlar. Palet mint, coral, violet, honey, blue, orange. Şekiller
 ```
 [[0],[0,1],[0,8],[0,1,2],[0,8,16],[0,1,8,9],[0,8,9],[0,1,8],[0,1,9],[1,8,9],[0,1,2,9],[0,1,2,3],[0,8,16,24],[0,8,16,17,18],[0,1,2,8,9,10],[0,1,2,8,9,10,16,17,18],[0,1,9,10],[0,1,2,3,4]]
@@ -49,7 +49,7 @@ Vektör A. Boş tahtada yuva 0 → 0, 1 → 2, 2 → 4. Skor 10 ve yeni tepsi. V
 Vektör C. Dolu kareler #, satır sırası yukarıdan aşağıya. `.#..#... / .#..#### / .##.###. / .##..#.. / .##.#... / .##.##.. / .##.##.. / ..#.##..`. Skor 481, seed 481 (test için), eski şekil dizinleri [13,13,9]. Son şekil 2,22,29,30,38,46,54 konumlarına girse de büyük L hiç yerleşmez. Onarım sonrası şekil dizinleri [2,16,12], renk dizinleri [4,5,3], seed 13430025546847403990. Çözüm yuva 1 → 37, 2 → 8, 0 → 40.
 
 ## Görev ve performans
-Dörtlü veya tam temizlik varsa specials çözüm başına bir kez artar. blocks toplamı eşleşen + benzersiz ek isabet, crosses yalnız gerçek dörtlüler. Kariyer aynı olayı alır. Zincir ve Blok Ritmi seri, görev veya Game Center skoru üretmez.
+Dörtlü veya tam temizlik varsa specials çözüm başına bir kez artar. blocks toplamı eşleşen + benzersiz ek isabet, crosses yalnız gerçek dörtlüler. Kariyer aynı olayı alır. Yan oyunlar ana modların görev ve seri sayaçlarını artırmaz.
 
 ## Blok Ritmi dokunma ve efekt eşliği
 - Tahta 8×8 ve sabit. Bir hücrenin genişliği u. Sürükleme eşiği 0, son konumun ilk dokunuşa uzaklığı 4 pt altındaysa seç. Parça merkezi x = parmakX + 0,09 × (parmakX − tahtaMerkeziX), y = parmakY − max(36 pt, u × (yükseklik / 2 + 0,38)) − clamp(0,65 × u, 27 pt, 34 pt). Tahta başlangıcını çıkar, u ile böl ve parçanın yarı genişlik ve yüksekliğini çıkar.
@@ -67,7 +67,7 @@ Tamamlanan tur sayısı yerel, istatistik ve kariyer değerlerinin en büyüğü
 
 ## 2048 ve ilk tur navigasyonu
 
-İlk normal tur tamamlanana kadar alt navigasyon görünmez, yeri de ayrılmaz. Daha önce tamamlanmış turları olan oyuncular bu koşula girmez. Diğer Oyunlar kart sırası: Zincir, Blok Ritmi, 2048, Yakında. 2048, diğer modların puanına ve yıldız ekonomisine etkisi olmayan yerel oyundur.
+İlk normal tur tamamlanana kadar alt navigasyon görünmez, yeri de ayrılmaz. Daha önce tamamlanmış turları olan oyuncular bu koşula girmez. Diğer Oyunlar kart sırası: Zincir, Blok Ritmi, 2048, Yakında. 2048 tahtası yereldir. Ayrı puan sıralaması ve günlük DC görevi vardır.
 
 - `NumberMerge`: 4×4, row-major, sıfır boş hücre; yeni tur 2 rastgele hücre ile başlar. Yön sırası left/right/up/down. Her satır/sütun hedef kenara doğru taranır, sıfırlar atlanır. Eşit komşular bir kez birleşir; sonuç aynı hamlede tekrar birleşmez. Puan, oluşturulan değerlerin toplamıdır. Hareket yoksa tahta, skor ve RNG aynen kalır. Her geçerli hamleden sonra boş indekslerin artan sıralı listesinden bir hücre seçilir; 2 (%90), 4 (%10). 2048'e ilk erişim kutlanır fakat oyun devam eder. Dört yönde hiçbir değişiklik mümkün değilse oyun biter.
 - RNG: unsigned 64-bit wraparound `seed = seed * 6364136223846793005 + 1442695040888963407`; `draw(n) = (seed >> 32) % n`. Önce boş hücre indeksi, sonra draw(10) sıfırsa 4, aksi halde 2.
@@ -77,3 +77,13 @@ Tamamlanan tur sayısı yerel, istatistik ve kariyer değerlerinin en büyüğü
 - Test: `Tests/MergeChecks.swift` 64 seed × 180 yön adımında deterministik devam, değer koruma, puan, tek birleşme, kayıt, başarısız hamle ve bitiş. Simülatör kancaları yalnız geçici kaynak kopyasında.
 
 Sabit test vektörü için seed 7, skor 0, ilk satır [2,2,2,2] ve kalan hücreler boş olsun. Sola kaydırınca 0 ve 1 numaralı hücreler 4 olur. Yeni 2 taşı 8 numaralı hücreye gelir. Son skor 8, sonraki seed 17628806926561717905.
+
+## 1.5.0 • Sıralama, kariyer ve DC
+
+- `droprush.merge.controls.v1` cihaz tercihi. Sıra buttons, swipe, both (varsayılan). 4×4 tahta kenarı min(700, genişlik−24, yükseklik−194) pt. Üstte puan artışı, altta sol, yukarı, aşağı, sağ tuşları (en az 52 pt). Tuşlar ve kaydırma aynı hamle işlevini çağırır. Tek seçimde diğer giriş kapalıdır. Tur bitince tuşların yerini yeniden deneme alır.
+- İki kalıcı, büyükten küçüğe, en iyi tek tur tablosu. Android hizmet kimliklerini [iOS eşlemesine](gamecenter-1.5.json) bağla. Blok Ritmi 1…10⁹. 2048 toplam puanı 2048…10⁹ ve 4'ün katı. 2044 ve 2050 reddedilir, 2048 ve 2052 kabul edilir. Taş değeri sıralamayı etkilemez. Genel ve arkadaş kapsamlarında kupayı listedeki konuma göre değil servisteki gerçek sıra 1, 2, 3 için adın önüne yerleştir.
+- Skor kuyruğunda eski mode veya yeni arcade (beat/merge) alanlarından tekini kullan. arcade günlük bir dilime ait değildir. Giriş yapan kariyer sahibi ve tablo başına en iyi bekleyen skoru sakla. Ağ gönderimini 30 sn aralıkla dene. Eşik, duraklatma, çıkış ve bitişte bekleme. Eski cihaz rekorlarını başka bir hesaba topluca gönderme.
+- Kariyer kayıtlarında isteğe bağlı beatBest, mergeBest, mergeTile alanları. Cihazları en büyük değerle birleştir. Tekil çözülmüş bölüm sayısı 10/60, tek tur Blok Ritmi puanı 1000/5000, 2048 toplam puanı 2048 ve taş değeri 2048 ayrı başarım eşikleridir. Eksik alan sıfır kabul edilir. Mevcut 25 kimliği koru.
+- 1 yıldız = 1 DC. Bakiye = max(0, toplam yıldız + tüm günlük DC haklarının açık bit sayısı − kayıtlı satın alma bedelleri). Satın alımlar, geçmiş fiyatlar ve toplam yıldızlar korunur. Ek görevler eski üçlü set bonusu için şart değildir.
+- UTC gün anahtarı sayısal YYYYMMDD. Dizinin sıfır tabanlı indeksi gün % 3. Görevler sırayla Zincir galibiyetleri [1,2,1] (tekrar sayılır), Blok Ritmi tamamlanan satır ve sütun toplamı [3,4,5], 2048 birleşen çiftler [16,20,24]. Zincir ilk çözüm yıldızı ayrıca korunur. Görev başına 1 DC otomatik verilir.
+- İsteğe bağlı arcadeCounts alanında görev 0/1/2 sayaçları aynı gün için max ile birleşir. Yeni günde sayaçlar boşalır. journal.arcadeClaims gün → UInt8 bit maskesi 1/2/4, cihazlar arası bit düzeyinde OR. Eski güne geri dönme. Test için 20261230 % 3 = 1, hedefler 2/4/20. İki cihazda maskeler 3 ve 6 ise sonuç 7 ve ek bakiye 3 DC olur. 10 yıldız ve 4 DC harcama ile bakiye 9 DC'dir.

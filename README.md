@@ -2,7 +2,9 @@
 
 ### 1.5.0 geliştirme dalı
 Çalışma dalı `release/1.5.0`. [Plan](ROADMAP-1.5.0.md) · [Devir](HANDOFF.md) · [Android farkları](docs/Android-Port-1.5.0-TR.md) · [Zincir vektörleri](docs/android-puzzles-1.5.0.json).
-İlk Sınırsız Akış turu tamamlanınca alt menü açılır. Diğer Oyunlar sekmesinde Zincir, Blok Ritmi ve 2048 bulunur. 2048’de dört yönden birine kaydırarak eşit sayıları birleştir. 2048’e ulaştıktan sonra rekora devam edebilirsin. Tahta ve rekor bu cihazda saklanır.
+İlk Sınırsız Akış turu tamamlanınca alt menü açılır. Diğer Oyunlar sekmesinde Zincir, Blok Ritmi ve 2048 bulunur. 2048’de yön tuşlarını kullanarak veya kaydırarak eşit sayıları birleştir. 2048’e ulaştıktan sonra rekora devam edebilirsin. Tahta ve rekor bu cihazda saklanır. Duraklatma ekranında kontrol türünü değiştirebilirsin.
+
+2048 sıralamasına bir turda toplam 2.048 puandan itibaren girebilirsin. Blok Ritmi ayrı sıralanır. Her gün Zincir, Blok Ritmi ve 2048 görevlerinden toplam 3 DC kazanabilirsin. Her yıldız ayrıca 1 DC getirir. [Game Center ekleri](docs/gamecenter-1.5.json) iki yeni tabloyu ve altı başarımı tanımlar.
 
 Blok Ritmi’nde parçaları sürükleyerek veya parça ve hedef hücreye sırayla dokunarak satır ve sütunları doldur. Zincir’de aynı renkteki taşları birleştirmek için bir sütuna dokun. Kuyruk bitmeden tüm tahtayı temizle. 60 bölümün zorluk işaretleri ve Remix kuralları için [sürüm geçmişine](CHANGELOG.md) bak.
 
@@ -24,9 +26,9 @@ DropRush! iPhone ve iPad için fizik tabanlı bir eşleştirme oyunudur. Bloğu 
 
 **Haftalık etkinlik** her pazartesi 00.00 UTC’de değişir. Altı temel etkinliğin 12 haftalık döngüsünde üç Remix haftası bulunur. Turlar iki dakikadır. Üç hedef kademesi Bronz, Gümüş ve Altın olarak gösterilir. Ana menüden haftanın rekorunu, ödülü ve kalan süreyi takip edebilirsin.
 
-**Koleksiyon** bölümünde blokları, kuyrukları, patlamaları ve oyun alanlarını ayrı ayrı seçebilirsin. Ömür boyu kazandığın yıldızlar, bakiyenden yıldız harcadığında azalmaz. Kozmetikler fiziği, puanlamayı veya gelecek blokları etkilemez.
+**Koleksiyon** bölümünde blokları, kuyrukları, patlamaları ve oyun alanlarını ayrı ayrı seçebilirsin. Ömür boyu kazandığın yıldızlar, DC harcadığında azalmaz. Kozmetikler fiziği, puanlamayı veya gelecek blokları etkilemez.
 
-**Kariyer** bölümünde kalıcı seviyeni, 25 başarımı ve yalnızca bu cihazdaki oyun istatistiklerini görebilirsin. Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, Japonca ve Portekizce desteklenir. Reklam, gerçek parayla satın alma veya harici analiz SDK’sı yoktur.
+**Kariyer** bölümünde kalıcı seviyeni, 31 başarımı ve yalnızca bu cihazdaki oyun istatistiklerini görebilirsin. Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, Japonca ve Portekizce desteklenir. Reklam, gerçek parayla satın alma veya harici analiz SDK’sı yoktur.
 
 ## Kayıtlar ve iCloud
 

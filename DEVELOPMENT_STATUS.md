@@ -4,7 +4,10 @@ Dal `release/1.5.0`. Kullanıcı doğrulamalardan sonra debug içermeyen TestFli
 - [x] Altı yeni başarım, yedi dil, D★C ve kontrol dokuları, Game Center çizim kodu. 31 başarım ve 990 puan. Yeni tanımlar `docs/gamecenter-1.5.json`.
 - [x] Blok Ritmi ve 2048 tabloları, toplam 2048 puan eşiği, ilk üç kupası.
 - [x] 2048 kontrolleri ve büyük tahta, ayrı coin gösterimi, üç ek günlük görev.
-- [ ] CI ve TestFlight. 2048 puanı (taş değeri değil) ve Blok Ritmi ayrı kalıcı tablolara gider. Üç günlük DC görevi yalnız harcanabilir bakiyeye eklenir. Dağıtım arşivi yüklemeden önce debug işaretleri için taranır. Önceki doğrulanmış kod 78b6c60. Canlı Game Center tanımları için diğer ajan `docs/gamecenter-1.5.json` kullanmalı.
+- [x] [Verify, Simulator ve Achievements](https://github.com/2xytalha/TiltFuse/actions/runs/52619438849) geçti. Doğrulanan kod d0170484a45158f24255a92191d03517b55b1630. Swift 6, iOS 17, iPhone ve iPad Release, çevrimdışı simülatör akışları, kayıt geçişleri ve görseller kontrol edildi. İlk derlemede unvan metinlerinde yanlış eşleme düzeltildi. iPad testinde Zincir animasyonu için sabit süre yerine görev bitişi bekleniyor. Oyun hızı değişmedi.
+- [ ] TestFlight yüklemesi. Üretimde debug araçları derleme koşullarıyla dışlanır. İmzalı arşiv ve dışa aktarılan uygulama yükleme öncesi taranır.
+- [ ] Ayrı ajan için App Store Connect adımı. docs/gamecenter-1.5.json iki yeni tablo ve altı başarımın farkıdır. docs/gamecenter-1.3.json tam kataloğu içerir. Eski 25 kimliği koru. Canlı skorlar ve yeni Game Center başarımları ancak tanımlar hazırlandıktan sonra doğrulanabilir.
+- [ ] Fiziksel cihazda 1.4.1 yükseltmesi, tahta ve kontrol hissi, gerçek hesap değişimi, çevrimdışından dönüş, iCloud ve eşzamanlı harcama testi. Simülatör sıralama oyuncuları yalnız test kopyasında üretilir.
 
 ## 2048 ve ilk tur navigasyonu
 - [x] İlk tamamlanmış normal tura kadar navigasyon tamamen gizli. Önceki oyuncular ve yalnız önizlemedeki geçici Debug kilit açma korunur.

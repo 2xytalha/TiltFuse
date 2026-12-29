@@ -1,6 +1,10 @@
 # DropRush! sürüm geçmişi
 
-## 1.5.0 — Geliştirme dalı
+## 1.5.0
+
+- Blok Ritmi ve 2048 için ayrı sıralamalar eklendi. 2048'de giriş eşiği tur başına 2.048 puan. İlk üç oyuncunun yanında altın, gümüş ve bronz kupalar görünür.
+- 2048 tahtası büyüdü. Puan artışı tahtanın üzerinde görünür. Duraklatma ekranında Tuşlar, Kaydırma veya Her ikisi seçilebilir.
+- Altı yeni başarımla toplam 31 başarım var. Üç ek günlük görev, günde 3 DC kazandırabilir. Eski bakiye DC olarak devam eder ve toplam yıldızlar harcamadan etkilenmez.
 
 - İlk tur bitene kadar alt çubuk gizlenir. İlk ziyaret yıldızı ana menüye dönüşte verilir.
 - Diğer Oyunlar’a 2048 eklendi. Sabit 4×4 tahtada aynı sayıları kaydırarak birleştirebilir, 2048’e ulaştıktan sonra oynamaya devam edebilirsin. Tur ve rekor cihazda otomatik kaydedilir. Yakında kartı 2048’in altında kalır.
