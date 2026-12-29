@@ -6,7 +6,12 @@ import re
 levels = json.loads(Path('docs/android-puzzles-1.5.0.json').read_text())
 source = Path('TiltFuse/Core/Puzzle.swift').read_text()
 rows = re.findall(r'Puzzle\((\[.*?\]), "(\d+)"\)', source)
-assert len(rows) == len(levels) == 18
+assert len(rows) == len(levels) == 60
+
+hard = set(json.loads(re.search(r'hardNumbers: Set<Int> = (\[.*?\])', source)[1]))
+assert hard == {i for i, item in enumerate(levels,1) if item['hard']}
+assert all(n+1 not in hard for n in hard)
+assert len({(tuple(v['columns']),v['queue']) for v in levels}) == 60
 
 def settle(columns):
     cells = {(x, y): c for x, col in enumerate(columns) for y, c in enumerate(col)}
@@ -28,6 +33,7 @@ def settle(columns):
 
 for fixture, (layout, queue) in zip(levels, rows):
     board = json.loads(layout)
+    assert len(board) <= 5 and max(map(len, board)) + len(queue) <= 12
     assert board == fixture['columns'] == settle(board)
     assert queue == fixture['queue'] and len(queue) == len(fixture['solution'])
     for lane, tile in zip(fixture['solution'], queue):
@@ -35,4 +41,4 @@ for fixture, (layout, queue) in zip(levels, rows):
         board[lane] += tile
         board = settle(board)
     assert not any(board)
-print('PASS all 18 Android puzzle vectors')
+print('PASS all 60 Android puzzle vectors')
