@@ -62,7 +62,8 @@ enum AudioChecks {
 
     private static func checkArcadeCues() {
         var signatures = Set<Data>()
-        precondition(ArcadeCue.allCases.count == 42)
+        precondition(ArcadeCue.allCases.count == 49)
+        precondition(ArcadeCue.allCases.filter { $0.chainSound && $0.interface }.count == 7)
         let beat = ArcadeCue.allCases.filter { $0.blockBeat }
         precondition(beat.count == 13 && beat.allSatisfy { $0.interface && !$0.melodic })
         for lines in 0...5 {
@@ -101,7 +102,7 @@ enum AudioChecks {
             precondition(signatures.insert(data).inserted, "Cues must have distinct waveforms")
             precondition(data == cue.waveform(), "Non-deterministic cue rendering")
         }
-        print("PASS 42 distinct, deterministic, bounded 44.1 kHz PCM arcade cues")
+        print("PASS 49 distinct, deterministic, bounded 44.1 kHz PCM arcade cues")
     }
 
     private static func checkCueSignals() {

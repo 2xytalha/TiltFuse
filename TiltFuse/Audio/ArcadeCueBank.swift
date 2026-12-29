@@ -17,7 +17,14 @@ final class ArcadeCueBank {
     func prepare() {
         guard !prepared else { return }
         prepared = true
-        load(ArcadeCue.allCases.filter { $0.interface == interface && !$0.blockBeat })
+        load(ArcadeCue.allCases.filter { $0.interface == interface && !$0.blockBeat && !$0.chainSound })
+    }
+
+    private var chainReady = false
+    func prepareChain() {
+        guard interface && !chainReady else { return }
+        chainReady = true
+        load(ArcadeCue.allCases.filter { $0.chainSound })
     }
 
     func prepareBeat() {
