@@ -84,3 +84,26 @@ struct MissionEvent: Sendable {
         }
     }
 }
+
+/// Additional coin goals have independent receipts. The three legacy slots keep their original meaning.
+enum ArcadeMission: Int, CaseIterable, Identifiable, Sendable {
+    case chain, beat, merge
+    var id: Int { rawValue }
+    var mask: UInt8 { 1 << rawValue }
+    func target(_ day: UInt64) -> Int {
+        let rotation = Int(day % 3)
+        switch self {
+        case .chain: return [1,2,1][rotation]
+        case .beat: return [3,4,5][rotation]
+        case .merge: return [16,20,24][rotation]
+        }
+    }
+
+    func label(_ l: GameLanguage) -> String {
+        switch self {
+        case .chain: l.localizedArcade("Win levels","Bölüm kazan","Gana niveles","Level gewinnen","Gagne des niveaux","ステージをクリア","Vença fases")
+        case .beat: l.localizedArcade("Clear rows or columns","Satır veya sütun temizle","Elimina filas o columnas","Reihen oder Spalten räumen","Efface des lignes ou colonnes","行か列を消す","Limpe linhas ou colunas")
+        case .merge: l.localizedArcade("Merge pairs","Sayı çiftlerini birleştir","Fusiona parejas","Paare verbinden","Fusionne des paires","ペアを合体","Junte pares")
+        }
+    }
+}

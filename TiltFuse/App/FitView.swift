@@ -331,6 +331,7 @@ struct FitView: View {
         }
         closing = next.over
         save()
+        store.recordArcade(.beat, amount: lines)
         SideImpact.hit(perfect || trophy || lines > 1 ? 1 : (lines == 1 ? 0.72 : 0.36))
         for cue in ArcadeCue.beatFeedback(lines: lines, combo: next.combo, empty: perfect,
                                          record: trophy, ended: closing, refill: newTray) {

@@ -49,7 +49,7 @@ struct CollectionView: View {
                                 careerBadge: menuUX.hasNewPill(.collection) || !MenuBadgeRecord.affordableCosmeticKeys(in: store.progress).isSubset(of: menuUX.badgeRecord.seenAffordable),
                                 selectCareer: { page = .themes }, selectStats: { page = .missions },
                                 rewards: true, available: menuUX.isUnlocked(.collection),
-                                taskBadge: store.progress.completedMissions > menuUX.badgeRecord.seenCompletedMissions)
+                                taskBadge: store.progress.dailyCompletions > menuUX.badgeRecord.seenCompletedMissions)
                 if !menuUX.isUnlocked(.collection) {
                     Text(language(.unlockCollectionIntro)).font(.footnote.bold())
                 }
@@ -57,6 +57,12 @@ struct CollectionView: View {
                 FirstVisitGuide(lesson: page == .missions ? .missions : .collection)
                 if page == .missions {
                     missions
+                    VStack(spacing: 12) {
+                        ForEach(ArcadeMission.allCases) { mission in
+                            if mission != .chain { Divider() }
+                            arcadeRow(mission)
+                        }
+                    }.padding(15).arcadeCard(23)
                     streak
                 } else {
                     catalog
@@ -92,7 +98,7 @@ struct CollectionView: View {
     private var wallet: some View {
         let missions = page == .missions
         return HStack(spacing: 8) {
-            GlossyArtImage(.star, size: 22)
+            GlossyArtImage(missions ? .star : .coin, size: 24)
                 .accessibilityHidden(true)
             Text((missions ? CollectionCopy.lifetime : .balance).text(language))
                 .font(.system(.subheadline, design: .rounded, weight: .bold))
@@ -134,6 +140,32 @@ struct CollectionView: View {
         }
         .padding(15)
         .arcadeCard(23)
+    }
+
+    private func arcadeRow(_ mission: ArcadeMission) -> some View {
+        let progress = store.progress
+        let value = progress.arcadeCount(mission)
+        let target = mission.target(progress.day)
+        let done = value >= target
+        let title = mission == .chain ? language.puzzleTitle : (mission == .beat ? language.fitTitle : "2048")
+        let asset = mission == .chain ? "PuzzlePieces" : (mission == .beat ? "FitTiles" : "GlossyBadgeMergeRank")
+        return VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                GlossyLabel(title, asset: asset, iconSize: 23)
+                    .foregroundStyle(done ? TiltFuseColors.mint : TiltFuseColors.rushBlue)
+                Spacer(minLength: 2)
+                GlossyLabel("+1 DC", icon: .coin, iconSize: 20, spacing: 3)
+                if done { GlossyArtImage(.check, size: 16).accessibilityLabel(language(.missionDone)) }
+            }
+            Text(mission.label(language))
+            HStack {
+                ProgressView(value: Double(value), total: Double(target))
+                    .tint(done ? TiltFuseColors.mint : TiltFuseColors.rushBlue).accessibilityHidden(true)
+                Text("\(value) / \(target)").monospacedDigit().font(.caption.bold())
+            }
+        }
+        .font(.system(.subheadline, design: .rounded, weight: .heavy))
+        .accessibilityElement(children: .combine)
     }
 
     private func missionRow(_ mission: DailyMission) -> some View {
@@ -281,7 +313,7 @@ struct CollectionView: View {
             switch item.gate {
             case .price(let cost):
                 let enough = store.progress.balance >= cost
-                let price = language.number(Int64(cost)) + " ★"
+                let price = language.number(Int64(cost)) + " DC"
                 if store.purchasing == item {
                     ProgressView().frame(minHeight: 44)
                 } else if enough {
@@ -289,7 +321,7 @@ struct CollectionView: View {
                         ArcadeFeedback.click()
                         confirm = true
                     } label: {
-                        Text(CollectionCopy.spend.text(language) + " · " + price)
+                        GlossyLabel(CollectionCopy.spend.text(language) + " · " + price, icon: .coin, iconSize: 21)
                             .font(.system(.subheadline, design: .rounded, weight: .heavy))
                             .foregroundStyle(TiltFuseColors.ink).frame(maxWidth: .infinity, minHeight: 44)
                             .background(TiltFuseColors.springGreenRamp, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -307,7 +339,7 @@ struct CollectionView: View {
                         Button(language(.close), role: .cancel) {}
                     } message: { Text(CollectionCopy.confirmation.text(language)) }
                 } else {
-                    requirement(language(.toTheme, String(cost - store.progress.balance), item.name(language)))
+                    requirement(language(.toTheme, String(cost - store.progress.balance), item.name(language)).replacingOccurrences(of: "★", with: "DC"))
                 }
             case .earned(let stars):
                 requirement(language(.unlockAtStars, language.number(Int64(stars))))
@@ -345,7 +377,7 @@ struct CollectionView: View {
                         .font(.system(.caption, design: .rounded, weight: .heavy))
                         .fixedSize(horizontal: false, vertical: true)
                     if !owned {
-                        GlossyLabel(lockText(item), icon: .lock, iconSize: 13, spacing: 4)
+                        GlossyLabel(lockText(item), icon: priceIcon(item), iconSize: 13, spacing: 4)
                             .font(.system(.caption2, design: .rounded, weight: .bold))
                             .fixedSize(horizontal: false, vertical: true)
                     } else if worn {
@@ -382,9 +414,15 @@ struct CollectionView: View {
         }
     }
 
+    private func priceIcon(_ item: Cosmetic) -> GlossyIcon {
+        if case .price = item.gate { return .coin }
+        return .lock
+    }
+
     private func lockText(_ item: Cosmetic) -> String {
         switch item.gate {
-        case .price(let cost), .earned(let cost): language.number(Int64(cost)) + " ★"
+        case .price(let cost): language.number(Int64(cost)) + " DC"
+        case .earned(let cost): language.number(Int64(cost)) + " ★"
         case .streak(let days): language(.streakDays, language.number(Int64(days)))
         case .event: CollectionCopy.event.text(language)
         }

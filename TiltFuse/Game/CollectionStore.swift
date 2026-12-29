@@ -118,6 +118,19 @@ final class CollectionStore: ObservableObject {
         #endif
         var next = progress
         next.solvePuzzle(index)
+        if next.solvedPuzzles.contains(index) {
+            next.recordArcade(.chain, amount: 1, date: .now)
+        }
+        commit(next)
+    }
+
+    func recordArcade(_ mission: ArcadeMission, amount: Int) {
+        #if UNSIGNED_PREVIEW
+        if previewUnlocked { return }
+        #endif
+        guard amount > 0 else { return }
+        var next = progress
+        next.recordArcade(mission, amount: amount, date: .now)
         commit(next)
     }
 

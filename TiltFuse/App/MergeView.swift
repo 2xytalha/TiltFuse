@@ -2,10 +2,10 @@ import SwiftUI
 
 extension GameLanguage {
     var mergeHint: String {
-        localizedArcade("Swipe to merge equal numbers. Reach 2048.", "Kaydır, aynı sayıları birleştir ve 2048'e ulaş.",
-                        "Desliza y une números iguales. Llega a 2048.", "Wische, vereine gleiche Zahlen und erreiche 2048.",
-                        "Glisse et fusionne les nombres identiques. Atteins 2048.", "スワイプで同じ数字を合わせて2048を目指そう。",
-                        "Deslize e junte números iguais. Chegue a 2048.")
+        localizedArcade("Merge equal numbers to reach 2048.", "Aynı sayıları birleştirerek 2048’e ulaş.",
+                        "Une números iguales para llegar a 2048.", "Vereine gleiche Zahlen bis 2048.",
+                        "Fusionne les nombres identiques pour atteindre 2048.", "同じ数字を合わせて2048を目指そう。",
+                        "Junte números iguais para chegar a 2048.")
     }
     var mergeGoalReached: String {
         localizedArcade("2048 reached!", "2048'e ulaştın!", "¡Llegaste a 2048!", "2048 erreicht!",
@@ -78,6 +78,7 @@ struct MergeView: View {
     @Environment(\.gameLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.scenePhase) private var phase
+    @AppStorage(MergeControl.key) private var controls: MergeControl = .both
     @AppStorage(NumberMerge.bestKey) private var best = 0
     @State private var game = NumberMerge.restore(UserDefaults.standard.data(forKey: NumberMerge.saveKey))
         ?? NumberMerge(seed: UInt64.random(in: 1...UInt64.max))
@@ -93,7 +94,7 @@ struct MergeView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let side = max(64, min(520, geo.size.width - 40, geo.size.height - 198))
+            let side = max(64, min(700, geo.size.width - 24, geo.size.height - 194))
             VStack(spacing: 10) {
                 SideBar(back: close, canPause: !game.over, onPause: pause) {
                     HStack(spacing: 6) {
@@ -102,12 +103,12 @@ struct MergeView: View {
                     }
                 }
                 Spacer(minLength: 0)
+                status.frame(height: 42)
                 board(side)
-                status
-                    .frame(maxWidth: side + 12, minHeight: 86)
+                footer.frame(width: side, height: 58)
                 Spacer(minLength: 0)
             }
-            .frame(maxWidth: min(560, geo.size.width - 20), maxHeight: .infinity)
+            .frame(maxWidth: min(712, geo.size.width - 12), maxHeight: .infinity)
             .frame(maxWidth: .infinity)
             .disabled(paused).accessibilityHidden(paused)
         }
@@ -141,7 +142,8 @@ struct MergeView: View {
         }
         .task(id: effect?.id) {
             guard effect != nil else { return }
-            do { try await Task.sleep(for: .milliseconds(630)) } catch { return }
+            let duration = effect?.turn.reachedGoal == true ? 1700 : 630
+            do { try await Task.sleep(for: .milliseconds(duration)) } catch { return }
             effect = nil
         }
         .accessibilityAction(.escape) { if paused { resume() } else { close() } }
@@ -156,27 +158,52 @@ struct MergeView: View {
             .accessibilityLabel(title).accessibilityValue(String(value))
     }
 
-    @ViewBuilder private var status: some View {
+    private var status: some View {
+        ZStack {
+            Color.clear
+            if let effect, effect.turn.gain > 0 {
+                GlossyLabel(effect.turn.reachedGoal ? language.mergeGoalReached : "+" + language.number(Int64(effect.turn.gain)),
+                            icon: effect.turn.reachedGoal ? .trophy : .star, iconSize: 23)
+                    .font(.system(.title3, design: .rounded, weight: .black))
+                    .lineLimit(1).minimumScaleFactor(0.65)
+                    .padding(.horizontal, 14).padding(.vertical, 6)
+                    .arcadeCard(18, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
+                    .id(effect.id)
+                    .transition(reduced ? .identity : .opacity.combined(with: .scale(scale: 0.84)))
+            }
+        }
+        .animation(reduced ? nil : .easeOut(duration: 0.12), value: effect?.id)
+        .allowsHitTesting(false)
+    }
+
+    @ViewBuilder private var footer: some View {
         if game.over && moving == nil {
-            VStack(spacing: 5) {
-                Text(language(.gameOver)).font(.headline.bold())
+            HStack(spacing: 8) {
+                Text(language(.gameOver)).font(.headline.bold()).minimumScaleFactor(0.65)
                 MenuAction(language(.retry), symbol: "arrow.clockwise", action: restart)
             }
-        } else if let effect, effect.turn.gain > 0, !effect.turn.reachedGoal {
-            GlossyLabel("+" + language.number(Int64(effect.turn.gain)), icon: .star, iconSize: 24)
-                .font(.system(.title2, design: .rounded, weight: .black))
-                .padding(.horizontal, 16).padding(.vertical, 8)
-                .arcadeCard(18, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
-        } else if game.highest >= NumberMerge.goal {
-            GlossyLabel(language.mergeGoalReached, icon: .trophy, iconSize: 29)
-                .font(.system(.headline, design: .rounded, weight: .black))
-                .padding(10).arcadeCard(18, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
+        } else if controls != .swipe {
+            HStack(spacing: 10) {
+                arrow(.left, degrees: 180)
+                arrow(.up, degrees: -90)
+                arrow(.down, degrees: 90)
+                arrow(.right, degrees: 0)
+            }
+            .frame(maxWidth: 410)
         } else {
-            Text(language.mergeHint)
-                .font(.system(.subheadline, design: .rounded, weight: .bold))
-                .multilineTextAlignment(.center).padding(.horizontal, 12)
-                .fixedSize(horizontal: false, vertical: true)
+            Color.clear
         }
+    }
+
+    private func arrow(_ direction: NumberMerge.Direction, degrees: Double) -> some View {
+        Button { move(direction) } label: {
+            GlossyArtImage(.next, size: 29)
+                .rotationEffect(.degrees(degrees))
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .arcadeCard(17, accent: TiltFuseColors.rushBlue)
+        }
+        .buttonStyle(ArcadePressStyle(cornerRadius: 17))
+        .accessibilityLabel(language.mergeDirection(direction))
     }
 
     private func point(_ index: Int, _ unit: CGFloat) -> CGPoint {
@@ -217,6 +244,7 @@ struct MergeView: View {
         .frame(width: side, height: side)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 10).onEnded { value in
+            guard controls != .buttons else { return }
             let x = value.translation.width, y = value.translation.height
             guard max(abs(x), abs(y)) >= 12 else { return }
             move(abs(x) >= abs(y) ? (x < 0 ? .left : .right) : (y < 0 ? .up : .down))
@@ -248,6 +276,7 @@ struct MergeView: View {
             best = max(best, next.score)
         }
         save()
+        store.recordArcade(.merge, amount: turn.merged.count)
         if reduced { effect = animation }
         SideImpact.hit(turn.reachedGoal ? 1 : (turn.gain > 0 ? 0.65 : 0.28))
         let cue: ArcadeCue

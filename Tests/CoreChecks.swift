@@ -22,6 +22,7 @@ enum CoreChecks {
         PuzzleChecks.run()
         FitChecks.run()
         MergeChecks.run()
+        ArcadeChecks.run()
         OrdinaryBlockChecks.run()
         check("empty", [], [], [])
         check("pair", [.mint, .mint], [(2, 1)], [])

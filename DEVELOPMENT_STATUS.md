@@ -3,7 +3,7 @@ Dal `release/1.5.0`. Kullanıcı doğrulamalardan sonra debug içermeyen TestFli
 
 - [x] Altı yeni başarım, yedi dil, D★C ve kontrol dokuları, Game Center çizim kodu. 31 başarım ve 990 puan. Yeni tanımlar `docs/gamecenter-1.5.json`.
 - [ ] Blok Ritmi ve 2048 tabloları, toplam 2048 puan eşiği, ilk üç kupası.
-- [ ] 2048 kontrolleri ve büyük tahta, ayrı coin gösterimi, üç ek günlük görev.
+- [x] 2048 kontrolleri ve büyük tahta, ayrı coin gösterimi, üç ek günlük görev.
 - [ ] Kayıt, simülatör ve dağıtım testleri, debug kodu kontrolü, TestFlight.
 
 ## 2048 ve ilk tur navigasyonu

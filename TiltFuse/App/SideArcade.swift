@@ -108,6 +108,7 @@ struct SidePause: View {
                         metric(.next, language.moveLabel, moves)
                     }
                 }
+                if case .merge = round { MergeControlSetting() }
                 AudioLevels(music: preferences.music, effects: preferences.effects)
                 PlayOptions(haptics: preferences.haptics, symbols: preferences.symbols)
                 if let map {

@@ -67,6 +67,9 @@ private struct RewardJournal: Codable, Equatable, Sendable {
     var weeklyTiers: [UInt64: WeeklyClaim]?
     var legacyWeekly: Set<Int>?
     var puzzles: Set<Int>?
+    // Unlike visit and legacy mission stars, these receipts add spendable coins only.
+    var arcadeClaims: [UInt64: UInt8]?
+    var arcadeCoins: Int { arcadeClaims?.values.reduce(0) { $0 + $1.nonzeroBitCount } ?? 0 }
 
     struct WeeklyClaim: Codable, Equatable, Sendable {
         let event: Int
@@ -104,6 +107,11 @@ private struct RewardJournal: Codable, Equatable, Sendable {
         threeDays = threeDays || other.threeDays
         if legacyWeekly != nil || other.legacyWeekly != nil {
             legacyWeekly = (legacyWeekly ?? weekly).union(other.legacyWeekly ?? other.weekly)
+        }
+        if let incoming = other.arcadeClaims {
+            var claims = arcadeClaims ?? [:]
+            claims.merge(incoming) { $0 | $1 }
+            arcadeClaims = claims
         }
         weekly.formUnion(other.weekly)
         if let solved = other.puzzles { puzzles = (puzzles ?? []).union(solved) }
@@ -152,10 +160,34 @@ struct CollectionProgress: Codable, Equatable, Sendable {
     private(set) var field = FieldStyle.classic
     private(set) var counters: [MissionMetric: Int] = [:]
     private var journal = RewardJournal()
+    private var arcadeCounts: [Int: Int]?
+
+    var dailyCompletions: Int { completedMissions + (journal.arcadeClaims?[day]?.nonzeroBitCount ?? 0) }
+
+    func arcadeCount(_ mission: ArcadeMission) -> Int {
+        if (journal.arcadeClaims?[day] ?? 0) & mission.mask != 0 { return mission.target(day) }
+        return min(max(0, arcadeCounts?[mission.id] ?? 0), mission.target(day) - 1)
+    }
+
+    @discardableResult
+    mutating func recordArcade(_ mission: ArcadeMission, amount: Int, date: Date) -> Bool {
+        refresh(date: date)
+        let target = mission.target(day)
+        let old = arcadeCount(mission)
+        guard amount > 0, old < target, day == DailyChallenge(date: date).dayUTC else { return false }
+        let next = min(target, old + min(amount, target))
+        if arcadeCounts == nil { arcadeCounts = [:] }
+        arcadeCounts?[mission.id] = next
+        guard next == target else { return false }
+        if journal.arcadeClaims == nil { journal.arcadeClaims = [:] }
+        journal.arcadeClaims?[day, default: 0] |= mission.mask
+        return true
+    }
+
 
     init(date: Date) { day = DailyChallenge(date: date).dayUTC }
 
-    var balance: Int { max(0, stars - journal.purchases.values.reduce(0, +)) }
+    var balance: Int { max(0, stars + journal.arcadeCoins - journal.purchases.values.reduce(0, +)) }
     var solvedPuzzles: Set<Int> { journal.puzzles ?? [] }
     mutating func solvePuzzle(_ index: Int) {
         guard Puzzle.levels.indices.contains(index), index == 0 || solvedPuzzles.contains(index - 1),
@@ -275,6 +307,7 @@ struct CollectionProgress: Codable, Equatable, Sendable {
         let today = DailyChallenge(date: date).dayUTC
         guard today > day else { return }
         day = today
+        arcadeCounts = nil
         counters.removeAll(keepingCapacity: true)
     }
 
@@ -334,8 +367,12 @@ struct CollectionProgress: Codable, Equatable, Sendable {
         if other.day > day {
             day = other.day
             counters = other.counters
+            arcadeCounts = other.arcadeCounts
         } else if other.day == day {
             counters.merge(other.counters, uniquingKeysWith: max)
+            if let incoming = other.arcadeCounts {
+                arcadeCounts = (arcadeCounts ?? [:]).merging(incoming, uniquingKeysWith: max)
+            }
         }
         journal.merge(other.journal)
         stars = journal.total
@@ -373,7 +410,7 @@ struct CollectionProgress: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case day, stars, selected, trail, burst, field, counters, journal
+        case day, stars, selected, trail, burst, field, counters, journal, arcadeCounts
     }
     private struct Original: Decodable {
         let attendance: Attendance?
@@ -391,7 +428,10 @@ struct CollectionProgress: Codable, Equatable, Sendable {
         let old = try values.decode([MissionMetric: Int].self, forKey: .counters)
         if values.contains(.journal) {
             journal = try values.decode(RewardJournal.self, forKey: .journal)
-            guard (0...1_000_000).contains(journal.legacyStars),
+            arcadeCounts = try values.decodeIfPresent([Int: Int].self, forKey: .arcadeCounts)
+            guard (journal.arcadeClaims ?? [:]).allSatisfy({ (10_000_101...day).contains($0.key) && (1...7).contains($0.value) }),
+                  (arcadeCounts ?? [:]).allSatisfy({ ArcadeMission(rawValue: $0.key) != nil && (0...24).contains($0.value) }),
+                  (0...1_000_000).contains(journal.legacyStars),
                   (journal.puzzles ?? []).allSatisfy({ Puzzle.levels.indices.contains($0) }),
                   journal.purchases.allSatisfy({ item, cost in
                       if case .price = item.gate { return (1...10_000).contains(cost) }
