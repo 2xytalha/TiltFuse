@@ -7,5 +7,5 @@ Temel 747fd25. 1.4.2 ayrıca yayımlanmayacak. Sırayla ilerle, her adımda ilgi
 - [x] 5. Birleşik CI geçti. Cihaz kabulü açık. Ekonomi, görev, kariyer, fizik ve bellek, erişilebilirlik, diller, kayıt geçişi, CloudKit, dağıtım koşulları, Android rehberi ve vektörler.
 Kabul için Swift 6, Release, Verify, Simulator ve Achievements geçmeli. Cihaz ve canlı servis sonuçlarını ayrıca kaydet.
 
-[Birleşik doğrulama](https://github.com/2xytalha/TiltFuse/actions/runs/52423259439) · [Açık cihaz kontrolleri](HANDOFF.md)
-Ek kabul. Altı katalog sekmesinin ve ilk bulmaca tahtasının simülatör görüntülerini doğrula.
+
+[Birleşik doğrulama](https://github.com/2xytalha/TiltFuse/actions/runs/52425428856) · [Açık cihaz kontrolleri](HANDOFF.md)

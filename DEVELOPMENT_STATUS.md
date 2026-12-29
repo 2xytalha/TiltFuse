@@ -1,6 +1,7 @@
 # DropRush! 1.5.0 · iOS ve iPadOS
-Ek QA. İlk çalıştırmada test aracı blok sekmesini tekrar yakaladı. Yalnızca simülatör kopyasında altı kategori seçimini doğrulayan ve ilk bulmaca tahtasını açan ek kontrolün sonucu bekleniyor.
-Dal `release/1.5.0`. Son doğrulanan uygulama [`e069c6a`](https://github.com/2xytalha/TiltFuse/commit/e069c6a9187c54ff680cbdeb5dbd38ed65fc2bf4). [Verify, Simulator, Achievements](https://github.com/2xytalha/TiltFuse/actions/runs/52423259439) başarılı. Bu belge güncellemesi uygulama kaynaklarını değiştirmez.
+Dal `release/1.5.0`. Son doğrulanan uygulama [`47b6ce7`](https://github.com/2xytalha/TiltFuse/commit/47b6ce79337ab8c165da9e9c5755b85efa44619e). [Verify, Simulator, Achievements](https://github.com/2xytalha/TiltFuse/actions/runs/52425428856) başarılı. Bu belge güncellemesi uygulama kaynaklarını değiştirmez.
+
+İlk bütünleşik koşu [e069c6a](https://github.com/2xytalha/TiltFuse/actions/runs/52423259439) başarılıydı. 47b6ce7 simülatör kopyasında saklanan sekme odağını da doğruladı. iOS 26.2 iPhone 16 Pro ve iPad Pro 11 M5 görüntülerinde bölüm seçimi, ilk tahta, Marimba ve Ahşap sekmeleri kontrol edildi. Fiziksel cihaz ve canlı servis kabulü açık.
 
 ## Dal geçmişi
 | Aşama | Kod | Doğrulama |
