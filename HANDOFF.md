@@ -1,11 +1,19 @@
 # DropRush! 1.5.0 • Blok Ritmi ve Zincir
-Dal release/1.5.0. Başlangıç 74174aa. TestFlight, main push ve GitHub Release yok. Yalnız testlerden sonra ayrı preview/1.5.0-debug paketine izin var.
+Dal `release/1.5.0`. Son doğrulanmış oyun kodu [f64e3c4](https://github.com/2xytalha/TiltFuse/commit/f64e3c401183fa1187fb4cf60189f06bfa14409e). Main, TestFlight ve GitHub Release için kullanıcı talimatı bekle. iOS 17+, Swift 6 ve harici paket yok.
 
 - [x] Deneysel ◎ ve ↔ etkileri, rozetler, yardım, ek puan ve görev sayaçları kaldırıldı. Eski kimlikler sıradan blok. Dörtlü artı ve 5+ temizleme korundu.
 - [x] Blok Ritmi. Her dağıtımda üç adımlı yerleşim kanıtı ve karışık sıra. Tam, çıkmaz eski el için aynı tahtada düzeltme. 481 puan ve 3000 farklı dağıtım testi. Parmak açıklığı +15–20 pt.
-- [x] Blok Ritmi adı, gölgesiz kart yazıları ve 13 ses. İki mod ana menüyle aynı ses, titreşim ve sembol ayarlarını kullanır. Duraklatma, bölüm yolu ve bir sonraki zor seviye simülatör doğrulamasında.
+- [x] Blok Ritmi adı, gölgesiz kart yazıları ve 13 ses. İki mod ana menüyle aynı ses, titreşim ve sembol ayarlarını kullanır. Duraklatma, bölüm yolu ve bir sonraki zor seviye iki simülatörde doğrulandı.
 - [x] 60 Zincir bölümü, 12 alevli zor seviye, önceki sonuç ekranında uyarı, etiketlenmemiş kısa veya çok çözümlü ara seviyeler. Eski 18 bölüm ve ödül anahtarları aynı.
-- [ ] Otomatik testler, simülatörler, imzasız önizleme ve devir.
+- [x] [Verify, Simulator ve Achievements](https://github.com/2xytalha/TiltFuse/actions/runs/52567027825) başarılı. Swift testleri, iOS tür denetimi, Release, 42 PCM efektin benzersizliği ve tepe sınırı, 60 çözüm ve eski makbuzlar kontrol edildi. iPhone ve iPad görüntülerinde 4. bölümün sonu, 5. bölümün rozeti, iki duraklatma ekranı ve oyun kartları incelendi.
+- [x] [İmzasız test derlemesi](https://github.com/2xytalha/TiltFuse/actions/runs/52569698165) • `preview/1.5.0-debug` • `3419b59bd13fcebf041ad80732c841d5ab93a55f` • 1.5.0 (48) • SHA-256 `e41b1dcac4f8e0ca43d9b660c2e0b00d26cd1f69e2cfd4033d168cf2102da0ac`. Ayarlar → Debug → Tümünü aç ve uygula. Test değerleri geçicidir. Kilit açma açıkken Zincir yıldız yazmaz. Normal oynanış ve Blok Ritmi kaydı kalıcı olabilir. Bu paketi imzalamadan yükleme.
+- [ ] Sıradaki kontrol gerçek cihazda sürükleme erişimi, hızlı kombolarda ses ve haptik eşleşmesi, büyük yazı, uzun oyun, eski kurulumdan yükseltme ve canlı Game Center ile CloudKit. Zorluk sırası otomatik çözüm analiziyle belirlendi. Gerçek oyuncu verisi yok.
+
+## Kod ve kayıtlar
+
+- Core/BlockFit.swift her dağıtım için geçerli bir yol kurar. Eski ellerde yalnız üç yuva da dolu ve çıkmaz ise yeni el kurar. Aynı kayıt anahtarları, puan ve tahta korunur. Ayrıntılı örnekler [Android rehberinde](docs/Android-Port-1.5.0-TR.md).
+- Core/Puzzle.swift içinde zorluk numaraları bir tabanlıdır. Cüzdan kayıtları sıfır tabanlıdır. Yeni bölümleri sona ekle. [Port verisi](docs/android-puzzles-1.5.0.json) ile Tests/PuzzleChecks.swift ve ci/check-puzzles.py birlikte güncellenir. İlk 18 bölümün kimliklerini ve tahtalarını değiştirme. Önceki test paketleri 18 sonrasındaki makbuzları tanımaz. Aynı iCloud hesabında eski test sürümüyle geriye dönmeyi ayrıca doğrula.
+- App/SideArcade.swift ana ayar bağlarını GameRoot üzerinden alır. Ana oyunlardaki 4+ ve Remix etkileri korunur. Core/ArcadeCue.swift sesleri, Audio/ArcadeCueBank.swift mod açılışında hazırlanan oynatıcıları içerir. Simülatör kancaları yalnız ci/simulator.sh içindeki geçici kopyaya eklenir.
 
 ## Önceki sürüm kayıtları
 
