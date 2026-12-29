@@ -8,13 +8,15 @@ final class BlockNode: SKNode {
     let face: SKSpriteNode
     private let fuseOutline: SKSpriteNode
     private let theme: BlockTheme
+    private var symbols: Bool
 
-    init(id: BlockID, color: BlockColor, theme: BlockTheme) {
+    init(id: BlockID, color: BlockColor, theme: BlockTheme, symbols: Bool = false) {
         self.id = id
         blockColor = color
         self.theme = theme
+        self.symbols = symbols
         let size = CGSize(width: ArcadeTextures.tileSide, height: ArcadeTextures.tileSide)
-        face = SKSpriteNode(texture: ArcadeTextures.tile(color, theme: theme), color: .white, size: size)
+        face = SKSpriteNode(texture: ArcadeTextures.tile(color, theme: theme, symbols: symbols), color: .white, size: size)
         fuseOutline = SKSpriteNode(texture: ArcadeTextures.fuseRing, color: .white, size: size)
         super.init()
         physicsBody = BodyFactory.block(side: Self.side)
@@ -48,9 +50,15 @@ final class BlockNode: SKNode {
             trail.color = Self.tint(color)
             for case let emitter as SKEmitterNode in trail.children { emitter.particleColor = trail.color }
         }
-        face.texture = ArcadeTextures.tile(color, theme: theme)
+        face.texture = ArcadeTextures.tile(color, theme: theme, symbols: symbols)
     }
 
+
+    func setSymbols(_ enabled: Bool) {
+        guard symbols != enabled else { return }
+        symbols = enabled
+        face.texture = ArcadeTextures.tile(blockColor, theme: theme, symbols: enabled)
+    }
 
     func setFusing(_ active: Bool) {
         fuseOutline.isHidden = !active

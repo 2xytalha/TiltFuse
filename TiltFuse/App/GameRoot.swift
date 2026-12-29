@@ -2,11 +2,20 @@ import SpriteKit
 import SwiftUI
 import Combine
 import StoreKit
+import UIKit
 
 @MainActor
 struct GameRoot: View {
     let introFinished: Bool
     @Environment(\.requestReview) private var requestReview
+    @AppStorage("droprush.contextualGuides") private var contextualGuides = -1
+    @AppStorage("droprush.colorSymbols") private var symbolPreference = -1
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiate
+    @ScaledMetric(relativeTo: .caption2) private var hudLabelSize = 10.0
+    private var symbolBinding: Binding<Bool> {
+        Binding(get: { colorSymbols }, set: { symbolPreference = $0 ? 1 : 0 })
+    }
+    private var colorSymbols: Bool { symbolPreference == -1 ? differentiate : symbolPreference == 1 }
     @AppStorage("droprush.review.last") private var lastReview = 0.0
     @AppStorage("droprush.rounds") private var finishedRounds = 0
     @AppStorage("droprush.reminders.explained") private var explained = false
@@ -35,6 +44,27 @@ struct GameRoot: View {
     @State private var settingsCloud = false
     @State private var showingSettings = false
     @State private var showingWeeklyPopup = false
+    @State private var gamesOpen = false
+    @State private var sideGame: SideGame?
+    @State private var sidePaused = false
+
+    private var sidePreferences: SidePreferences {
+        SidePreferences(music: $musicVolume, effects: $effectsVolume, haptics: $hapticsEnabled,
+                        symbols: symbolBinding, checkpoint: { board, points, tile, flush in
+            #if UNSIGNED_PREVIEW
+            if menuUX.previewUnlocked { return }
+            #endif
+            manager.gameCenter.postArcade(board, score: points, flush: flush)
+            if flush {
+                manager.career.trackArcade(beat: board == .beat ? points : 0,
+                                           merge: board == .merge ? points : 0, tile: tile)
+            }
+        }, home: {
+            sidePaused = false
+            sideGame = nil
+            switchTab(.play)
+        })
+    }
     @State private var weeklyPopupRankings = false
     private enum Section { case profile, stats, cloud }
     @State private var section: Section?
@@ -59,7 +89,7 @@ struct GameRoot: View {
 
     private var playback: AudioPlayback {
         AudioPlayback(active: phase == .active, inGame: showingGame, paused: manuallyPaused,
-                      gameOver: manager.isGameOver, musicEnabled: musicVolume > 0,
+                      gameOver: manager.isGameOver, musicEnabled: musicVolume > 0 && !(sideGame != nil && sidePaused),
                       effectsEnabled: effectsVolume > 0)
     }
 
@@ -69,7 +99,7 @@ struct GameRoot: View {
             .environment(\.locale, language.locale)
             .preferredColorScheme(.light)
             .overlay(alignment: .top) {
-                if let arrival, !showingWeeklyPopup, menuUX.pendingAnnouncements.isEmpty, !showingGame, phase == .active, dialog == nil, !showingTutorial {
+                if let arrival, !showingWeeklyPopup, !showingGame, phase == .active, dialog == nil, !showingTutorial {
                     arrivalNotice(arrival)
                         .padding(.top, 6)
                         .transition(.opacity)
@@ -81,8 +111,8 @@ struct GameRoot: View {
                 do { try await Task.sleep(for: .milliseconds(460)) } catch { return }
                 if phase == .active { manager.audio.interfaceCue(.assemble) }
             }
-            .task(id: introFinished && phase == .active) {
-                guard introFinished, phase == .active else { return }
+            .task(id: visitReady) {
+                guard visitReady else { return }
                 await watchVisits()
             }
             .task(id: arrival) {
@@ -164,7 +194,19 @@ struct GameRoot: View {
 
     @ViewBuilder
     private var currentPage: some View {
-        if showingGame {
+        if let sideGame {
+            switch sideGame {
+            case .puzzle:
+                PuzzleView(collection: manager.collection, audio: manager.audio, language: language, symbols: colorSymbols,
+                           paused: $sidePaused, preferences: sidePreferences) { self.sideGame = nil }
+            case .merge:
+                MergeView(store: manager.collection, audio: manager.audio, paused: $sidePaused,
+                          preferences: sidePreferences) { self.sideGame = nil }
+            case .fit:
+                FitView(store: manager.collection, audio: manager.audio, paused: $sidePaused,
+                        preferences: sidePreferences) { self.sideGame = nil }
+            }
+        } else if showingGame {
             gameplay
         } else if showingSettings && settingsCloud {
             CloudSettings(cloud: manager.cloud) { settingsCloud = false }
@@ -179,17 +221,26 @@ struct GameRoot: View {
         }
     }
 
+    private var firstRound: Bool {
+        #if UNSIGNED_PREVIEW
+        if menuUX.previewUnlocked { return false }
+        #endif
+        return completedRoundsCount == 0
+    }
+
+    private var visitReady: Bool {
+        introFinished && phase == .active && !showingGame && completedRoundsCount > 0
+    }
+
     private var home: some View {
-        MainMenu(introFinished: introFinished, savedEndless: savedEndless, start: selectMode,
+        MainMenu(firstRound: firstRound, announce: arrival == nil, introFinished: introFinished, savedEndless: savedEndless, start: selectMode,
                  resumeEndless: resumeSavedEndless, openWeekly: openWeeklyPopup,
                  openSettings: { showingSettings = true }, menuUX: menuUX)
     }
 
     // Native horizontal paging cooperates with the vertical scroll views inside each tab.
     private var lobbyPager: some View {
-        let pages = LobbyDock.Destination.allCases.filter {
-            $0 != .collection || menuUX.isUnlocked(.collection)
-        }
+        let pages: [LobbyDock.Destination] = firstRound ? [.play] : LobbyDock.Destination.allCases
         let selection = Binding<LobbyDock.Destination>(
             get: { currentTab },
             set: { next in
@@ -220,9 +271,13 @@ struct GameRoot: View {
         switch tab {
         case .play:
             home
-        case .missions, .collection:
-            CollectionView(store: manager.collection, menuUX: menuUX,
-                           initialPage: tab == .missions ? .missions : .themes) { switchTab(.play) }
+        case .games:
+            GamesHub(store: manager.collection, home: { switchTab(.play) }) { selection in sidePaused = false; sideGame = selection }
+        case .collection:
+            CollectionView(store: manager.collection, menuUX: menuUX, page: Binding(
+                get: { collectionPage ?? (menuUX.isUnlocked(.collection) ? .themes : .missions) },
+                set: { collectionPage = $0 }
+            )) { switchTab(.play) }
         case .rankings:
             LeaderboardView(service: manager.gameCenter) { switchTab(.play) }
         case .career:
@@ -240,9 +295,11 @@ struct GameRoot: View {
     }
 
     private func selectMode(_ mode: GameMode) {
+        guard !firstRound || mode == .endless else { return }
         if tutorialSeen {
             startGame(mode)
         } else {
+            if contextualGuides < 0 { contextualGuides = 0 }
             pendingMode = mode
             showingTutorial = true
         }
@@ -321,15 +378,16 @@ struct GameRoot: View {
     private var currentTab: LobbyDock.Destination {
         if showingLeaderboards { return .rankings }
         if section != nil { return .career }
-        if let collectionPage { return collectionPage == .missions ? .missions : .collection }
+        if gamesOpen { return .games }
+        if collectionPage != nil { return .collection }
         return .play
     }
 
     private func switchTab(_ tab: LobbyDock.Destination) {
-        // The slots never move for new players, but the same unlock policy
-        // still guards both the UI and the routing function.
-        if tab == .collection && !menuUX.isUnlocked(.collection) { return }
+        // Also protect non-visual routes while only Endless is available.
+        guard !firstRound || tab == .play else { return }
         if tab == .career && !menuUX.isUnlocked(.career) { return }
+        gamesOpen = tab == .games
         dialog = nil
         showingSettings = false
         settingsCloud = false
@@ -338,8 +396,8 @@ struct GameRoot: View {
         showingLeaderboards = false
         switch tab {
         case .play: break
-        case .missions: collectionPage = .missions
-        case .collection: collectionPage = .themes
+        case .games: break
+        case .collection: collectionPage = menuUX.isUnlocked(.collection) ? .themes : .missions
         case .career:
             section = .profile
         case .rankings: showingLeaderboards = true
@@ -360,18 +418,20 @@ struct GameRoot: View {
     }
 
     private var lobbyVisible: Bool {
-        introFinished && !showingGame && !showingTutorial && !showingReminderPrompt
+        sideGame == nil && introFinished && !showingGame && !showingTutorial && !showingReminderPrompt
     }
 
     private var primaryLobbyPage: Bool {
-        lobbyVisible && !showingSettings && dialog == nil &&
+        lobbyVisible && sideGame == nil && !showingSettings && dialog == nil &&
         (section == nil || section == .profile || section == .stats)
     }
+
+    private var dockVisible: Bool { lobbyVisible && !firstRound && dialog != .about }
 
     private var decoratedPage: some View {
         VStack(spacing: 0) {
             if showingGame || !introFinished { menuContent } else { menuContent.clipped() }
-            if lobbyVisible && dialog != .about {
+            if dockVisible {
                 LobbyDock(collection: manager.collection, career: manager.career, menuUX: menuUX,
                           selected: currentTab, select: switchTab)
             }
@@ -405,14 +465,14 @@ struct GameRoot: View {
             if !introFinished {
                 Color("LaunchSky").ignoresSafeArea()
             } else if !showingGame {
-                ArcadeSky(active: introFinished && dialog == nil && !showingTutorial && !showingReminderPrompt && !showingWeeklyPopup,
+                ArcadeSky(active: introFinished && sideGame == nil && dialog == nil && !showingTutorial && !showingReminderPrompt && !showingWeeklyPopup,
                           interval: renderBudget.backdropInterval).ignoresSafeArea()
             }
         }
     }
 
     private func openWeeklyPopup() {
-        guard menuUX.isUnlocked(.weekly), currentTab == .play, !showingSettings, !showingGame else { return }
+        guard !firstRound, menuUX.isUnlocked(.weekly), currentTab == .play, !showingSettings, !showingGame else { return }
         weeklyPopupRankings = false
         menuUX.markWeeklySeen()
         showingWeeklyPopup = true
@@ -461,9 +521,12 @@ struct GameRoot: View {
         decoratedPage
             .onOpenURL { url in
                 guard !showingGame, !showingWeeklyPopup, !showingTutorial, dialog == nil, !showingSettings,
-                      section == nil, !showingLeaderboards, collectionPage == nil,
+                      section == nil, !gamesOpen, sideGame == nil, !showingLeaderboards, collectionPage == nil,
                       DailyInvite.accepts(url, now: .now) else { return }
                 selectMode(.daily)
+            }
+            .onChange(of: sideGame) { old, new in
+                if old != nil && new == nil { manager.cloud.refresh() }
             }
             .onChange(of: language) { _, value in scene?.language = value }
             .onChange(of: musicVolume) { _, volume in manager.audio.musicVolume = Float(volume) }
@@ -549,6 +612,11 @@ struct GameRoot: View {
                     if !manager.isGameOver { manager.haptics.suspend() }
                 }
             }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+                ArcadeTextures.clearCache(keeping: manager.collection.theme, symbols: colorSymbols)
+                CosmeticArt.clearCache(keeping: manager.collection.trail, burst: manager.collection.burst, field: manager.collection.field)
+            }
+            .onChange(of: colorSymbols) { _, enabled in scene?.setSymbols(enabled) }
             .onChange(of: playback) { _, newValue in
                 manager.audio.apply(newValue)
             }
@@ -785,7 +853,7 @@ struct GameRoot: View {
             .accessibilityLabel(language(.pause))
             .disabled(!isPlaying)
         }
-        .font(.system(size: 10, weight: .bold, design: .rounded))
+        .font(.system(size: min(14, hudLabelSize), weight: .bold, design: .rounded))
         .lineLimit(1).minimumScaleFactor(0.66)
     }
 
@@ -868,7 +936,7 @@ struct GameRoot: View {
                     showingTutorial = true
                 }
                 AudioLevels(music: $musicVolume, effects: $effectsVolume)
-                PlayOptions(haptics: $hapticsEnabled)
+                PlayOptions(haptics: $hapticsEnabled, symbols: symbolBinding)
                 tiltOptions
                 SettingsRow(item: .about) { dialog = .about }
             }
@@ -886,7 +954,7 @@ struct GameRoot: View {
         RushPage {
             VStack(spacing: 13) {
                 RushHeader(title: language(.paused), symbol: "pause.fill", accent: TiltFuseColors.rushBlue,
-                           subtitle: manager.weekly?.event.title(in: language) ?? language(manager.mode.title))
+                           subtitle: manager.weekly?.title(in: language) ?? language(manager.mode.title))
                 if let daily = manager.daily { DailyPauseDetails(round: daily) }
                 if manager.mode == .blitz {
                     HStack(alignment: .top, spacing: 10) {
@@ -900,8 +968,9 @@ struct GameRoot: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .arcadeCard(18, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
                 }
-                if let event = manager.weekly?.event {
-                    GlossyLabel(event.rules(in: language), asset: event.glossyAsset,
+                if let week = manager.weekly {
+                    let event = week.event
+                    GlossyLabel(week.rules(in: language), asset: event.glossyAsset,
                                 fallbackSymbol: event.symbol, iconSize: 22)
                         .font(.system(.subheadline, design: .rounded, weight: .semibold))
                         .fixedSize(horizontal: false, vertical: true)
@@ -954,9 +1023,11 @@ struct GameRoot: View {
             VStack(spacing: 15) {
                 RushHeader(title: title, symbol: timed ? "flag.checkered" : "heart.slash.fill",
                            accent: timed ? TiltFuseColors.rushOrange : TiltFuseColors.pink,
-                           subtitle: manager.weekly?.event.title(in: language) ?? language(manager.mode.title))
+                           subtitle: manager.weekly?.title(in: language) ?? language(manager.mode.title))
                 scorePanel
-                if manager.newRecord { RecordCelebration(title: language(.newRecord)) }
+                if manager.newRecord {
+                    RecordCelebration(title: language(.newRecord))
+                }
                 HStack(spacing: 8) {
                     resultMetric(language(manager.mode.recordLabel), value: language.number(manager.highScore), symbol: "trophy.fill",
                                  accent: TiltFuseColors.rushBlue, fill: .white)
@@ -971,6 +1042,10 @@ struct GameRoot: View {
                 if let weekly = manager.weekly {
                     WeeklyResultView(challenge: weekly, score: manager.score)
                 }
+                if manager.newRecord && (manager.mode == .endless || manager.mode == .blitz) {
+                    RecordShareButton(mode: manager.mode, score: manager.score, combo: manager.bestCombo)
+                }
+                FirstVisitGuide(lesson: .stars)
                 CareerRewards(store: manager.career)
                 RoundRewards(manager: manager)
                 MenuAction(language(.home), symbol: "house.fill", primary: false) { returnToMainMenu() }
@@ -1039,7 +1114,7 @@ struct GameRoot: View {
         manager.cloud.setPlaying(true)
         manager.restoreEndless(saved)
         let replacement = GameScene.makeDemo(manager: manager, language: language,
-                                             saved: saved, theme: manager.collection.theme)
+                                             saved: saved, theme: manager.collection.theme, symbols: colorSymbols)
         replacement.reduceMotion = reduceMotion
         replacement.renderBudget = renderBudget
         scene = replacement
@@ -1062,7 +1137,7 @@ struct GameRoot: View {
         if let challenge = manager.daily?.challenge {
             UserDefaults.standard.set(String(challenge.dayUTC), forKey: GameReminders.prefix + "played")
         }
-        let replacement = GameScene.makeDemo(manager: manager, language: language, theme: manager.collection.theme)
+        let replacement = GameScene.makeDemo(manager: manager, language: language, theme: manager.collection.theme, symbols: colorSymbols)
         replacement.reduceMotion = reduceMotion
         replacement.renderBudget = renderBudget
         scene = replacement
@@ -1101,6 +1176,7 @@ private extension View {
 
 @MainActor
 private struct RoundFooter: View {
+    @ScaledMetric(relativeTo: .caption2) private var hudLabelSize = 10.0
     @Environment(\.gameLanguage) private var language
     @ObservedObject var manager: GameManager
     let theme: BlockTheme
@@ -1118,9 +1194,10 @@ private struct RoundFooter: View {
                     if let daily = manager.daily {
                         dailyProgress(daily)
                         targetCard(language(.dailyBest), value: language.number(manager.highScore), fill: TiltFuseColors.iris)
-                    } else if let event = manager.weekly?.event {
-                        targetCard(WeeklyCopy.short.text(language), value: event.compactTitle(in: language), fill: TiltFuseColors.iris)
-                        targetCard(WeeklyCopy.target.text(language), value: language.number(event.target), fill: TiltFuseColors.cream)
+                    } else if let week = manager.weekly {
+                        let event = week.event
+                        targetCard(WeeklyCopy.short.text(language), value: week.remix == nil ? event.compactTitle(in: language) : week.title(in: language), fill: TiltFuseColors.iris)
+                        targetCard(WeeklyCopy.target.text(language), value: language.number(week.target), fill: TiltFuseColors.cream)
                     } else if manager.mode == .blitz {
                         fever
                         targetCard(language(.timeEarned), value: language.bonus(manager.blitz.bonusSeconds), fill: TiltFuseColors.sky)
@@ -1151,7 +1228,7 @@ private struct RoundFooter: View {
 
     private func dailyProgress(_ round: DailyRound) -> some View {
         VStack(spacing: 1) {
-            Text(language.caps(.blocks)).font(.system(size: 10, weight: .bold, design: .rounded))
+            Text(language.caps(.blocks)).font(.system(size: min(14, hudLabelSize), weight: .bold, design: .rounded))
             Text("\(round.drops) / \(DailyRound.limit)")
                 .font(.system(size: 18, weight: .black, design: .rounded))
                 .monospacedDigit()
@@ -1205,7 +1282,7 @@ private struct RoundFooter: View {
 
     private func targetCard(_ title: String, value: String, fill: Color) -> some View {
         VStack(spacing: 0) {
-            Text(title).font(.system(size: 10, weight: .semibold, design: .rounded))
+            Text(title).font(.system(size: min(14, hudLabelSize), weight: .semibold, design: .rounded))
             Text(value).font(.system(size: 14, weight: .heavy, design: .rounded)).monospacedDigit()
         }
         .padding(.horizontal, 8)
@@ -1236,7 +1313,7 @@ private struct RoundFooter: View {
             let tint = Color(uiColor: BlockNode.tint(color))
             VStack(spacing: 3) {
                 Text(language.caps(.next))
-                    .font(.system(size: 10, weight: .heavy, design: .rounded))
+                    .font(.system(size: min(14, hudLabelSize), weight: .heavy, design: .rounded))
                     .foregroundStyle(TiltFuseColors.rushBlue)
                 ThemedBlockFace(color: color, theme: theme)
                     .frame(width: stacked ? 54 : 39, height: stacked ? 54 : 39)
@@ -1264,7 +1341,7 @@ private struct RoundFooter: View {
     private var combo: some View {
         let animate = !reduceMotion && manager.score > 0
         return VStack(spacing: 2) {
-            Text(language.caps(.combo)).font(.system(size: 10, weight: .bold, design: .rounded))
+            Text(language.caps(.combo)).font(.system(size: min(14, hudLabelSize), weight: .bold, design: .rounded))
             Text(manager.factor.caption(in: language))
                 .font(.system(size: 20, weight: .black, design: .rounded))
                 .foregroundStyle(manager.multiplier > 1 ? Color(red: 0.83, green: 0.26, blue: 0.03) : TiltFuseColors.ink)

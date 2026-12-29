@@ -10,6 +10,7 @@ struct TutorialView: View {
     @State private var lesson = Lesson.steer
     @State private var solved = false
 
+    private var steps: [Lesson] { Lesson.steps(startingRound: startingRound) }
     private var canAdvance: Bool { !lesson.isInteractive || solved }
 
     var body: some View {
@@ -21,12 +22,12 @@ struct TutorialView: View {
                     .accessibilityAddTraits(.isHeader)
 
                 HStack(spacing: 5) {
-                    ForEach(Lesson.allCases, id: \.self) { step in
+                    ForEach(steps, id: \.self) { step in
                         Capsule()
                             .fill(step.rawValue <= lesson.rawValue ? TiltFuseColors.rushBlue : Color.white)
                             .frame(height: 7)
                     }
-                    Text("\(lesson.rawValue + 1)/\(Lesson.allCases.count)")
+                    Text("\(lesson.rawValue + 1)/\(steps.count)")
                         .font(.caption.bold()).monospacedDigit()
                 }
 
@@ -54,7 +55,7 @@ struct TutorialView: View {
                         .frame(maxWidth: 400)
                 }
 
-                let last = lesson == Lesson.allCases.last
+                let last = lesson == steps.last
                 HStack(spacing: 8) {
                     if let previous = Lesson(rawValue: lesson.rawValue - 1) {
                         MenuAction(language(.back), symbol: "arrow.left", primary: false) {
@@ -65,7 +66,7 @@ struct TutorialView: View {
                     MenuAction(language(last ? (startingRound ? .play : .done) : .continueStep),
                                symbol: last ? "checkmark" : "arrow.right") {
                         guard canAdvance else { return }
-                        if let next = Lesson(rawValue: lesson.rawValue + 1) {
+                        if !last, let next = Lesson(rawValue: lesson.rawValue + 1) {
                             lesson = next
                             solved = !next.isInteractive
                         } else {
@@ -410,4 +411,30 @@ private struct TutorialWindowAnchor: UIViewRepresentable {
     let anchor: UIView
     func makeUIView(context: Context) -> UIView { anchor }
     func updateUIView(_ uiView: UIView, context: Context) {}
+}
+
+// Contextual guidance is local, dismissible and never interrupts a round.
+struct FirstVisitGuide: View {
+    @AppStorage("droprush.contextualGuides") private var seen = -1
+    @Environment(\.gameLanguage) private var language
+    let lesson: Lesson
+
+    var body: some View {
+        let mask = 1 << lesson.rawValue
+        if seen >= 0 && seen & mask == 0 {
+            VStack(alignment: .leading, spacing: 7) {
+                Text(language(lesson.message(solved: false, tilt: false)))
+                    .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                Text(language(lesson.message(solved: true, tilt: false)))
+                    .font(.system(.footnote, design: .rounded, weight: .semibold))
+                Button(language(.done)) { seen |= mask }
+                    .font(.system(.caption, design: .rounded, weight: .heavy))
+                    .foregroundStyle(TiltFuseColors.rushBlue)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
+            }
+            .foregroundStyle(TiltFuseColors.ink)
+            .padding(12)
+            .arcadeCard(18, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
+        }
+    }
 }

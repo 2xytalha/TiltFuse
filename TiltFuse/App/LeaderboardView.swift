@@ -10,6 +10,7 @@ struct LeaderboardView: View {
     private let presented: Bool
     private let backTitle: GameText
     @State private var mode: GameMode
+    @State private var arcade: ArcadeBoard?
     @State private var scope: RankingScope
     @State private var previous = false
     @State private var today = LeaderboardRules.utcStart(of: .now)
@@ -36,6 +37,7 @@ struct LeaderboardView: View {
 
     private struct Request: Hashable {
         let mode: GameMode
+        let arcade: ArcadeBoard?
         let scope: RankingScope
         let playerID: String?
         let day: UInt64
@@ -44,7 +46,7 @@ struct LeaderboardView: View {
     }
 
     private var request: Request {
-        Request(mode: mode, scope: yesterday ? .global : scope, playerID: service.playerID,
+        Request(mode: mode, arcade: arcade, scope: yesterday ? .global : scope, playerID: service.playerID,
                 day: LeaderboardRules.occurrence(for: mode, at: today) ?? 0,
                 serial: refreshSerial, yesterday: yesterday)
     }
@@ -65,10 +67,15 @@ struct LeaderboardView: View {
                         .foregroundStyle(TiltFuseColors.mutedInk)
                 }
                 if mode == .weekly {
-                    Text(WeeklyChallenge(date: today).event.title(in: language))
+                    Text(WeeklyChallenge(date: today).title(in: language))
                         .font(.system(.headline, design: .rounded, weight: .bold))
                 }
                 localCard
+                if arcade == .merge {
+                    status(language.localizedArcade("Ranked from 2,048 points", "Sıralama 2.048 puandan başlar",
+                        "Clasificación desde 2048 puntos", "Rangliste ab 2.048 Punkten", "Classement dès 2 048 points",
+                        "2048点からランキングに参加", "Classificação a partir de 2.048 pontos"))
+                }
                 if !yesterday { scopeChoices }
                 rankingContent
             }
@@ -105,10 +112,12 @@ struct LeaderboardView: View {
     private var modeChoices: some View {
         let columns = [GridItem(.flexible(), spacing: 6), GridItem(.flexible())]
         return LazyVGrid(columns: columns, spacing: 6) {
-            choice(language(.endless), selected: mode == .endless) { mode = .endless }
-            choice(language(.blitzShort), selected: mode == .blitz) { mode = .blitz }
-            choice(language(.dailyShort), selected: mode == .daily) { mode = .daily }
-            choice(WeeklyCopy.short.text(language), selected: mode == .weekly) { mode = .weekly }
+            choice(language(.endless), selected: arcade == nil && mode == .endless) { arcade = nil; mode = .endless }
+            choice(language(.blitzShort), selected: arcade == nil && mode == .blitz) { arcade = nil; mode = .blitz }
+            choice(language(.dailyShort), selected: arcade == nil && mode == .daily) { arcade = nil; mode = .daily }
+            choice(WeeklyCopy.short.text(language), selected: arcade == nil && mode == .weekly) { arcade = nil; mode = .weekly }
+            choice(language.fitTitle, selected: arcade == .beat) { arcade = .beat; mode = .endless }
+            choice("2048", selected: arcade == .merge) { arcade = .merge; mode = .endless }
         }
     }
 
@@ -139,12 +148,17 @@ struct LeaderboardView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
+    private var localBest: Int64 {
+        if let arcade { return Int64(UserDefaults.standard.integer(forKey: arcade.bestKey)) }
+        return ModeRecord(mode, on: day, week: WeeklyChallenge(date: today)).best()
+    }
+
     private var localCard: some View {
         HStack {
             Label(language(.localBest), systemImage: "iphone")
                 .font(.system(.subheadline, design: .rounded, weight: .bold))
             Spacer(minLength: 6)
-            Text(language.number(ModeRecord(mode, on: day, week: WeeklyChallenge(date: today)).best()))
+            Text(language.number(localBest))
                 .font(.system(.title3, design: .rounded, weight: .black))
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
         }
@@ -241,6 +255,11 @@ struct LeaderboardView: View {
                 .font(.system(.headline, design: .rounded, weight: .black))
                 .foregroundStyle(TiltFuseColors.rushBlue)
                 .frame(minWidth: 36, alignment: .leading)
+            if (1...3).contains(entry.rank) {
+                let cup: WeeklyTier = entry.rank == 1 ? .gold : (entry.rank == 2 ? .silver : .bronze)
+                GlossyArtImage(asset: cup.cupAsset, size: 24)
+                    .accessibilityLabel(cup.copy.text(language))
+            }
             Text(entry.name)
                 .font(.system(.subheadline, design: .rounded, weight: .heavy))
                 .lineLimit(1)
@@ -271,7 +290,7 @@ struct LeaderboardView: View {
         loadedRequest = target
         guard target.playerID != nil else { return }
         do {
-            let result = try await service.rankings(for: target.mode, scope: target.scope, yesterday: target.yesterday)
+            let result = try await service.rankings(for: target.mode, arcade: target.arcade, scope: target.scope, yesterday: target.yesterday)
             guard !Task.isCancelled, request == target else { return }
             snapshot = result
         } catch {

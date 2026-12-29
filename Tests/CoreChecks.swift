@@ -19,6 +19,11 @@ enum CoreChecks {
 
     static func main() {
         WindowChecks.run()
+        PuzzleChecks.run()
+        FitChecks.run()
+        MergeChecks.run()
+        ArcadeChecks.run()
+        OrdinaryBlockChecks.run()
         check("empty", [], [], [])
         check("pair", [.mint, .mint], [(2, 1)], [])
         check("triple", [.mint, .mint, .mint], [(3, 2), (2, 1)], [[1, 2, 3]])

@@ -42,20 +42,43 @@ extension GameRoot {
         checkpoint("Launch")
         guard let stack = UIImage(named: "ModeStack") else { preconditionFailure("Missing ModeStack") }
         precondition(stack.size.width == stack.size.height && stack.size.width >= 1000)
-        precondition(LobbyDock.Destination.allCases == [.collection, .missions, .play, .rankings, .career])
+        precondition(LobbyDock.Destination.allCases == [.collection, .games, .play, .rankings, .career])
         for destination in LobbyDock.Destination.allCases {
             guard let icon = UIImage(named: destination.asset) else { preconditionFailure("Missing " + destination.asset) }
             precondition(icon.size.width == icon.size.height && icon.size.width >= 128)
         }
-        precondition(!menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
-        switchTab(.career)
+        for color in BlockColor.allCases {
+            let plain = ArcadeTextures.tileImage(color, theme: .classic).pngData()
+            let marked = ArcadeTextures.tileImage(color, theme: .classic, symbols: true).pngData()
+            precondition(plain != nil && marked != nil && plain != marked)
+        }
+        checkpoint("PASS color symbol textures")
+        precondition(menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
+        precondition(firstRound && manager.collection.progress.stars == 0)
+        switchTab(.games)
         precondition(currentTab == .play)
+        selectMode(.daily)
+        selectMode(.blitz)
+        precondition(!showingGame)
+        precondition(introFinished && lobbyVisible && !dockVisible)
+        capture("first-play")
+        finishedRounds = 1
+        await settle(300)
+        precondition(!firstRound && dockVisible)
+        checkpoint("PASS dock hidden before first finish and visible after")
+        switchTab(.career)
+        precondition(currentTab == .career)
+        if !menuUX.isUnlocked(.collection) {
+            switchTab(.collection)
+            precondition(currentTab == .collection && collectionPage == .missions)
+        }
+        switchTab(.play)
         openWeeklyPopup()
         precondition(!showingWeeklyPopup)
         menuUX.evaluateUnlocks(completedRounds: 1, collection: manager.collection.progress)
-        precondition(!menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
+        precondition(menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
         menuUX.evaluateUnlocks(completedRounds: 2, collection: manager.collection.progress)
-        precondition(!menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
+        precondition(menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
         capture("menu-locked")
         if !menuUX.isUnlocked(.collection) {
             _ = manager.collection.collectStar()
@@ -65,7 +88,7 @@ extension GameRoot {
         menuUX.evaluateUnlocks(completedRounds: 3, collection: manager.collection.progress)
         precondition(menuUX.isUnlocked(.career) && menuUX.isUnlocked(.weekly))
         finishedRounds = 3
-        precondition(menuUX.hasNewPill(.career) && menuUX.hasNewPill(.weekly))
+        precondition(!menuUX.hasNewPill(.career) && menuUX.hasNewPill(.weekly))
         await settle(400)
         capture("menu-new")
         menuUX.markAnnounced(MenuFeature.allCases)
@@ -77,9 +100,17 @@ extension GameRoot {
         }
         language = .tr
         showingSettings = true
+        symbolBinding.wrappedValue = true
+        await settle(520)
+        precondition(colorSymbols && UserDefaults.standard.integer(forKey: "droprush.colorSymbols") == 1)
+        capture("symbols")
+        symbolBinding.wrappedValue = false
+        await settle(120)
+        precondition(!colorSymbols && UserDefaults.standard.integer(forKey: "droprush.colorSymbols") == 0)
         dialog = .language
-        switchTab(.missions)
-        precondition(currentTab == .missions && dialog == nil && !showingSettings)
+        switchTab(.collection)
+        collectionPage = .missions
+        precondition(currentTab == .collection && collectionPage == .missions && dialog == nil && !showingSettings)
         await settle(520)
         capture("missions")
         switchTab(.collection)
@@ -93,10 +124,12 @@ extension GameRoot {
         precondition(currentTab == .career && section == .profile)
         switchTab(.rankings)
         precondition(currentTab == .rankings && section == nil)
+        await settle(600)
+        capture("podium")
         switchTab(.play)
         precondition(currentTab == .play && !showingLeaderboards && collectionPage == nil && section == nil)
         openWeeklyPopup()
-        precondition(showingWeeklyPopup && currentTab == .play && !weeklyStartPending)
+        precondition(showingWeeklyPopup && currentTab == .play && !weeklyPopupRankings)
         await settle(650)
         capture("weekly-popup")
         capture("event")
@@ -104,11 +137,97 @@ extension GameRoot {
         await settle(650)
         precondition(currentTab == .play && !showingGame)
         checkpoint("PASS lobby dock navigation, artwork and weekly popup")
+        switchTab(.games)
+        await settle(600)
+        capture("games")
+        sideGame = .puzzle
+        await settle(750)
+        precondition(sideGame == .puzzle && !lobbyVisible && !showingGame)
+        capture("puzzles")
+        UserDefaults.standard.set(true, forKey: "qa.board")
+        await settle(650)
+        capture("puzzle-board")
+        sidePaused = true
+        await settle(550)
+        capture("chain-pause")
+        sidePaused = false
+        await settle(280)
+        func chainStep(_ number: Int) async {
+            UserDefaults.standard.set(number, forKey: "qa.play")
+            for _ in 0..<160 {
+                if UserDefaults.standard.integer(forKey: "qa.chainSettled") == number {
+                    await settle(850)
+                    return
+                }
+                await settle(100)
+            }
+            preconditionFailure("Chain action did not finish: " + String(number))
+        }
+        await chainStep(1)
+        capture("chain-retry")
+        await chainStep(2)
+        precondition(manager.collection.progress.solvedPuzzles.contains(0))
+        capture("chain-win")
+        await chainStep(3)
+        capture("chain-map")
+        await chainStep(4)
+        await chainStep(7)
+        await chainStep(5)
+        precondition(manager.collection.progress.solvedPuzzles.contains(8))
+        capture("chain-warning")
+        await chainStep(6)
+        capture("chain-hard")
+        checkpoint("PASS Chain Rush stage 9 win and upcoming hard stage 10")
+        checkpoint("PASS symbol toggle, pause, retry, cascade, unlock and persistent puzzle progress")
+        sideGame = .fit
+        await settle(800)
+        precondition(sideGame == .fit && !lobbyVisible)
+        let savedFit = BlockFit.restore(UserDefaults.standard.data(forKey: BlockFit.saveKey))
+        precondition(savedFit?.score == 3 && savedFit?.board[9] == .orange)
+        capture("fit")
+        sidePaused = true
+        await settle(550)
+        capture("beat-pause")
+        sidePaused = false
+        await settle(360)
+        precondition(BlockFit.restore(UserDefaults.standard.data(forKey: BlockFit.saveKey)) == savedFit)
+        sideGame = .merge
+        await settle(800)
+        precondition(sideGame == .merge && !dockVisible)
+        let savedMerge = NumberMerge.restore(UserDefaults.standard.data(forKey: NumberMerge.saveKey))
+        precondition(savedMerge?.score == 8 && savedMerge?.board[0] == 4 && savedMerge?.board[1] == 4)
+        precondition(manager.collection.progress.arcadeCount(.merge) == 2)
+        precondition(manager.collection.progress.arcadeCount(.chain) == ArcadeMission.chain.target(manager.collection.progress.day))
+        capture("merge")
+        sidePaused = true
+        await settle(550)
+        capture("merge-pause")
+        sidePaused = false
+        await settle(350)
+        precondition(NumberMerge.restore(UserDefaults.standard.data(forKey: NumberMerge.saveKey)) == savedMerge)
+        sideGame = nil
+        await settle(450)
+        precondition(dockVisible && currentTab == .games)
+        UserDefaults.standard.set(true, forKey: "qa.reopenMerge")
+        sideGame = .merge
+        await settle(500)
+        precondition(UserDefaults.standard.bool(forKey: "qa.mergeRestored"))
+        precondition(NumberMerge.restore(UserDefaults.standard.data(forKey: NumberMerge.saveKey)) == savedMerge)
+        precondition(BlockFit.restore(UserDefaults.standard.data(forKey: BlockFit.saveKey)) == savedFit)
+        checkpoint("PASS 2048 merge, pause, save, reopen and independent Block Beat state")
+        sideGame = nil
+        await settle(550)
+        for file in ["orbit.m4a", "marimba.m4a", "bubble.wav", "wood.wav"] {
+            precondition(Bundle.main.url(forResource: file, withExtension: nil) == nil)
+        }
+        checkpoint("PASS full screen games and retired audio")
         await settle()
+        switchTab(.collection)
+        await settle(550)
         for (index, label) in ["collection", "trails", "bursts", "fields"].enumerated() {
             UserDefaults.standard.set(index, forKey: "qa.preview")
-            collectionPage = .themes
-            await settle(700)
+            await settle(800)
+            precondition(currentTab == .collection && UserDefaults.standard.object(forKey: "qa.visible") as? Int == index)
             capture(label)
             if index == 0 {
                 for locale in [GameLanguage.es, .de] {
@@ -118,9 +237,10 @@ extension GameRoot {
                 }
                 language = .tr
             }
-            collectionPage = nil
             await settle()
         }
+        switchTab(.play)
+        checkpoint("PASS four distinct catalog category selections")
         for (page, label) in [(Section.profile, "career"), (.stats, "stats"), (.cloud, "icloud")] {
             section = page
             await settle(550)
@@ -134,9 +254,10 @@ extension GameRoot {
         manager.resolve(sizes: [4], cleared: 2, at: 1.0, elapsed: 1.0)
         let initialScore = manager.score
         precondition(initialScore > 0)
+        capture("playing")
         checkpoint("READY background")
         let marker = destination.appendingPathComponent("background.flag")
-        for _ in 0..<1200 {
+        for _ in 0..<3000 {
             if FileManager.default.fileExists(atPath: marker.path),
                UIApplication.shared.applicationState == .active, manuallyPaused { break }
             await settle(100)

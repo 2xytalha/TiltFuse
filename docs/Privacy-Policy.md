@@ -1,6 +1,6 @@
 # DropRush! · Privacy policy / Gizlilik politikası
 
-Version 1.4.0 · 24 December 2026 · Talha Ateş
+Version 1.4.2 · 29 December 2026 · Talha Ateş
 
 ## English
 

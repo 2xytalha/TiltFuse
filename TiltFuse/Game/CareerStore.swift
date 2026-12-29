@@ -54,7 +54,7 @@ final class CareerStore: ObservableObject {
             tracking = collection.$progress
                 // A partial block counter never needs a lifetime ledger scan.
                 .removeDuplicates { old, next in
-                    old.day == next.day && old.stars == next.stars && old.balance == next.balance &&
+                    old.solvedPuzzles == next.solvedPuzzles && old.day == next.day && old.stars == next.stars && old.balance == next.balance &&
                     old.bestStreak == next.bestStreak && old.completedMissions == next.completedMissions &&
                     Cosmetic.weeklyRewards.allSatisfy { old.owns($0) == next.owns($0) }
                 }
@@ -62,8 +62,18 @@ final class CareerStore: ObservableObject {
                 .removeDuplicates()
                 .sink { [weak self] projection in self?.track(projection) }
         }
+        let defaults = UserDefaults.standard
+        trackArcade(beat: defaults.integer(forKey: BlockFit.bestKey),
+                    merge: defaults.integer(forKey: NumberMerge.bestKey),
+                    tile: NumberMerge.restore(defaults.data(forKey: NumberMerge.saveKey))?.highest ?? 0)
         scheduleMilestones()
         service.syncAchievements()
+    }
+
+    func trackArcade(beat: Int, merge: Int, tile: Int) {
+        var next = progress
+        next.trackArcade(beat: beat, merge: merge, tile: tile)
+        if save(next, announce: false) { gameCenter?.syncAchievements() }
     }
 
     func begin(mode: GameMode) -> CareerRound {

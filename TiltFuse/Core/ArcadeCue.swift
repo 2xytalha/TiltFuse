@@ -11,16 +11,61 @@ enum ArcadeCue: CaseIterable, Hashable, Sendable {
     case mission, star, checkIn, themeUnlock, colorUnlock
     case assemble, pause, resume, dailyComplete
 
+    case beatLift, beatSet, beatReturn, beatDeal
+    case beatLine, beatDouble, beatBurst, beatCombo2, beatCombo3, beatCombo4
+    case beatPerfect, beatRecord, beatEnd
+
+    case chainFall, chainTouch, chainPop, chainRipple, chainBloom, chainWin, chainMiss
+
+    var chainSound: Bool {
+        switch self {
+        case .chainFall, .chainTouch, .chainPop, .chainRipple, .chainBloom, .chainWin, .chainMiss: true
+        default: false
+        }
+    }
+
+    var blockBeat: Bool {
+        switch self {
+        case .beatLift, .beatSet, .beatReturn, .beatDeal, .beatLine, .beatDouble, .beatBurst,
+             .beatCombo2, .beatCombo3, .beatCombo4, .beatPerfect, .beatRecord, .beatEnd: true
+        default: false
+        }
+    }
+
+    // One attack and at most one accent. The placement sound is built into the sweep.
+    static func beatFeedback(lines: Int, combo: Int, empty: Bool, record: Bool,
+                             ended: Bool, refill: Bool) -> [Self] {
+        let attack: Self = lines >= 3 ? .beatBurst : (lines == 2 ? .beatDouble : (lines == 1 ? .beatLine : .beatSet))
+        if ended { return [attack, .beatEnd] }
+        if empty && lines > 0 { return [attack, .beatPerfect] }
+        if record { return [attack, .beatRecord] }
+        if combo >= 2 && lines > 0 {
+            return [attack, combo == 2 ? .beatCombo2 : (combo == 3 ? .beatCombo3 : .beatCombo4)]
+        }
+        return refill ? [attack, .beatDeal] : [attack]
+    }
+
     // These sounds can play in menus and across round transitions.
     var interface: Bool {
         switch self {
         case .mission, .star, .checkIn, .themeUnlock, .assemble, .pause, .resume: true
-        default: false
+        default: blockBeat || chainSound
         }
     }
 
     var gain: Float {
         switch self {
+        case .chainFall: 0.23
+        case .chainTouch: 0.34
+        case .chainPop, .chainRipple, .chainBloom: 0.43
+        case .chainWin, .chainMiss: 0.40
+        case .beatLift: 0.21
+        case .beatSet: 0.49
+        case .beatReturn: 0.30
+        case .beatDeal: 0.29
+        case .beatLine, .beatDouble, .beatBurst: 0.48
+        case .beatCombo2, .beatCombo3, .beatCombo4: 0.36
+        case .beatPerfect, .beatRecord, .beatEnd: 0.43
         case .toss: 0.39
         case .land: 0.41
         case .flyIn: 0.38
@@ -87,8 +132,49 @@ enum ArcadeCue: CaseIterable, Hashable, Sendable {
         }
     }
 
+    // Tuned body with a short, inharmonic wooden contact and a softer tail.
+    private static func knock(_ f: Double, _ t: Double = 0, _ a: Double = 1) -> [Note] {
+        [Note(t, 0.138, f, a * 0.74, to: f * 0.91, shimmer: 0.05, decay: 5.2),
+         Note(t, 0.062, f * 2.69, a * 0.31, shimmer: 0.08, noise: 0.19, decay: 4),
+         Note(t + 0.002, 0.041, f * 4.13, a * 0.18, noise: 0.55)]
+    }
+
+    private static func bubble(_ f: Double, _ t: Double = 0, _ a: Double = 1) -> [Note] {
+        [Note(t, 0.12, f * 0.64, a * 0.64, to: f * 1.57, shimmer: 0.03, decay: 3.4),
+         Note(t + 0.026, 0.21, f * 1.56, a * 0.29, shimmer: 0.06, decay: 4.8)]
+    }
+
+    private static func scatter(_ depth: Int) -> [Note] {
+        var taps = knock(168)
+        for i in 0..<(depth + 2) {
+            let f = [362.0, 495, 428, 645, 735][i]
+            taps += knock(f, 0.027 + Double(i)*0.035, 0.68)
+        }
+        return taps
+    }
+
     private var notes: [Note] {
         switch self {
+        case .beatLift: Self.knock(528, 0, 0.72)
+        case .beatSet: Self.knock(238) + Self.knock(386, 0.013, 0.34)
+        case .beatReturn: Self.knock(322, 0, 0.6) + Self.knock(191, 0.065, 0.55)
+        case .beatDeal: Self.knock(295, 0.042, 0.55) + Self.knock(362, 0.098, 0.61) + Self.knock(433, 0.15, 0.59)
+        case .beatLine: Self.scatter(1)
+        case .beatDouble: Self.scatter(2)
+        case .beatBurst: Self.scatter(3)
+        case .beatCombo2: Self.knock(640, 0.163) + Self.knock(958, 0.20, 0.55)
+        case .beatCombo3: Self.knock(720, 0.163) + Self.knock(1078, 0.20, 0.55)
+        case .beatCombo4: Self.knock(856, 0.163) + Self.knock(1281, 0.20, 0.53)
+        case .beatPerfect: Self.knock(320, 0.12) + Self.bubble(678, 0.187) + Self.bubble(1020, 0.275, 0.68)
+        case .beatRecord: Self.knock(570, 0.115) + Self.bubble(850, 0.193, 0.87)
+        case .beatEnd: Self.knock(277, 0.12) + Self.knock(206, 0.245) + Self.knock(155, 0.41, 0.85)
+        case .chainFall: [Note(0, 0.16, 637, 0.5, to: 246, shimmer: 0.01, noise: 0.64, decay: 1.8)]
+        case .chainTouch: Self.knock(355, 0, 0.71)
+        case .chainPop: Self.bubble(436) + Self.bubble(516, 0.05, 0.61)
+        case .chainRipple: Self.bubble(541) + Self.bubble(651, 0.044, 0.67)
+        case .chainBloom: Self.bubble(669) + Self.bubble(853, 0.053, 0.64)
+        case .chainWin: Self.bubble(589) + Self.bubble(888, 0.094, 0.83) + Self.bubble(1176, 0.18, 0.54)
+        case .chainMiss: [Note(0, 0.32, 365, 0.62, to: 165, shimmer: 0.04, decay: 3.4)]
         case .toss:
             [Note(0, 0.145, 330, 0.62, to: 980, shimmer: 0.04, noise: 0.86, decay: 2.3),
              Note(0.028, 0.085, 510, 0.24, to: 1300, shimmer: 0.1, noise: 0.65, decay: 3)]

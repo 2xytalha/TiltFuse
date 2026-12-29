@@ -78,7 +78,9 @@ struct RoundRewards: View {
         }
         if let target {
             if remaining == 0 { return CollectionCopy.available.text(language) + " · " + target.name(language) }
-            return language(.toTheme, language.number(Int64(remaining)), target.name(language))
+            let hint = language(.toTheme, language.number(Int64(remaining)), target.name(language))
+            if case .price = target.gate { return hint.replacingOccurrences(of: "★", with: "DC") }
+            return hint
         }
         if let days = streakTarget, let item = Cosmetic.all.first(where: { $0.gate == .streak(days) }) {
             return item.name(language) + " · " + language(.loginStreak) + " \(progress.streak)/\(days)"

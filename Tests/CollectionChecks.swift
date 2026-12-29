@@ -25,6 +25,8 @@ enum CollectionChecks {
         precondition(Set(progress.missions.map(\.metric)).count == 3)
         precondition(DailyMission.list(day: progress.day) == progress.missions)
 
+        let pulse = MissionEvent.resolution(sizes: [3], extra: 0, chain: 2)
+        precondition(pulse.specials == 0 && pulse.blocks == 3 && pulse.combos == 1 && pulse.crosses == 0)
         let match = MissionEvent.resolution(sizes: [3, 4, 5], extra: 7, chain: 2)
         precondition(match.matches == 3 && match.blocks == 19 && match.specials == 1 && match.combos == 1)
         precondition(match.crosses == 1 && match.clears == 1 && match.peak == 2)
@@ -113,6 +115,18 @@ enum CollectionChecks {
     }
 
     private static func purchases() {
+        let original = Data(#"{"day":20261221,"stars":37,"selected":"classic","counters":[]}"#.utf8)
+        let upgraded = CollectionProgress.decode(original, date: start)
+        var json = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(upgraded)) as! [String: Any]
+        var journal = json["journal"] as! [String: Any]
+        let receipts: [Cosmetic: Int] = [.music(.orbit): 25, .sound(.wood): 12]
+        journal["purchases"] = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(receipts))
+        json["journal"] = journal
+        let data = try! JSONSerialization.data(withJSONObject: json)
+        var restored = try! JSONDecoder().decode(CollectionProgress.self, from: data)
+        restored.merge(upgraded)
+        precondition(restored.balance == 37 && restored.stars == 37 && !restored.purchase(.music(.orbit)))
+        precondition(CosmeticCategory.allCases == [.blocks, .trails, .bursts, .fields])
         let paid = Cosmetic.all.filter { if case .price = $0.gate { return true }; return false }
         precondition(paid.count == 12 && Set(Cosmetic.all).count == Cosmetic.all.count)
         var wallet = CollectionProgress(date: start)

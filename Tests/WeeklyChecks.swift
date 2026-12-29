@@ -50,13 +50,21 @@ enum WeeklyChecks {
     private static func verifyRotation(_ monday: Date) {
         var collection = CollectionProgress(date: monday)
         var keys: Set<String> = []
-        for n in 0..<12 {
+        for n in 0..<24 {
             let date = monday.addingTimeInterval(Double(n) * WeeklyChallenge.duration)
             let week = WeeklyChallenge(date: date)
             let event = week.event
             precondition(event.rawValue == n % 6 && keys.insert(week.recordKey).inserted)
-            precondition(!week.qualifies(score: event.target - 1, at: date))
-            precondition(week.qualifies(score: event.target, at: date))
+            if [6,9,10].contains(n % 12) {
+                precondition(week.remix != nil && !week.ranked)
+                precondition(LeaderboardRules.occurrence(for: .weekly, at: date) == nil)
+                precondition(week.tripleBlast == (n % 12 == 6))
+                precondition(week.scoringEvent.comboWindow == (n % 12 == 9 ? 4 : 2.5))
+                precondition(week.tier(score: week.target * 3 / 5, at: date) == .bronze)
+                precondition(week.tier(score: week.target * 4 / 5, at: date) == .silver)
+            } else { precondition(week.remix == nil) }
+            precondition(!week.qualifies(score: week.target - 1, at: date))
+            precondition(week.qualifies(score: week.target, at: date))
             precondition(!week.qualifies(score: .max, at: week.end))
             precondition(!week.qualifies(score: .max, at: date.addingTimeInterval(-1)))
             let granted = collection.awardWeekly(event.rawValue)

@@ -1,0 +1,314 @@
+{
+  "leaderboards": [
+    {
+      "id": "droprush.beat.v1",
+      "referenceName": "DropRush Block Beat",
+      "type": "CLASSIC",
+      "scoreSubmission": "BEST_SCORE",
+      "sortOrder": "DESC",
+      "minimum": 1,
+      "maximum": 1000000000,
+      "format": "INTEGER",
+      "localizations": {
+        "en-US": "Block Beat",
+        "tr": "Blok Ritmi",
+        "es-ES": "Ritmo de bloques",
+        "de-DE": "Blocktakt",
+        "fr-FR": "Rythme de blocs",
+        "ja": "ブロックビート",
+        "pt-BR": "Ritmo de blocos"
+      }
+    },
+    {
+      "id": "droprush.merge.v1",
+      "referenceName": "DropRush 2048",
+      "type": "CLASSIC",
+      "scoreSubmission": "BEST_SCORE",
+      "sortOrder": "DESC",
+      "minimum": 2048,
+      "maximum": 1000000000,
+      "format": "INTEGER",
+      "localizations": {
+        "en-US": "2048",
+        "tr": "2048",
+        "es-ES": "2048",
+        "de-DE": "2048",
+        "fr-FR": "2048",
+        "ja": "2048",
+        "pt-BR": "2048"
+      }
+    }
+  ],
+  "achievements": [
+    {
+      "id": "droprush.achievement.chainTen.v1",
+      "referenceName": "First Links",
+      "points": 10,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.chainTen.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "First Links",
+          "beforeEarnedDescription": "Solve 10 different Chain Rush levels.",
+          "afterEarnedDescription": "Achievement unlocked · First Links"
+        },
+        "tr": {
+          "name": "İlk Halkalar",
+          "beforeEarnedDescription": "Zincir’de 10 farklı bölüm bitir.",
+          "afterEarnedDescription": "Başarım açıldı · İlk Halkalar"
+        },
+        "es-ES": {
+          "name": "Primeros eslabones",
+          "beforeEarnedDescription": "Resuelve 10 niveles distintos en Cadena.",
+          "afterEarnedDescription": "Logro desbloqueado · Primeros eslabones"
+        },
+        "de-DE": {
+          "name": "Erste Glieder",
+          "beforeEarnedDescription": "Löse 10 verschiedene Kettenrausch-Level.",
+          "afterEarnedDescription": "Erfolg freigeschaltet · Erste Glieder"
+        },
+        "fr-FR": {
+          "name": "Premiers maillons",
+          "beforeEarnedDescription": "Termine 10 niveaux différents dans Cascade.",
+          "afterEarnedDescription": "Succès obtenu · Premiers maillons"
+        },
+        "ja": {
+          "name": "最初の鎖",
+          "beforeEarnedDescription": "チェインラッシュで異なる10ステージをクリアしよう。",
+          "afterEarnedDescription": "実績解除 · 最初の鎖"
+        },
+        "pt-BR": {
+          "name": "Primeiros elos",
+          "beforeEarnedDescription": "Conclua 10 fases diferentes em Corrente.",
+          "afterEarnedDescription": "Conquista desbloqueada · Primeiros elos"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.chainMaster.v1",
+      "referenceName": "Chain Master",
+      "points": 25,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.chainMaster.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Chain Master",
+          "beforeEarnedDescription": "Solve 60 different Chain Rush levels.",
+          "afterEarnedDescription": "Achievement unlocked · Chain Master"
+        },
+        "tr": {
+          "name": "Zincir Ustası",
+          "beforeEarnedDescription": "Zincir’de 60 farklı bölüm bitir.",
+          "afterEarnedDescription": "Başarım açıldı · Zincir Ustası"
+        },
+        "es-ES": {
+          "name": "Maestro de cadenas",
+          "beforeEarnedDescription": "Resuelve 60 niveles distintos en Cadena.",
+          "afterEarnedDescription": "Logro desbloqueado · Maestro de cadenas"
+        },
+        "de-DE": {
+          "name": "Kettenmeister",
+          "beforeEarnedDescription": "Löse 60 verschiedene Kettenrausch-Level.",
+          "afterEarnedDescription": "Erfolg freigeschaltet · Kettenmeister"
+        },
+        "fr-FR": {
+          "name": "Maître des chaînes",
+          "beforeEarnedDescription": "Termine 60 niveaux différents dans Cascade.",
+          "afterEarnedDescription": "Succès obtenu · Maître des chaînes"
+        },
+        "ja": {
+          "name": "チェーンマスター",
+          "beforeEarnedDescription": "チェインラッシュで異なる60ステージをクリアしよう。",
+          "afterEarnedDescription": "実績解除 · チェーンマスター"
+        },
+        "pt-BR": {
+          "name": "Mestre das correntes",
+          "beforeEarnedDescription": "Conclua 60 fases diferentes em Corrente.",
+          "afterEarnedDescription": "Conquista desbloqueada · Mestre das correntes"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.beatThousand.v1",
+      "referenceName": "Find the Beat",
+      "points": 10,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.beatThousand.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Find the Beat",
+          "beforeEarnedDescription": "Score 1000 points in one Block Beat game.",
+          "afterEarnedDescription": "Achievement unlocked · Find the Beat"
+        },
+        "tr": {
+          "name": "Ritmi Yakala",
+          "beforeEarnedDescription": "Blok Ritmi modunda tek oyunda 1000 puana ulaş.",
+          "afterEarnedDescription": "Başarım açıldı · Ritmi Yakala"
+        },
+        "es-ES": {
+          "name": "Siente el ritmo",
+          "beforeEarnedDescription": "Consigue 1000 puntos en una partida de Ritmo de bloques.",
+          "afterEarnedDescription": "Logro desbloqueado · Siente el ritmo"
+        },
+        "de-DE": {
+          "name": "Im Takt",
+          "beforeEarnedDescription": "Hole 1000 Punkte in einer Runde Blocktakt.",
+          "afterEarnedDescription": "Erfolg freigeschaltet · Im Takt"
+        },
+        "fr-FR": {
+          "name": "En rythme",
+          "beforeEarnedDescription": "Marque 1000 points en une partie de Rythme de blocs.",
+          "afterEarnedDescription": "Succès obtenu · En rythme"
+        },
+        "ja": {
+          "name": "リズムに乗って",
+          "beforeEarnedDescription": "ブロックビートで1回のプレイで1000点を獲得しよう。",
+          "afterEarnedDescription": "実績解除 · リズムに乗って"
+        },
+        "pt-BR": {
+          "name": "Entre no ritmo",
+          "beforeEarnedDescription": "Faça 1000 pontos em uma partida de Ritmo de blocos.",
+          "afterEarnedDescription": "Conquista desbloqueada · Entre no ritmo"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.beatMaster.v1",
+      "referenceName": "Perfect Tempo",
+      "points": 20,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.beatMaster.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Perfect Tempo",
+          "beforeEarnedDescription": "Score 5000 points in one Block Beat game.",
+          "afterEarnedDescription": "Achievement unlocked · Perfect Tempo"
+        },
+        "tr": {
+          "name": "Kusursuz Tempo",
+          "beforeEarnedDescription": "Blok Ritmi modunda tek oyunda 5000 puana ulaş.",
+          "afterEarnedDescription": "Başarım açıldı · Kusursuz Tempo"
+        },
+        "es-ES": {
+          "name": "Tempo perfecto",
+          "beforeEarnedDescription": "Consigue 5000 puntos en una partida de Ritmo de bloques.",
+          "afterEarnedDescription": "Logro desbloqueado · Tempo perfecto"
+        },
+        "de-DE": {
+          "name": "Perfektes Tempo",
+          "beforeEarnedDescription": "Hole 5000 Punkte in einer Runde Blocktakt.",
+          "afterEarnedDescription": "Erfolg freigeschaltet · Perfektes Tempo"
+        },
+        "fr-FR": {
+          "name": "Tempo parfait",
+          "beforeEarnedDescription": "Marque 5000 points en une partie de Rythme de blocs.",
+          "afterEarnedDescription": "Succès obtenu · Tempo parfait"
+        },
+        "ja": {
+          "name": "完璧なテンポ",
+          "beforeEarnedDescription": "ブロックビートで1回のプレイで5000点を獲得しよう。",
+          "afterEarnedDescription": "実績解除 · 完璧なテンポ"
+        },
+        "pt-BR": {
+          "name": "Ritmo perfeito",
+          "beforeEarnedDescription": "Faça 5000 pontos em uma partida de Ritmo de blocos.",
+          "afterEarnedDescription": "Conquista desbloqueada · Ritmo perfeito"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.mergeRank.v1",
+      "referenceName": "On the Board",
+      "points": 10,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.mergeRank.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "On the Board",
+          "beforeEarnedDescription": "Score 2048 points in one 2048 game.",
+          "afterEarnedDescription": "Achievement unlocked · On the Board"
+        },
+        "tr": {
+          "name": "Sıralama Barajı",
+          "beforeEarnedDescription": "2048 modunda tek oyunda 2048 puana ulaş.",
+          "afterEarnedDescription": "Başarım açıldı · Sıralama Barajı"
+        },
+        "es-ES": {
+          "name": "En la tabla",
+          "beforeEarnedDescription": "Consigue 2048 puntos en una partida de 2048.",
+          "afterEarnedDescription": "Logro desbloqueado · En la tabla"
+        },
+        "de-DE": {
+          "name": "In der Rangliste",
+          "beforeEarnedDescription": "Hole 2048 Punkte in einer Runde 2048.",
+          "afterEarnedDescription": "Erfolg freigeschaltet · In der Rangliste"
+        },
+        "fr-FR": {
+          "name": "Au classement",
+          "beforeEarnedDescription": "Marque 2048 points en une partie de 2048.",
+          "afterEarnedDescription": "Succès obtenu · Au classement"
+        },
+        "ja": {
+          "name": "ランクイン",
+          "beforeEarnedDescription": "2048で1回のプレイで2048点を獲得しよう。",
+          "afterEarnedDescription": "実績解除 · ランクイン"
+        },
+        "pt-BR": {
+          "name": "Na classificação",
+          "beforeEarnedDescription": "Faça 2048 pontos em uma partida de 2048.",
+          "afterEarnedDescription": "Conquista desbloqueada · Na classificação"
+        }
+      }
+    },
+    {
+      "id": "droprush.achievement.mergeCrown.v1",
+      "referenceName": "Merge Crown",
+      "points": 25,
+      "hidden": false,
+      "repeatable": false,
+      "image": "droprush.achievement.mergeCrown.v1.png",
+      "localizations": {
+        "en-US": {
+          "name": "Merge Crown",
+          "beforeEarnedDescription": "Make a 2048 tile.",
+          "afterEarnedDescription": "Achievement unlocked · Merge Crown"
+        },
+        "tr": {
+          "name": "Birleşme Tacı",
+          "beforeEarnedDescription": "2048 taşını oluştur.",
+          "afterEarnedDescription": "Başarım açıldı · Birleşme Tacı"
+        },
+        "es-ES": {
+          "name": "Corona de fusión",
+          "beforeEarnedDescription": "Crea una ficha de 2048.",
+          "afterEarnedDescription": "Logro desbloqueado · Corona de fusión"
+        },
+        "de-DE": {
+          "name": "Fusionskrone",
+          "beforeEarnedDescription": "Bilde einen 2048-Stein.",
+          "afterEarnedDescription": "Erfolg freigeschaltet · Fusionskrone"
+        },
+        "fr-FR": {
+          "name": "Couronne de fusion",
+          "beforeEarnedDescription": "Crée une tuile 2048.",
+          "afterEarnedDescription": "Succès obtenu · Couronne de fusion"
+        },
+        "ja": {
+          "name": "合体の王冠",
+          "beforeEarnedDescription": "2048のタイルを作ろう。",
+          "afterEarnedDescription": "実績解除 · 合体の王冠"
+        },
+        "pt-BR": {
+          "name": "Coroa da fusão",
+          "beforeEarnedDescription": "Crie uma peça 2048.",
+          "afterEarnedDescription": "Conquista desbloqueada · Coroa da fusão"
+        }
+      }
+    }
+  ]
+}

@@ -398,6 +398,58 @@ struct Medal {
             star(0,0,158,honey,9)
         case "personalBest": trophy()
         case "rushLegend": crown()
+        case "chainTen":
+            tile(-141,-80,260,mint,-12)
+            tile(141,80,260,iris,12)
+            at(0,0,tilt: 29) {
+                for x: CGFloat in [-80,80] {
+                    edge(box(x,0,185,114,57),ink,54)
+                    edge(box(x,0,185,114,57),honey.light,32)
+                }
+                line([(-64,0),(64,0)],honey.light,34)
+            }
+            glint(-232,-202,45)
+        case "chainMaster":
+            at(0,85) {
+                shine(box(0,0,336,294,55),iris,rim: 10)
+                shine(circle(-165,0,64),iris,rim: 10)
+                shine(circle(165,0,64),iris,rim: 10)
+                star(0,0,99,honey)
+            }
+            at(0,-139,scale: 0.55) { crown() }
+        case "beatThousand":
+            for i in 0..<3 {
+                let offset = CGFloat(i - 1) * 159
+                tile(-159,offset,146,sky)
+                if i != 0 { tile(offset,159,146,coral) }
+            }
+            line([(-302,70),(278,70)],white,24)
+            glint(221,70,87)
+        case "beatMaster":
+            for x in 0..<3 {
+                for y in 0...x {
+                    tile(CGFloat(x-1)*155,155-CGFloat(y)*155,142,x == 2 ? coral : mint)
+                }
+            }
+            at(-70,-62,scale: 0.89) { bolt() }
+        case "mergeRank":
+            tile(-124,-85,310,sky)
+            line([(-183,-142),(-156,-166),(-98,-166),(-71,-136),(-71,-102),(-180,-6),(-65,-6)],white,29)
+            tile(124,85,310,mint)
+            line([(129,-3),(54,99),(199,99)],white,29)
+            line([(155,39),(155,164)],white,29)
+        case "mergeCrown":
+            tile(0,55,449,honey)
+            at(0,-159,scale: 0.54) { crown() }
+            at(0,86) {
+                line([(-174,-31),(-160,-52),(-126,-52),(-111,-35),(-111,-11),(-173,51),(-110,51)],ink,15)
+                edge(box(-51,0,59,104,25),ink,15)
+                line([(54,-52),(12,13),(82,13)],ink,15)
+                line([(64,-18),(64,52)],ink,15)
+                edge(box(141,-26,58,52,24),ink,15)
+                edge(box(141,26,63,53,25),ink,15)
+            }
+            glint(214,208,59)
         default: throw ArtError.invalidCatalog
         }
     }
@@ -425,7 +477,7 @@ struct Medal {
 
 guard CommandLine.arguments.count == 3 else { throw ArtError.invalidCatalog }
 let catalog = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1])))
-guard catalog.achievements.count == 25, Set(catalog.achievements.map(\.id)).count == 25 else {
+guard catalog.achievements.count == 31, Set(catalog.achievements.map(\.id)).count == 31 else {
     throw ArtError.invalidCatalog
 }
 let output = URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true)
@@ -440,4 +492,4 @@ for (index, entry) in catalog.achievements.enumerated() {
         try medal.write(output.appendingPathComponent(entry.image))
     }
 }
-print("PASS 25 unique 1024 × 1024 RGB Game Center icons with embedded resolution")
+print("PASS 31 unique 1024 × 1024 RGB Game Center icons with embedded resolution")

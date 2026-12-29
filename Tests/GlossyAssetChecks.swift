@@ -3,9 +3,9 @@ import Foundation
 enum GlossyAssetChecks {
     static func run() {
         let catalog = Set(GlossyAssets.allAssetNames)
-        precondition(GlossyAssets.allAssetNames.count == 210,
-                     "Expected 210 glossy assets, got \(GlossyAssets.allAssetNames.count)")
-        precondition(catalog.count == 210, "Duplicate glossy asset names found")
+        precondition(GlossyAssets.allAssetNames.count == 218,
+                     "Expected 218 glossy assets, got \(GlossyAssets.allAssetNames.count)")
+        precondition(catalog.count == 218, "Duplicate glossy asset names found")
         precondition(GlossyAssets.allAssetNames.allSatisfy { $0.hasPrefix("Glossy") },
                      "Every glossy asset must start with Glossy")
 
@@ -54,8 +54,8 @@ enum GlossyAssetChecks {
             precondition(catalog.contains(field.glossyAsset), "Missing field asset \(field.glossyAsset)")
         }
 
-        precondition(CareerBadge.allCases.count == 25, "Expected 25 career badges")
-        precondition(Set(CareerBadge.allCases.map(\.glossyAsset)).count == 25, "Expected 25 unique badge assets")
+        precondition(CareerBadge.allCases.count == 31, "Expected 31 career badges")
+        precondition(Set(CareerBadge.allCases.map(\.glossyAsset)).count == 31, "Expected 31 unique badge assets")
         for badge in CareerBadge.allCases {
             precondition(catalog.contains(badge.glossyAsset), "Missing badge asset \(badge.glossyAsset)")
         }
@@ -71,7 +71,7 @@ enum GlossyAssetChecks {
         for mode in GameMode.allCases {
             precondition(catalog.contains(mode.glossyIcon.assetName), "Missing mode asset \(mode.glossyIcon.assetName)")
         }
-        precondition(GlossyIcon.allCases.count == 38, "Expected 38 glossy icon cases")
+        precondition(GlossyIcon.allCases.count == 40, "Expected 40 glossy icon cases")
 
         // Verify shared symbol mapping and intentional system-indicator fallbacks.
         let mappedSymbols = [
@@ -164,7 +164,7 @@ enum GlossyAssetChecks {
                                                   accessibility: false, optionsVisible: false, hasAnnouncement: true)
         precondition(announced.topShift == 0, "Active announcement banner should disable topShift")
 
-        // When executed from the repository root, also verify all 210 imagesets exist in Assets.xcassets.
+        // When executed from the repository root, also verify all 218 imagesets exist in Assets.xcassets.
         let assetsRoot = "TiltFuse/Resources/Assets.xcassets"
         if FileManager.default.fileExists(atPath: assetsRoot) {
             for name in GlossyAssets.allAssetNames {

@@ -29,8 +29,8 @@ cmp TiltFuse/Resources/glass.wav "$app/glass.wav"
 for cue in combo whoosh; do
   cmp "TiltFuse/Resources/$cue.wav" "$app/$cue.wav"
 done
-test -s "$app/bgm-32s.wav"
-cmp TiltFuse/Resources/bgm-32s.wav "$app/bgm-32s.wav"
+test -s "$app/bgm-32s.m4a"
+cmp TiltFuse/Resources/bgm-32s.m4a "$app/bgm-32s.m4a"
 plutil -lint "$app/Info.plist"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CADisableMinimumFrameDurationOnPhone' "$app/Info.plist")" == true ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$app/Info.plist")" == iPhoneOS ]]

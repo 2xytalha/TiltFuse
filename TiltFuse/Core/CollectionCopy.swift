@@ -21,6 +21,8 @@ extension CosmeticCategory {
         case .blocks: l.collectionRow("Blocks", "Bloklar", "Bloques", "Blöcke", "Blocs", "ブロック", "Blocos")
         case .trails: l.collectionRow("Trails", "Kuyruklar", "Estelas", "Spuren", "Traînées", "軌跡", "Rastros")
         case .bursts: l.collectionRow("Bursts", "Patlamalar", "Explosiones", "Explosionen", "Explosions", "バースト", "Explosões")
+        case .music: l(.music)
+        case .sounds: l(.effects)
         case .fields: l.collectionRow("Fields", "Alanlar", "Tableros", "Felder", "Plateaux", "フィールド", "Tabuleiros")
         }
     }
@@ -30,6 +32,11 @@ extension Cosmetic {
     func name(_ l: GameLanguage) -> String {
         switch self {
         case .block(.classic), .trail(.classic), .burst(.classic), .field(.classic): l(.themeClassic)
+        case .music(.classic), .sound(.classic): l(.themeClassic)
+        case .music(.marimba): "Marimba"
+        case .music(.orbit): l.collectionRow("Night Orbit", "Gece Yörüngesi", "Órbita nocturna", "Nachtorbit", "Orbite nocturne", "夜の軌道", "Órbita noturna")
+        case .sound(.bubble): l.collectionRow("Bubble", "Kabarcık", "Burbuja", "Blase", "Bulle", "泡", "Bolha")
+        case .sound(.wood): l.collectionRow("Wood", "Ahşap", "Madera", "Holz", "Bois", "木", "Madeira")
         case .block(.satin): l(.themeSatin)
         case .block(.crystal), .burst(.crystal): l(.themeCrystal)
         case .block(.neon): l(.themeNeon)
@@ -92,7 +99,7 @@ enum CollectionCopy: CaseIterable {
     func text(_ l: GameLanguage) -> String {
         switch self {
         case .missionsTab: l.collectionRow("Missions", "Görevler", "Misiones", "Missionen", "Missions", "ミッション", "Missões")
-        case .balance: l.collectionRow("Balance", "Bakiye", "Saldo", "Guthaben", "Solde", "残高", "Saldo")
+        case .balance: l.collectionRow("DC balance", "DC bakiyesi", "Saldo DC", "DC-Guthaben", "Solde DC", "DC残高", "Saldo DC")
         case .lifetime: l.collectionRow("Total earned", "Toplam kazanılan", "Total ganado", "Insgesamt verdient", "Total gagné", "獲得合計", "Total ganho")
         case .spend: l.collectionRow("Unlock", "Kilidi aç", "Desbloquear", "Freischalten", "Débloquer", "解放", "Desbloquear")
         case .error: l.collectionRow("Purchase couldn’t be confirmed. Check iCloud, your connection and your balance, then try again.",
@@ -118,8 +125,8 @@ enum CollectionCopy: CaseIterable {
         case .hard: l.collectionRow("Hard", "Zor", "Difícil", "Schwer", "Difficile", "上級", "Difícil")
         case .streak: l(.loginStreak)
         case .event: l.collectionRow("Weekly event", "Haftalık etkinlik", "Evento semanal", "Wochenevent", "Événement hebdomadaire", "週間イベント", "Evento semanal")
-        case .confirmation: l.collectionRow("Spend stars and equip?", "Yıldız harcayıp kullanmak ister misin?", "¿Gastar estrellas y equipar?",
-                                           "Sterne ausgeben und ausrüsten?", "Dépenser des étoiles et équiper ?", "スターを使って装備しますか？", "Gastar estrelas e equipar?")
+        case .confirmation: l.collectionRow("Spend DC and equip?", "DC harcayıp kullanmak ister misin?", "¿Gastar DC y equipar?",
+                                           "DC ausgeben und ausrüsten?", "Dépenser des DC et équiper ?", "DCを使って装備しますか？", "Gastar DC e equipar?")
         }
     }
 }

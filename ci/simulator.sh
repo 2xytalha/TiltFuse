@@ -15,7 +15,7 @@ path = Path('TiltFuse/App/GameRoot.swift')
 source = path.read_text()
 hook = '            .environment(\\.gameLanguage, language)'
 assert source.count(hook) == 1
-source = source.replace(hook, hook + '\n            .task { await exerciseSimulator() }')
+source = source.replace(hook, hook + '\n            .task(id: introFinished) { if introFinished { await exerciseSimulator() } }')
 # The runner has no Game Center, iCloud or notification identity.
 source = source.replace('manager.gameCenter.start()', '// Offline simulator')
 source = source.replace('manager.gameCenter.refresh()', '// Offline simulator')
@@ -28,13 +28,128 @@ source = source.replace(marker, marker + """
                         }
 """)
 path.write_text(source + '\n' + Path('ci/SimulatorExercise.swift').read_text())
-# Open the same collection component with a specific item focused for QA.
-view = Path('TiltFuse/App/CollectionView.swift')
-initial = '_focused = State(initialValue: .block(store.theme))'
-assert view.read_text().count(initial) == 1
-view.write_text(view.read_text().replace(initial, """
-        let previewItems: [Cosmetic] = [.block(.hologram), .trail(.electric), .burst(.supernova), .field(.sakura)]
-        _focused = State(initialValue: previewItems[UserDefaults.standard.integer(forKey: "qa.preview")])"""))
+# The pager retains @State. Drive the same focus state as the category buttons.
+def inject(file, anchor, extra):
+    path = Path('TiltFuse/App/' + file + '.swift')
+    source = path.read_text()
+    assert source.count(anchor) == 1
+    path.write_text(source.replace(anchor, anchor + extra))
+
+inject('CollectionView', 'struct CollectionView: View {', """
+    @AppStorage("qa.preview") private var qaPreview = 0
+""")
+inject('CollectionView', '.onChange(of: page) { _, next in if pageActive { markViewed(next) } }', """
+        .onChange(of: qaPreview, initial: true) { _, index in
+            guard page == .themes else { return }
+            let items: [Cosmetic] = [.block(.hologram), .trail(.electric), .burst(.supernova),
+                                     .field(.sakura)]
+            focused = items[index]
+        }
+        .onChange(of: focused, initial: true) { _, value in
+            if page == .themes {
+                UserDefaults.standard.set(CosmeticCategory.allCases.firstIndex(of: value.category), forKey: "qa.visible")
+            }
+        }
+""")
+inject('PuzzleView', 'struct PuzzleView: View {', """
+    @AppStorage("qa.board") private var qaBoard = false
+    @AppStorage("qa.play") private var qaPlay = 0
+""")
+inject('PuzzleView', '.onDisappear { resetAnimation() }', """
+        .onChange(of: qaBoard) { _, visible in
+            if visible { start(0) }
+        }
+        .onChange(of: qaPlay) { _, step in
+            if step == 1 {
+                pause()
+                drop(1)
+                precondition(game == Puzzle.levels[0] && paused)
+                resume()
+                drop(1)
+                precondition(game.finished && !game.won)
+            } else if step == 2 {
+                start(0)
+                drop(2)
+                precondition(game.won)
+            } else if step == 3 {
+                precondition(chips.allSatisfy { $0.isEmpty } && animation == nil)
+                back()
+            } else if step == 4 {
+                for i in 1..<8 { collection.solvePuzzle(i) }
+                start(8)
+                precondition(level == 8)
+                drop(1)
+            } else if step == 7 {
+                drop(0)
+            } else if step == 5 {
+                precondition(animation == nil && !game.finished)
+                drop(2)
+                precondition(game.won && Puzzle.isHard(9))
+            } else if step == 6 {
+                precondition(animation == nil)
+                back()
+            }
+            // Wait for the actual cascade on slow simulators before driving the next action.
+            let cascade = animation
+            Task { @MainActor in
+                await cascade?.value
+                UserDefaults.standard.set(step, forKey: "qa.chainSettled")
+            }
+        }
+""")
+
+inject('FitView', '.onAppear { slot = game.rack.firstIndex(where: { $0 != nil }) ?? 0 }', """
+        .task {
+            try? await Task.sleep(for: .milliseconds(180))
+            guard !Task.isCancelled else { return }
+            precondition(boardFrame.width > 0)
+            let unit = boardFrame.width/8
+            let point = CGPoint(x: boardFrame.minX + unit, y: boardFrame.minY + unit)
+            let lift = point.y - center(Drag(index: 0, point: point)).y
+            precondition(lift >= unit * 1.38 + 26.99)
+            let input = Drag(index: 0, point: CGPoint(x: point.x, y: point.y + lift))
+            precondition(origin(input) == 0)
+            let bottom = CGPoint(x: boardFrame.maxX - unit, y: boardFrame.maxY - unit + lift)
+            precondition(origin(Drag(index: 0, point: bottom)) == 54)
+            pause()
+            commit(0, 0)
+            precondition(paused && game.score == 0)
+            resume()
+            commit(0, 0)
+            precondition(game.score == 3 && game.board[8] == .orange && game.rack[0] == nil)
+        }
+""")
+# Render podium data only in this disposable, offline build.
+inject('LeaderboardView', '                if !presented { modeChoices }', """
+                if !presented {
+                    ForEach(1...3, id: \\.self) { rank in
+                        rankRow(RankingEntry(id: String(rank), rank: rank, name: "Pilot " + String(rank),
+                                             score: Int64(4096 - rank * 240), isLocal: false), own: nil)
+                    }
+                }
+""")
+inject('MergeView', '.onAppear { best = max(best, game.score); audio.prepareChain(); save() }', """
+        .task {
+            if UserDefaults.standard.bool(forKey: "qa.reopenMerge") {
+                precondition(game.score == 8 && game.board[0] == 4 && game.board[1] == 4)
+                UserDefaults.standard.set(true, forKey: "qa.mergeRestored")
+                return
+            }
+            precondition(controls == .both)
+            controls = .buttons
+            precondition(controls == .buttons)
+            controls = .swipe
+            precondition(controls == .swipe)
+            controls = .both
+            game = NumberMerge(seed: 7, board: [2,2,2,2] + Array(repeating: 0, count: 12))
+            pause()
+            move(.left)
+            precondition(paused && game.score == 0)
+            resume()
+            move(.left)
+            precondition(game.score == 8 && game.board[0] == 4 && game.board[1] == 4)
+        }
+""")
 PY
 xcodebuild -project TiltFuse.xcodeproj -scheme TiltFuse -configuration Debug \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
@@ -68,13 +183,16 @@ while read -r family runtime model <&3; do
   current="$(xcrun simctl create "DropRushChecks-$family" "$model" "$runtime")"
   xcrun simctl bootstatus "$current" -b
   xcrun simctl install "$current" "$app"
-  xcrun simctl launch "$current" "$bundle"
+  xcrun simctl launch --stderr="$work/$family.stderr" "$current" "$bundle"
   folder="$(xcrun simctl get_app_container "$current" "$bundle" data)/Documents"
   switched=0
   mkdir -p "$RUNNER_TEMP/Previews/$family"
-  for attempt in {1..140}; do
+  for attempt in {1..300}; do
+    if grep -Eq 'Precondition failed|Fatal error|Assertion failed' "$work/$family.stderr" 2>/dev/null; then
+      tail -20 "$work/$family.stderr"
+      break
+    fi
     if [[ "$switched" == 0 ]] && grep -q '^READY background' "$folder/checks.txt" 2>/dev/null; then
-      xcrun simctl io "$current" screenshot "$RUNNER_TEMP/Previews/$family/playing.png"
       xcrun simctl launch "$current" com.apple.Preferences
       for wait_step in {1..60}; do
         if [[ -s "$folder/background.flag" ]]; then break; fi
@@ -111,5 +229,10 @@ while read -r family runtime model <&3; do
     echo "::error::The catalog and mission screenshots are identical"
     exit 1
   fi
+  for pair in "games fit" "collection fields" "puzzles puzzle-board" "fit beat-pause" "puzzle-board chain-pause" "chain-win chain-warning" "games merge" "merge merge-pause"; do
+    read -r a b <<< "$pair"
+    test -s "$folder/$a.png" && test -s "$folder/$b.png" || exit 1
+    if cmp -s "$folder/$a.png" "$folder/$b.png"; then exit 1; fi
+  done
   cleanup_simulator
 done 3< "$work/selected"

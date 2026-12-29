@@ -16,6 +16,8 @@ struct MenuBadgeRecord: Codable, Equatable, Sendable {
         case .block(let value): "block.\(value.rawValue)"
         case .trail(let value): "trail.\(value.rawValue)"
         case .burst(let value): "burst.\(value.rawValue)"
+        case .music(let pack): "music.\(pack.rawValue)"
+        case .sound(let pack): "sound.\(pack.rawValue)"
         case .field(let value): "field.\(value.rawValue)"
         }
     }
@@ -38,15 +40,15 @@ struct MenuBadgeRecord: Codable, Equatable, Sendable {
         if career.xp > 0 || !career.earned.isEmpty {
             seenAchievements = career.earned
         }
-        if collection.completedMissions > 0 {
+        if collection.dailyCompletions > 0 {
             seenMissionDay = collection.day
-            seenCompletedMissions = collection.completedMissions
+            seenCompletedMissions = collection.dailyCompletions
         }
     }
 
     func badges(collection: CollectionProgress, career: CareerSummary, now: Date) -> MenuBadges {
         let seenToday = seenMissionDay == collection.day ? seenCompletedMissions : 0
-        let missions = collection.completedMissions > seenToday
+        let missions = collection.dailyCompletions > seenToday
         let affordable = Self.affordableCosmeticKeys(in: collection)
         let collectionBadge = !affordable.subtracting(seenAffordable).isEmpty
         let weekUTC = WeeklyChallenge(date: now).weekUTC
@@ -57,7 +59,7 @@ struct MenuBadgeRecord: Codable, Equatable, Sendable {
 
     mutating func markMissionsSeen(collection: CollectionProgress) {
         seenMissionDay = collection.day
-        seenCompletedMissions = collection.completedMissions
+        seenCompletedMissions = collection.dailyCompletions
     }
 
     mutating func markCollectionSeen(collection: CollectionProgress) {

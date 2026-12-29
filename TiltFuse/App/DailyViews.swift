@@ -59,6 +59,7 @@ struct DailyResultsView: View {
                     MenuAction(sameDay ? language(.retry) : language(.playToday),
                                symbol: sameDay ? "arrow.clockwise" : "calendar", action: restart)
                 }
+                FirstVisitGuide(lesson: .stars)
                 CareerRewards(store: manager.career)
                 RoundRewards(manager: manager)
                 dailyActions
@@ -249,5 +250,70 @@ private struct DailyShareButton: View {
             .padding(.horizontal, 12).padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 52)
             .arcadeCard(18, fill: TiltFuseColors.iris, accent: TiltFuseColors.dailyInk)
+    }
+}
+
+@MainActor
+struct RecordShareButton: View {
+    @Environment(\.gameLanguage) private var language
+    let mode: GameMode
+    let score: Int64
+    let combo: Int
+    @State private var rendered: Image?
+
+    private var summary: String {
+        "DropRush! · " + language(mode.title) + " · " + language(.newRecord) + " · " + language.number(score)
+    }
+
+    var body: some View {
+        Group {
+            if let rendered {
+                ShareLink(item: rendered, preview: SharePreview(Text(summary), image: rendered)) { label }
+            } else {
+                ShareLink(item: summary) { label }
+            }
+        }
+        .buttonStyle(ArcadePressStyle(cornerRadius: 18))
+        .task(id: summary + " / " + String(combo)) {
+            rendered = nil
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            let poster = VStack(spacing: 15) {
+                Image("DropRushWordmark").resizable().scaledToFit().frame(width: 185, height: 124)
+                Text(language(mode.title)).font(.system(.headline, design: .rounded, weight: .heavy))
+                GlossyLabel(language(.newRecord), icon: .trophy, iconSize: 24)
+                    .font(.system(.title2, design: .rounded, weight: .black))
+                VStack(spacing: 5) {
+                    Text(language(.score)).font(.headline)
+                    Text(language.number(score))
+                        .font(.system(size: 48, weight: .black, design: .rounded))
+                        .lineLimit(1).minimumScaleFactor(0.45).monospacedDigit()
+                    Text(language(.bestCombo) + " ×" + String(combo)).font(.headline)
+                }
+                .foregroundStyle(.white)
+                .padding(20).frame(maxWidth: .infinity)
+                .background(mode == .blitz ? TiltFuseColors.blitzMenu : TiltFuseColors.endlessMenu,
+                            in: RoundedRectangle(cornerRadius: 26))
+            }
+            .foregroundStyle(TiltFuseColors.ink)
+            .padding(20)
+            .frame(width: 360, height: 450)
+            .background(TiltFuseColors.canvas)
+            .environment(\.colorScheme, .light)
+            .environment(\.dynamicTypeSize, .medium)
+            .environment(\.locale, language.locale)
+            let renderer = ImageRenderer(content: poster)
+            renderer.scale = 3
+            if let image = renderer.uiImage { rendered = Image(uiImage: image) }
+        }
+    }
+
+    private var label: some View {
+        Label(language(.share), systemImage: "square.and.arrow.up")
+            .font(.system(.headline, design: .rounded, weight: .heavy))
+            .foregroundStyle(TiltFuseColors.rushBlue)
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .arcadeCard(18, fill: .white, accent: TiltFuseColors.rushBlue)
     }
 }

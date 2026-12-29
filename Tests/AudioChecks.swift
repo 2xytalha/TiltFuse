@@ -62,7 +62,19 @@ enum AudioChecks {
 
     private static func checkArcadeCues() {
         var signatures = Set<Data>()
-        precondition(ArcadeCue.allCases.count == 29)
+        precondition(ArcadeCue.allCases.count == 49)
+        precondition(ArcadeCue.allCases.filter { $0.chainSound && $0.interface }.count == 7)
+        let beat = ArcadeCue.allCases.filter { $0.blockBeat }
+        precondition(beat.count == 13 && beat.allSatisfy { $0.interface && !$0.melodic })
+        for lines in 0...5 {
+            for combo in 0...8 {
+                let cues = ArcadeCue.beatFeedback(lines: lines, combo: combo, empty: false, record: false, ended: false, refill: true)
+                precondition(cues.count == 2 && cues.allSatisfy { $0.blockBeat })
+                if lines >= 3 { precondition(cues.first == .beatBurst) }
+                if lines == 0 { precondition(cues == [.beatSet, .beatDeal]) }
+            }
+        }
+        precondition(ArcadeCue.beatFeedback(lines: 2, combo: 5, empty: true, record: true, ended: false, refill: true) == [.beatDouble, .beatPerfect])
         for cue in ArcadeCue.allCases {
             let data = cue.waveform()
             let bytes = Array(data)
@@ -90,7 +102,7 @@ enum AudioChecks {
             precondition(signatures.insert(data).inserted, "Cues must have distinct waveforms")
             precondition(data == cue.waveform(), "Non-deterministic cue rendering")
         }
-        print("PASS 29 distinct, deterministic, bounded 44.1 kHz PCM arcade cues")
+        print("PASS 49 distinct, deterministic, bounded 44.1 kHz PCM arcade cues")
     }
 
     private static func checkCueSignals() {
@@ -150,14 +162,14 @@ enum AudioChecks {
     }
 
     private static func checkMusicAsset() {
-        let url = URL(fileURLWithPath: "TiltFuse/Resources/bgm-32s.wav")
+        let url = URL(fileURLWithPath: "TiltFuse/Resources/bgm-32s.m4a")
         guard let file = try? AVAudioFile(forReading: url) else {
-            preconditionFailure("Unable to decode bgm-32s.wav")
+            preconditionFailure("Unable to decode bgm-32s.m4a")
         }
         let format = file.processingFormat
         let duration = Double(file.length) / format.sampleRate
         precondition(abs(duration - 32) < 0.05 && format.channelCount > 0)
-        print("PASS bgm-32s.wav: \(duration) seconds, \(format.sampleRate) Hz, \(format.channelCount) channels")
+        print("PASS bgm-32s.m4a: \(duration) seconds, \(format.sampleRate) Hz, \(format.channelCount) channels")
     }
 
     private static func checkPlayback() {

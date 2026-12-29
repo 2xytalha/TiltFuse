@@ -1,10 +1,18 @@
 # DropRush!
 
+### 1.5.0 geliştirme dalı
+Çalışma dalı `release/1.5.0`. [Plan](ROADMAP-1.5.0.md) · [Devir](HANDOFF.md) · [Android farkları](docs/Android-Port-1.5.0-TR.md) · [Zincir vektörleri](docs/android-puzzles-1.5.0.json).
+İlk Sınırsız Akış turu tamamlanınca alt menü açılır. Diğer Oyunlar sekmesinde Zincir, Blok Ritmi ve 2048 bulunur. 2048’de yön tuşlarını kullanarak veya kaydırarak eşit sayıları birleştir. 2048’e ulaştıktan sonra rekora devam edebilirsin. Tahta ve rekor bu cihazda saklanır. Duraklatma ekranında kontrol türünü değiştirebilirsin.
+
+2048 sıralamasına bir turda toplam 2.048 puandan itibaren girebilirsin. Blok Ritmi ayrı sıralanır. Her gün Zincir, Blok Ritmi ve 2048 görevlerinden toplam 3 DC kazanabilirsin. Her yıldız ayrıca 1 DC getirir. [Game Center ekleri](docs/gamecenter-1.5.json) iki yeni tabloyu ve altı başarımı tanımlar.
+
+Blok Ritmi’nde parçaları sürükleyerek veya parça ve hedef hücreye sırayla dokunarak satır ve sütunları doldur. Zincir’de aynı renkteki taşları birleştirmek için bir sütuna dokun. Kuyruk bitmeden tüm tahtayı temizle. 60 bölümün zorluk işaretleri ve Remix kuralları için [sürüm geçmişine](CHANGELOG.md) bak.
+
 ![DropRush!](TiltFuse/Resources/Assets.xcassets/DropRushWordmark.imageset/DropRushWordmark.png)
 
 DropRush! iPhone ve iPad için fizik tabanlı bir eşleştirme oyunudur. Bloğu tut, sürükle ve fırlat. Aynı renkten üç bloğu bir araya getir. Dörtlü eşleşmeyle artı şeklinde bir alanı, beşli veya daha büyük bir eşleşmeyle bütün tahtayı temizle. Cihazını eğerek yerçekimini yönlendirebilirsin.
 
-**1.4.1 (sürüm adayı)** · iOS 17 ve üzeri · Swift 6 · SwiftUI ve SpriteKit · `com.talhaates.droprush`
+**1.5.0 (geliştirme)** · iOS 17 ve üzeri · Swift 6 · SwiftUI ve SpriteKit · `com.talhaates.droprush`
 
 [Değişiklikler](CHANGELOG.md) · [Geliştirme ve test durumu](DEVELOPMENT_STATUS.md) · [Apple hazırlığı](docs/Apple-1.3.0-TR.md) · [Gizlilik](docs/Privacy-Policy.md) · [Görsel kimlik](docs/DropRush-Brand.md) · [Android portu ve eşdeğerlik testleri](docs/Android-Port-1.4.1-TR.md)
 
@@ -16,11 +24,11 @@ DropRush! iPhone ve iPad için fizik tabanlı bir eşleştirme oyunudur. Bloğu 
 | 2 Dakikalık Blitz | İki dakikada en yüksek puanı topla. Kombolar ve Fever ile süre kazan. |
 | Günlük Meydan Okuma | Herkes için aynı sıradaki 100 bloğu bitir. Arkadaşlarınla karşılaştır ve o günün mücadelesini paylaş. |
 
-**Haftalık etkinlik** her pazartesi 00.00 UTC’de değişir. Altı farklı etkinlik iki dakikalık turlardan oluşur. Üç hedef kademesi Bronz, Gümüş ve Altın olarak gösterilir. Ana menüden haftanın rekorunu, ödülü ve kalan süreyi takip edebilirsin.
+**Haftalık etkinlik** her pazartesi 00.00 UTC’de değişir. Altı temel etkinliğin 12 haftalık döngüsünde üç Remix haftası bulunur. Turlar iki dakikadır. Üç hedef kademesi Bronz, Gümüş ve Altın olarak gösterilir. Ana menüden haftanın rekorunu, ödülü ve kalan süreyi takip edebilirsin.
 
-**Koleksiyon** bölümünde blokları, kuyrukları, patlamaları ve oyun alanlarını ayrı ayrı seçebilirsin. Ömür boyu kazandığın yıldızlar, bakiyenden yıldız harcadığında azalmaz. Kozmetikler fiziği, puanlamayı veya gelecek blokları etkilemez.
+**Koleksiyon** bölümünde blokları, kuyrukları, patlamaları ve oyun alanlarını ayrı ayrı seçebilirsin. Ömür boyu kazandığın yıldızlar, DC harcadığında azalmaz. Kozmetikler fiziği, puanlamayı veya gelecek blokları etkilemez.
 
-**Kariyer** bölümünde kalıcı seviyeni, 25 başarımı ve yalnızca bu cihazdaki oyun istatistiklerini görebilirsin. Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, Japonca ve Portekizce desteklenir. Reklam, gerçek parayla satın alma veya harici analiz SDK’sı yoktur.
+**Kariyer** bölümünde kalıcı seviyeni, 31 başarımı ve yalnızca bu cihazdaki oyun istatistiklerini görebilirsin. Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, Japonca ve Portekizce desteklenir. Reklam, gerçek parayla satın alma veya harici analiz SDK’sı yoktur.
 
 ## Kayıtlar ve iCloud
 
@@ -32,7 +40,7 @@ DropRush! iPhone ve iPad için fizik tabanlı bir eşleştirme oyunudur. Bloğu 
 
 1. `TiltFuse.xcodeproj` dosyasını Xcode’da aç. Projenin ve şemanın teknik adı `TiltFuse` olarak korunur. Kaynak klasörü `TiltFuse/`, giriş ayarları `Config/` içindedir. Harici paket kurulumu gerekmez.
 2. macOS üzerinde Xcode 26.3, iOS 26.2 SDK ve Swift 6.2.x ile proje kökünde `RUNNER_TEMP="$(mktemp -d)" bash ci/verify.sh` çalıştır. Bu adım çekirdek testlerini, dağıtım betiklerinin sözdizimini, kimlikleri, ses dosyasını ve gizlilik bildirimini denetler.
-3. `release/1.4.1` dalındaki [Progression checks](.github/workflows/progression-checks.yml) ayrıca iOS hedefini katı eşzamanlılık kontrolleriyle derler, Release bağlantısını sınar ve Game Center görsellerini üretir. Simülatör adımı iPhone ve iPad’de geçici kaynak kopyasını kullanır. Test kodu dağıtım hedefine girmez.
+3. `release/1.5.0` dalındaki [Progression checks](.github/workflows/progression-checks.yml) ayrıca iOS hedefini katı eşzamanlılık kontrolleriyle derler, Release bağlantısını sınar ve Game Center görsellerini üretir. Simülatör adımı iPhone ve iPad’de geçici kaynak kopyasını kullanır. Test kodu dağıtım hedefine girmez.
 4. Fiziksel cihaz, iCloud ve Game Center kontrolleri için [test listesini](docs/Progress-1.3.0.md#cihaz-kontrolleri) kullan. Gerçek koşu sonuçları ve açık maddeler [durum dosyasında](DEVELOPMENT_STATUS.md) tutulur.
 
 ## Dağıtım

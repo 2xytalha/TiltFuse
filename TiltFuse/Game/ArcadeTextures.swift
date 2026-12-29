@@ -15,6 +15,7 @@ enum ArcadeTextures {
     private struct TileKey: Hashable {
         let color: BlockColor
         let theme: BlockTheme
+        let symbols: Bool
     }
     private struct TileArt {
         let texture: SKTexture
@@ -24,19 +25,24 @@ enum ArcadeTextures {
     private static var tiles: [TileKey: TileArt] = [:]
     private static var backdrop: (size: CGSize, style: FieldStyle, texture: SKTexture)?
 
-    static func tile(_ color: BlockColor, theme: BlockTheme) -> SKTexture {
-        artwork(color, theme: theme).texture
+    static func tile(_ color: BlockColor, theme: BlockTheme, symbols: Bool = false) -> SKTexture {
+        artwork(color, theme: theme, symbols: symbols).texture
     }
 
-    static func tileImage(_ color: BlockColor, theme: BlockTheme) -> UIImage {
-        artwork(color, theme: theme).image
+    static func tileImage(_ color: BlockColor, theme: BlockTheme, symbols: Bool = false) -> UIImage {
+        artwork(color, theme: theme, symbols: symbols).image
     }
 
-    private static func artwork(_ color: BlockColor, theme: BlockTheme) -> TileArt {
-        let key = TileKey(color: color, theme: theme)
+    private static func artwork(_ color: BlockColor, theme: BlockTheme, symbols: Bool) -> TileArt {
+        let key = TileKey(color: color, theme: theme, symbols: symbols)
         if let cached = tiles[key] { return cached }
         let tint = BlockNode.tint(color)
         let image = raster(size: tileSize, scale: 3) { context in
+            if symbols, let base = Self.artwork(color, theme: theme, symbols: false).image.cgImage {
+                context.draw(base, in: CGRect(origin: .zero, size: tileSize))
+                drawSymbol(context, color: color)
+                return
+            }
             if let assetName = GlossyAssets.blockAsset(theme: theme, color: color) {
                 if let source = UIImage(named: assetName)?.cgImage {
                     let trimmed = trimmedBlock(source)
@@ -111,9 +117,58 @@ enum ArcadeTextures {
         guard let image else { return TileArt(texture: clearPixel, image: UIImage()) }
         let texture = SKTexture(cgImage: image)
         texture.filteringMode = .linear
-        let artwork = TileArt(texture: texture, image: UIImage(cgImage: image, scale: 3, orientation: .up))
-        tiles[key] = artwork
-        return artwork
+        let art = TileArt(texture: texture, image: UIImage(cgImage: image, scale: 3, orientation: .up))
+        tiles[key] = art
+        return art
+    }
+
+    static func clearCache(keeping theme: BlockTheme, symbols: Bool) {
+        tiles = tiles.filter { $0.key.theme == theme && $0.key.symbols == symbols }
+        backdrop = nil
+    }
+
+    // Opposite-colored outlines keep every mark readable on every material.
+    private static func drawSymbol(_ c: CGContext, color: BlockColor) {
+        let path = CGMutablePath()
+        let center = CGPoint(x: tileRect.midX, y: tileRect.midY)
+        let r = tileRect.width * 0.22
+        func polygon(_ sides: Int, rotation: CGFloat = .pi / 2, inner: CGFloat? = nil) {
+            let count = inner == nil ? sides : sides * 2
+            for i in 0..<count {
+                let a = rotation + CGFloat(i) * 2 * .pi / CGFloat(count)
+                let radius = i.isMultiple(of: 2) ? r : inner ?? r
+                let point = CGPoint(x: center.x + cos(a) * radius, y: center.y + sin(a) * radius)
+                if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
+            }
+            path.closeSubpath()
+        }
+        func line(_ x: CGFloat, _ y: CGFloat, _ x2: CGFloat, _ y2: CGFloat) {
+            path.move(to: .init(x: center.x + x*r, y: center.y + y*r))
+            path.addLine(to: .init(x: center.x + x2*r, y: center.y + y2*r))
+        }
+        switch color {
+        case .mint: path.addEllipse(in: CGRect(x: center.x-r, y: center.y-r, width: 2*r, height: 2*r))
+        case .coral: polygon(3)
+        case .violet: polygon(4)
+        case .honey: polygon(5)
+        case .blue: line(-1, 0, 1, 0); line(0, -1, 0, 1)
+        case .rose: polygon(5, inner: r*0.43)
+        case .green: polygon(4, rotation: .pi / 4)
+        case .orange: line(-0.8, -0.8, 0.8, 0.8); line(-0.8, 0.8, 0.8, -0.8)
+        case .lime: line(-0.8, -0.45, 0.8, -0.45); line(-0.8, 0.45, 0.8, 0.45)
+        case .indigo: polygon(6)
+        case .ice: polygon(3, rotation: -.pi / 2)
+        }
+        c.saveGState()
+        c.setLineCap(.round)
+        c.setLineJoin(.round)
+        for (width, ink) in [(CGFloat(4.8), UIColor.black), (CGFloat(2.4), UIColor.white)] {
+            c.addPath(path)
+            c.setStrokeColor(ink.cgColor)
+            c.setLineWidth(width)
+            c.strokePath()
+        }
+        c.restoreGState()
     }
 
     private static func drawAlternate(_ context: CGContext, tint: SKColor, theme: BlockTheme) {

@@ -71,6 +71,12 @@ xcodebuild "${project_args[@]}" -configuration Release -archivePath "$archive" \
 app="$archive/Products/Applications/TiltFuse.app"
 plist="$app/Info.plist"
 test -s "$app/PrivacyInfo.xcprivacy"
+# Check the actual signed archive before export or upload.
+strings "$app/TiltFuse" > "$work/production-strings.txt"
+if grep -Eq 'PreviewControls|previewUnlocked|Unlock all and apply|qa\.preview|exerciseSimulator|qa\.reopenMerge' "$work/production-strings.txt"; then
+  echo "::error::Preview or simulator code in production archive"
+  exit 1
+fi
 test -s "$app/embedded.mobileprovision"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" == "$APP_BUNDLE_ID" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" == "$BUILD_NUMBER" ]]
@@ -83,11 +89,44 @@ python3 ci/check-capabilities.py "$work/signed-entitlements.plist"
 python3 - "$work/ExportOptions.plist" <<'PY'
 import os, plistlib, sys
 with open(sys.argv[1], "wb") as f:
-    plistlib.dump(dict(method="app-store-connect", destination="upload", signingStyle="automatic",
+    plistlib.dump(dict(method="app-store-connect", destination="export", signingStyle="automatic",
                        teamID=os.environ["APPLE_TEAM_ID"], manageAppVersionAndBuildNumber=False,
                        iCloudContainerEnvironment="Production",
                        uploadSymbols=True), f)
 PY
 xcodebuild -exportArchive -archivePath "$archive" -exportPath "$work/export" \
   -exportOptionsPlist "$work/ExportOptions.plist" "${auth[@]}"
-echo "Xcode export/upload completed for $version ($BUILD_NUMBER). Check processing in App Store Connect."
+# Inspect the actual distribution signature, not the development archive.
+ipas=("$work/export/"*.ipa)
+[[ ${#ipas[@]} -eq 1 && -s "${ipas[0]}" ]] || { echo "::error::Expected exactly one IPA"; exit 1; }
+ipa="${ipas[0]}"
+ditto -x -k "$ipa" "$work/inspect"
+app="$work/inspect/Payload/TiltFuse.app"
+codesign --verify --strict --verbose=2 "$app"
+codesign -d --entitlements :- "$app" > "$work/signed-entitlements.plist"
+python3 ci/check-capabilities.py "$work/signed-entitlements.plist" --production
+test -s "$app/PrivacyInfo.xcprivacy"
+# Check the actual signed archive before export or upload.
+strings "$app/TiltFuse" > "$work/production-strings.txt"
+if grep -Eq 'PreviewControls|previewUnlocked|Unlock all and apply|qa\.preview|exerciseSimulator|qa\.reopenMerge' "$work/production-strings.txt"; then
+  echo "::error::Preview or simulator code in production archive"
+  exit 1
+fi
+plist="$app/Info.plist"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" == "$APP_BUNDLE_ID" ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" == "$BUILD_NUMBER" ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" == "$version" ]]
+export API_PRIVATE_KEYS_DIR="$work"
+upload_auth=(--apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID")
+xcrun altool --validate-app -f "$ipa" -t ios "${upload_auth[@]}"
+if [[ "${APPLE_APP_ID:-}" =~ ^[0-9]+$ ]]; then
+  if [[ -n "${ASC_PROVIDER_PUBLIC_ID:-}" ]]; then
+    upload_auth+=(--asc-public-id "$ASC_PROVIDER_PUBLIC_ID")
+  fi
+  xcrun altool --upload-package "$ipa" -t ios "${upload_auth[@]}" \
+    --apple-id "$APPLE_APP_ID" --bundle-id "$APP_BUNDLE_ID" \
+    --bundle-short-version-string "$version" --bundle-version "$BUILD_NUMBER"
+else
+  xcrun altool --upload-app -f "$ipa" -t ios "${upload_auth[@]}"
+fi
+echo "Transfer complete for $version ($BUILD_NUMBER). Check processing in App Store Connect."

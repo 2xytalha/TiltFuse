@@ -94,7 +94,7 @@ enum GameText: CaseIterable, Sendable {
     case frenzyPower
     case endlessBonusRules
     case blitzBonusRules
-    case tutorial
+    case tutorial, colorSymbols
     case skip
     case done
     case continueStep
@@ -281,13 +281,13 @@ enum GameText: CaseIterable, Sendable {
                         ja: "報酬スター",
                         pt: "Estrelas de recompensa")
         case .starsHint:
-            Translation(en: "Spend stars on cosmetics. Your lifetime total always stays intact.",
-                        tr: "Yıldızlarını kozmetikler için harca. Kazandığın toplam yıldız sayısı değişmez.",
-                        es: "Gasta estrellas en cosméticos sin reducir tu total histórico.",
-                        de: "Gib Sterne für Designs aus. Deine Gesamtzahl bleibt erhalten.",
-                        fr: "Dépense des étoiles pour personnaliser le jeu. Ton total cumulé est conservé.",
-                        ja: "星を使って見た目を変えよう。獲得した星の合計は減りません。",
-                        pt: "Use estrelas em itens visuais. Seu total acumulado permanece igual.")
+            Translation(en: "Each star adds 1 DC. Spending DC never reduces your star total.",
+                        tr: "Her yıldız 1 DC kazandırır. DC harcadığında toplam yıldızın azalmaz.",
+                        es: "Cada estrella suma 1 DC. Gastar DC no reduce tus estrellas.",
+                        de: "Jeder Stern bringt 1 DC. Ausgeben kostet keine Sterne.",
+                        fr: "Chaque étoile vaut 1 DC. Tes étoiles restent acquises.",
+                        ja: "星1個で1 DC獲得。DCを使っても星は減りません。",
+                        pt: "Cada estrela rende 1 DC. Gastar DC não reduz suas estrelas.")
         case .missionMatches:
             Translation(en: "Create matches",
                         tr: "Eşleşme yap",
@@ -626,6 +626,9 @@ enum GameText: CaseIterable, Sendable {
             Translation(en: "v{0} (Build {1})", tr: "v{0} (Derleme {1})", es: "v{0} (Compilación {1})",
                         de: "v{0} (Build {1})", fr: "v{0} (Build {1})", ja: "v{0}（ビルド {1}）",
                         pt: "v{0} (Compilação {1})")
+        case .colorSymbols:
+            Translation(en: "Color vision symbols", tr: "Renk körlüğü sembolleri", es: "Símbolos para daltonismo",
+                        de: "Symbole bei Farbsehschwäche", fr: "Symboles pour le daltonisme", ja: "色覚補助記号", pt: "Símbolos para daltonismo")
         case .tutorial:
             Translation(en: "How to play",
                         tr: "Nasıl oynanır?",
@@ -699,13 +702,13 @@ enum GameText: CaseIterable, Sendable {
                         ja: "新着！",
                         pt: "Novo!")
         case .unlockCollectionIntro:
-            Translation(en: "You earned your first star! Spend stars in Collection to unlock block themes, trails, bursts and fields.",
-                        tr: "İlk yıldızını kazandın! Koleksiyon’da yıldızlarınla yeni blok temaları, kuyruklar, patlamalar ve alanlar açabilirsin.",
-                        es: "¡Ganaste tu primera estrella! Usa tus estrellas en Colección para desbloquear temas, estelas, explosiones y tableros.",
-                        de: "Du hast deinen ersten Stern verdient! Schalte in der Sammlung mit Sternen Designs, Spuren, Explosionen und Felder frei.",
-                        fr: "Tu as gagné ta première étoile ! Débloque thèmes, traînées, explosions et plateaux dans Collection.",
-                        ja: "最初のスターを獲得！コレクションで星を使ってテーマやエフェクトを解放しよう。",
-                        pt: "Você ganhou sua primeira estrela! Use estrelas na Coleção para liberar temas, rastros, explosões e tabuleiros.")
+            Translation(en: "First star earned! Use DC for cosmetics in Collection.",
+                        tr: "İlk yıldızını kazandın! DC ile Koleksiyon’da kozmetik açabilirsin.",
+                        es: "¡Primera estrella! Usa DC en Colección.",
+                        de: "Erster Stern! Nutze DC für Designs in der Sammlung.",
+                        fr: "Première étoile ! Dépense tes DC dans la collection.",
+                        ja: "初めての星！コレクションでDCを使おう。",
+                        pt: "Primeira estrela! Use DC na Coleção.")
         case .unlockCareerWeeklyIntro:
             Translation(en: "Events unlocked! Compete under new rules each week.",
                         tr: "Etkinlikler açıldı! Her hafta farklı kurallarla yarış.",
@@ -803,29 +806,29 @@ enum GameText: CaseIterable, Sendable {
                         ja: "毎日ログイン、ミッション、飛んでくる星でスターを集めよう。",
                         pt: "Ganhe estrelas com acessos diários, missões e estrelas voadoras.")
         case .starsGuideTip:
-            Translation(en: "Spend stars on cosmetics anytime. Your lifetime star total never decreases.",
-                        tr: "Yıldızlarını istediğin zaman kozmetiklerde harca. Toplam kazandığın yıldız sayısı hiç düşmez.",
-                        es: "Gasta estrellas en cosméticos cuando quieras. Tu total histórico nunca baja.",
-                        de: "Gib Sterne jederzeit für Designs aus. Deine Gesamtzahl sinkt nie.",
-                        fr: "Dépense tes étoiles pour personnaliser le jeu. Ton total cumulé ne baisse jamais.",
-                        ja: "スターはいつでもアイテム解放に使えるよ。獲得合計は減りません。",
-                        pt: "Use estrelas em cosméticos quando quiser. Seu total acumulado nunca diminui.")
+            Translation(en: "Each star adds 1 DC. Spending DC never reduces your star total.",
+                        tr: "Her yıldız 1 DC kazandırır. DC harcadığında toplam yıldızın azalmaz.",
+                        es: "Cada estrella suma 1 DC. Gastar DC no reduce tus estrellas.",
+                        de: "Jeder Stern bringt 1 DC. Ausgeben kostet keine Sterne.",
+                        fr: "Chaque étoile vaut 1 DC. Tes étoiles restent acquises.",
+                        ja: "星1個で1 DC獲得。DCを使っても星は減りません。",
+                        pt: "Cada estrela rende 1 DC. Gastar DC não reduz suas estrelas.")
         case .missionsGuide:
-            Translation(en: "Complete three new daily missions every day for star rewards.",
-                        tr: "Her gün üç yeni günlük görevi tamamla ve yıldız ödülleri kazan.",
-                        es: "Completa tres misiones diarias cada día para ganar estrellas.",
-                        de: "Schließe jeden Tag drei Tagesmissionen ab und sichere dir Sterne.",
-                        fr: "Termine trois nouvelles missions chaque jour pour remporter des étoiles.",
-                        ja: "毎日更新される3つのミッションを達成してスターをもらおう。",
-                        pt: "Conclua três novas missões diárias todos os dias para ganhar estrelas.")
+            Translation(en: "Three star missions and three DC missions refresh daily.",
+                        tr: "Her gün üç yıldız görevi ve üç DC görevi yenilenir.",
+                        es: "Cada día hay tres misiones de estrellas y tres de DC.",
+                        de: "Täglich drei Stern- und drei DC-Aufgaben.",
+                        fr: "Chaque jour, trois missions étoiles et trois missions DC.",
+                        ja: "毎日スターとDCのミッションが3つずつ更新されます。",
+                        pt: "Há três missões de estrelas e três de DC por dia.")
         case .missionsGuideTip:
-            Translation(en: "Rewards credit automatically as you play. Finish all three for an extra bonus star!",
-                        tr: "Ödüller oynadıkça otomatik eklenir. Üç görevi de bitirerek ekstra bonus yıldız kazan!",
-                        es: "Las recompensas se acreditan al jugar. ¡Completa las tres para una estrella extra!",
-                        de: "Belohnungen werden beim Spielen gutgeschrieben. Alle drei bringen einen Bonusstern!",
-                        fr: "Les récompenses s’ajoutent automatiquement. Termine les trois pour une étoile bonus !",
-                        ja: "報酬はプレイ中に自動で加算。3つ全部クリアでボーナススターも獲得！",
-                        pt: "As recompensas entram automaticamente ao jogar. Conclua as três para ganhar uma estrela bônus!")
+            Translation(en: "Complete all three star missions for a bonus star.",
+                        tr: "Üç yıldız görevini de bitir, bonus yıldız kazan.",
+                        es: "Completa las tres misiones de estrellas para ganar una extra.",
+                        de: "Alle drei Sternaufgaben bringen einen Bonusstern.",
+                        fr: "Termine les trois missions étoiles pour une étoile bonus.",
+                        ja: "スターのミッション3つでボーナススター獲得。",
+                        pt: "Complete as três missões de estrelas para uma estrela extra.")
         case .collectionGuide:
             Translation(en: "Customize blocks, trails, bursts and fields in Collection.",
                         tr: "Koleksiyon’da blokları, kuyrukları, patlamaları ve oyun alanlarını özelleştir.",
@@ -835,13 +838,13 @@ enum GameText: CaseIterable, Sendable {
                         ja: "コレクションでブロック、軌跡、バースト、フィールドをカスタマイズしよう。",
                         pt: "Personalize blocos, rastros, explosões e tabuleiros na Coleção.")
         case .collectionGuideTip:
-            Translation(en: "Unlock cosmetics with stars, login streaks and weekly events. Revisit this guide anytime in Settings.",
-                        tr: "Kozmetikleri yıldızlar, giriş serileri ve haftalık etkinliklerle aç. Bu rehbere istediğin zaman Ayarlar’dan ulaşabilirsin.",
-                        es: "Desbloquea diseños con estrellas, rachas y eventos semanales. Vuelve a esta guía cuando quieras en Ajustes.",
-                        de: "Schalte Designs mit Sternen, Serien und Wochenevents frei. Diese Anleitung findest du jederzeit in den Einstellungen.",
-                        fr: "Débloque des styles avec tes étoiles, séries et événements. Retrouve ce guide à tout moment dans Réglages.",
-                        ja: "スター、連続ログイン、週間イベントでアイテムを解放。設定からいつでも見返せます。",
-                        pt: "Libere itens com estrelas, sequências e eventos semanais. Acesse este guia quando quiser em Configurações.")
+            Translation(en: "Spend DC on cosmetics. Stars, streaks and events also unlock items.",
+                        tr: "Kozmetikler için DC harca. Yıldız, seri ve etkinliklerle de içerik açabilirsin.",
+                        es: "Usa DC, estrellas, rachas y eventos para desbloquear diseños.",
+                        de: "Schalte Designs mit DC, Sternen, Serien und Events frei.",
+                        fr: "Débloque des styles avec des DC, étoiles, séries et événements.",
+                        ja: "DC、星、連続ログイン、イベントでアイテムを解放しよう。",
+                        pt: "Desbloqueie itens com DC, estrelas, sequências e eventos.")
         case .settings:
             Translation(en: "Settings",
                         tr: "Ayarlar",
@@ -1603,6 +1606,21 @@ enum GameText: CaseIterable, Sendable {
                         fr: "Bleu glacier",
                         ja: "アイスブルー",
                         pt: "Azul-gelo")
+        }
+    }
+}
+
+extension GameLanguage {
+    func localizedArcade(_ en: String, _ tr: String, _ es: String, _ de: String,
+                         _ fr: String, _ ja: String, _ pt: String) -> String {
+        switch self {
+        case .en: en
+        case .tr: tr
+        case .es: es
+        case .de: de
+        case .fr: fr
+        case .ja: ja
+        case .pt: pt
         }
     }
 }

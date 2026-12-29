@@ -14,6 +14,15 @@ extension GameMode {
 enum LeaderboardRules {
     static let dailyDuration: TimeInterval = 86_400
 
+    // Deliberately generous. Endless and bonus-extended Blitz have no fixed duration.
+    static func scoreCeiling(for mode: GameMode) -> Int64 {
+        switch mode {
+        case .daily: 100_000_000_000
+        case .weekly: 1_000_000_000_000
+        case .endless, .blitz: Int64.max / 4 - 1
+        }
+    }
+
     static func utcStart(of date: Date) -> Date {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -48,30 +57,57 @@ enum LeaderboardRules {
     }
 }
 
-/// Only completed rounds are queued; the account and seed are fixed at completion.
+/// These are scoreboards, never physics modes or timed occurrences.
+enum ArcadeBoard: String, Codable, CaseIterable, Sendable {
+    case beat, merge
+    var leaderboardID: String { "droprush." + rawValue + ".v1" }
+    var minimum: Int64 { self == .merge ? 2048 : 1 }
+    var bestKey: String { self == .merge ? NumberMerge.bestKey : BlockFit.bestKey }
+
+    func accepts(_ score: Int64) -> Bool {
+        (minimum...1_000_000_000).contains(score) && (self != .merge || score.isMultiple(of: 4))
+    }
+}
+
+/// Physics rounds are final. Open-ended arcade boards can also post a score checkpoint.
 struct LeaderboardSubmission: Codable, Equatable, Sendable {
     let playerID: String
-    let mode: GameMode
+    let mode: GameMode?
+    let arcade: ArcadeBoard?
     let score: Int64
     let dayUTC: UInt64?
 
     init?(playerID: String, mode: GameMode, score: Int64, dayUTC: UInt64?, now: Date) {
-        guard !playerID.isEmpty, score > 0, Int(exactly: score) != nil else { return nil }
+        guard !playerID.isEmpty, score > 0, score <= LeaderboardRules.scoreCeiling(for: mode), Int(exactly: score) != nil else { return nil }
         let occurrence = LeaderboardRules.occurrence(for: mode, at: now)
         if mode == .weekly && occurrence == nil { return nil }
         if let occurrence, dayUTC != occurrence { return nil }
         self.playerID = playerID
+        self.arcade = nil
         self.mode = mode
         self.score = score
         self.dayUTC = occurrence
     }
 
+    init?(playerID: String, arcade: ArcadeBoard, score: Int64) {
+        guard !playerID.isEmpty, arcade.accepts(score) else { return nil }
+        self.playerID = playerID
+        self.mode = nil
+        self.arcade = arcade
+        self.score = score
+        self.dayUTC = nil
+    }
+
     func isCurrent(at now: Date) -> Bool {
+        guard !playerID.isEmpty else { return false }
+        if let arcade { return mode == nil && dayUTC == nil && arcade.accepts(score) }
+        guard let mode else { return false }
+        return score > 0 && score <= LeaderboardRules.scoreCeiling(for: mode) &&
         (mode != .weekly || dayUTC != nil) && dayUTC == LeaderboardRules.occurrence(for: mode, at: now)
     }
 
     func sharesBoard(with other: Self) -> Bool {
-        playerID == other.playerID && mode == other.mode && dayUTC == other.dayUTC
+        playerID == other.playerID && mode == other.mode && arcade == other.arcade && dayUTC == other.dayUTC
     }
 }
 

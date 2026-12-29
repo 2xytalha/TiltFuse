@@ -21,7 +21,14 @@ private final class AudioChannel<Output>: Sendable {
 
 @MainActor
 final class AudioManager {
-    private let channel = AudioChannel { AudioOutput() }
+    private let channel: AudioChannel<AudioOutput>
+    private let observers: AudioObservers
+
+    init() {
+        let channel = AudioChannel { AudioOutput() }
+        self.channel = channel
+        observers = AudioObservers(channel: channel)
+    }
     var musicVolume: Float = 0.32 {
         didSet { channel.send { [musicVolume] in $0.musicVolume = musicVolume } }
     }
@@ -34,6 +41,8 @@ final class AudioManager {
     func setStage(_ next: DifficultyProfile.Stage) { channel.send { $0.setStage(next) } }
     func resetRound(playStart: Bool = true) { channel.send { $0.resetRound(playStart: playStart) } }
     func playStageSweep() { channel.send { $0.playStageSweep() } }
+    func prepareChain() { channel.send { $0.prepareChain() } }
+    func prepareBeat() { channel.send { $0.prepareBeat() } }
     func interfaceCue(_ cue: ArcadeCue) { channel.send { $0.interfaceCue(cue) } }
     func reward(_ reward: CollectionReward) {
         let checkIn = reward.streak != nil
@@ -51,6 +60,35 @@ final class AudioManager {
     func finishRound(cue: ArcadeCue = .gameOver, record: Bool = false) {
         channel.send { $0.finishRound(cue: cue, record: record) }
     }
+}
+
+/// The notification payload is reduced to Sendable values before enqueueing.
+private final class AudioObservers {
+    private let tokens: [NSObjectProtocol]
+
+    init(channel: AudioChannel<AudioOutput>) {
+        let center = NotificationCenter.default
+        tokens = [
+            center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { notification in
+                let type = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                let options = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+                if type == AVAudioSession.InterruptionType.began.rawValue {
+                    channel.send { $0.interruptionBegan() }
+                } else if type == AVAudioSession.InterruptionType.ended.rawValue {
+                    let resume = AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume)
+                    channel.send { $0.interruptionEnded(shouldResume: resume) }
+                }
+            },
+            center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: nil) { notification in
+                if notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt ==
+                    AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
+                    channel.send { $0.routeChanged() }
+                }
+            }
+        ]
+    }
+
+    deinit { for token in tokens { NotificationCenter.default.removeObserver(token) } }
 }
 
 private final class AudioOutput {
@@ -71,6 +109,30 @@ private final class AudioOutput {
     private var resultCue = ArcadeCue.gameOver
     private var effectsActive = false
     private var sessionActivated = false
+    private var requestedPlayback: AudioPlayback?
+    private var interrupted = false
+    private var resumeBlocked = false
+
+    func interruptionBegan() {
+        interrupted = true
+        sessionActivated = false
+        music?.pause()
+        stopEffects()
+        suspendEffects()
+    }
+
+    func interruptionEnded(shouldResume: Bool) {
+        interrupted = false
+        resumeBlocked = !shouldResume
+        if shouldResume, let playback = requestedPlayback {
+            synchronize(playback)
+        }
+    }
+
+    func routeChanged() {
+        guard !interrupted, !resumeBlocked, let playback = requestedPlayback else { return }
+        synchronize(playback)
+    }
     private var cursor = 0
     private var stage: DifficultyProfile.Stage = .opening
 
@@ -87,6 +149,20 @@ private final class AudioOutput {
     }
 
     func apply(_ playback: AudioPlayback) {
+        if requestedPlayback != playback { resumeBlocked = false }
+        requestedPlayback = playback
+        guard !interrupted, !resumeBlocked else {
+            if playback.music == .stop {
+                music?.stop()
+                music?.currentTime = 0
+            }
+            if playback.roundActive { startPending = false }
+            return
+        }
+        synchronize(playback)
+    }
+
+    private func synchronize(_ playback: AudioPlayback) {
         if !playback.effects { suspendEffects(keepResultTail: playback.resultEffects) }
         // Consume the start once, even if the round begins with SFX muted.
         let playStart = startPending && playback.roundActive
@@ -132,14 +208,24 @@ private final class AudioOutput {
         startPending = playStart
     }
 
+    func prepareChain() {
+        guard !interrupted, !resumeBlocked, effectsVolume > 0 else { return }
+        uiBank.prepareChain()
+    }
+
+    func prepareBeat() {
+        guard !interrupted, !resumeBlocked, effectsVolume > 0 else { return }
+        uiBank.prepareBeat()
+    }
+
     func interfaceCue(_ cue: ArcadeCue) {
-        guard effectsVolume > 0 else { return }
-        uiBank.prepare()
+        guard !interrupted, !resumeBlocked, effectsVolume > 0 else { return }
+        if cue.chainSound { uiBank.prepareChain() } else if cue.blockBeat { uiBank.prepareBeat() } else { uiBank.prepare() }
         uiBank.play(cue, volume: effectsVolume)
     }
 
     func reward(checkIn: Bool, unlocked: Bool) {
-        guard effectsVolume > 0 else { return }
+        guard !interrupted, !resumeBlocked, effectsVolume > 0 else { return }
         uiBank.prepare()
         uiBank.play(checkIn ? .checkIn : .mission, volume: effectsVolume)
         uiBank.play(.star, volume: effectsVolume)
@@ -163,7 +249,7 @@ private final class AudioOutput {
 
     private func playMusic() {
         if music == nil {
-            guard let url = Bundle.main.url(forResource: "bgm-32s", withExtension: "wav"),
+            guard let url = Bundle.main.url(forResource: "bgm-32s", withExtension: "m4a"),
                   let player = try? AVAudioPlayer(contentsOf: url) else { return }
             player.numberOfLoops = -1
             player.volume = musicVolume
@@ -224,6 +310,7 @@ private final class AudioOutput {
     }
 
     func suspend() {
+        requestedPlayback = nil
         uiBank.stop()
         music?.pause()
         suspendEffects()
