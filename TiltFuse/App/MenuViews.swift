@@ -828,10 +828,14 @@ private struct ArcadeMode: View {
 struct PlayOptions: View {
     @Environment(\.gameLanguage) private var language
     @Binding var haptics: Bool
+    var symbols: Binding<Bool>? = nil
 
     var body: some View {
         VStack(spacing: 9) {
             option(.hapticsSetting, icon: "iphone.radiowaves.left.and.right", value: $haptics)
+            if let symbols {
+                option(.colorSymbols, icon: "square.on.circle", value: symbols)
+            }
         }
         .padding(15)
         .arcadeCard()
@@ -849,6 +853,7 @@ struct PlayOptions: View {
                     .background(TiltFuseColors.sky, in: RoundedRectangle(cornerRadius: 10))
                 Text(language(title))
                     .foregroundStyle(TiltFuseColors.ink)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 6)
                 Text(language(value.wrappedValue ? .enabled : .disabled))
                     .font(.system(.caption, design: .rounded, weight: .heavy))
@@ -858,6 +863,7 @@ struct PlayOptions: View {
             }
             .font(.system(.subheadline, design: .rounded, weight: .heavy))
             .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(ArcadePressStyle(cornerRadius: 12))
         .accessibilityLabel(language(title))

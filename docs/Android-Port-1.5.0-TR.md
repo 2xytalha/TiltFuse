@@ -8,7 +8,9 @@ Rastgele sayı üretme. Pozitif kalıcı BlockID tam olarak N katıysa bölüm t
 
 Vektör: Endless 14@(0,0), 15@(30,0), 16@(60,0), 17@(90,0), 18@(120,0). Kaynak 14 → 15,16,17 ve +300. Blitz 20@(0,0) → 21@(240,32) dahil, 22@(0,33) hariç.
 
-## Bulmaca
+## Zincir / Chain Rush
+Yalnızca bölüm yolu kayar. Seviye, sıradaki taşlar ve tahta yerinde kalır. Sütun basılıyken hayalî taşı göster. Kazanç ve makbuz hesaplamasını hamlede yap, animasyon iptali sonucu değiştirmez. Hamleyi bir kez uygula. Patlama öncesi (sütun, alttan sıra) kümesini kaydet. Her dalgada yanıp sönen blokları kaldır ve kalanları aynı kimlikle indir. İlk bölümde sütun 2 iki dalga üretir. Sütun 1 kaybettirir. Düşüş 185 ms, oturma 45 ms, dalga başına parlama 110 ms ve düşüş 245 ms. Hareket azaltmada sonuca doğrudan geç. Yeniden başlatma duraklatmadadır. Kaybedince Tekrar Dene, kazanınca açıksa Sonraki Bölüm veya Bitti göster. Yeni açılan bölüm yolu 420 ms aydınlanır.
+
 android-puzzles-1.5.0.json dizisinde sıralama kalıcı kimliktir (0…17), yeni bölüm sona eklenir. columns soldan sağa sütunlar, her dize alttan üste renkler. 0 mint, 1 coral, 2 violet, 3 honey, 4 blue. queue soldan sağa tüketilir, uzunluğu kalan hamledir. solution sıfır tabanlı sütun indeksleri, yalnızca test içindir.
 Geçerli sütunun üstüne sıradaki taşı koy. Dört yönde bağlı aynı renkli en az 3 üyeli bütün bileşenleri birlikte sil. Her sütunu sırasını koruyarak aşağı sıkıştır, yeni bileşen kalmayana kadar tekrarla. Çapraz temas, fizik sapması, artı patlaması ve özel blok yok. Tahta boşsa kazan, değilse kuyruk bittiğinde kaybet. Yeniden denemede başlangıç verisini kopyala.
 CollectionProgress.journal.puzzles isteğe bağlı Int kümesi, yoksa boş. Bir önceki çözülmüşse veya ilk bölümse erişilebilir. İlk tamamlamada +1 yıldız, toplam hesapta küme boyutu. Bulutta birleşim, tekrarda 0. Sıralama, süre, kariyer ve görev istatistiklerine yazma. Sınırsız Akış kaydı bağımsız.
@@ -39,3 +41,9 @@ Vektör A. Boş tahtada yuva 0 → 0, 1 → 2, 2 → 4. Skor 10 ve yeni tepsi. V
 
 ## Görev ve performans
 Üçlü veya üzeri bir çözümde tetiklenen özel blok, specials sayacını çözüm başına bire çıkarır. Aynı anda dörtlü veya tam temizlik varsa çift sayma. blocks toplamı eşleşen + benzersiz ek isabet, crosses yalnız gerçek dörtlüler. Kariyer aynı olayı alır. Bulmaca seri, görev veya Game Center skoru üretmez. Bir dalgada en çok iki özel kaynağın görselini çiz, ekonomik bütçede bir. Skor bütçeden bağımsız. Bulmaca zincirinde ara kare aralığı 170 ms, azaltılmış hareket açıkken doğrudan sonucu göster.
+
+## Blok Diz dokunma ve efekt eşliği
+- Tahta 8×8 ve sabit. Bir hücrenin genişliği u. Sürükleme eşiği 0, son konumun ilk dokunuşa uzaklığı 4 pt altındaysa seç. Parça merkezi x = parmakX + 0,09 × (parmakX − tahtaMerkeziX), y = parmakY − max(36 pt, u × (yükseklik / 2 + 0,38)). Tahta başlangıcını çıkar, u ile böl ve parçanın yarı genişlik ve yüksekliğini çıkar.
+- Kesirli sol üst köşenin taban ve tavan koordinatları arasından en yakın geçerli noktayı seç. Yarıçap 0,85 hücre, sınır hariç. Eşitlikte küçük satır sonra küçük sütun. İlk L için (6,6 / 6) → indeks 54, yatay üçlü için (6,1 / 4) → geçersiz. Dolu hedefleri atla. Önizleme ile gerçek hamlede aynı çizgileri yak.
+- Kesişim testinde ilk satırın son beş hücresi ve ilk sütunun alttaki yedi hücresi dolu. Yatay üçlü (0,55 / 0) → 0. Satır ve sütun 0, toplam 15 eşsiz hücre silinir, 43 puan.
+- Işık ve parça ömrü 520 ms. En çok 24 kaynak, her biri 6 parçacık, düşük güçte 2. Azaltılmış hareket açıksa parçacık yok. Yeni kayıt alanı yok.

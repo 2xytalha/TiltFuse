@@ -14,11 +14,20 @@ struct Puzzle: Equatable, Sendable {
 
     // The queue bounds every column to ten cells. Use stable coordinates
     // within each snapshot and rebuild contacts only after gravity settles.
+    struct Cell: Hashable, Sendable {
+        let lane: Int
+        let row: Int
+    }
+
+    struct Wave: Sendable {
+        let removed: Set<Cell>
+        let remaining: [[BlockColor]]
+    }
+
     @discardableResult
-    mutating func drop(_ lane: Int, frame: ([[BlockColor]]) -> Void = { _ in }) -> Int {
+    mutating func drop(_ lane: Int, wave: (Wave) -> Void = { _ in }) -> Int {
         guard columns.indices.contains(lane), !finished else { return 0 }
         columns[lane].append(queue.removeFirst())
-        frame(columns)
         var waves = 0
         func id(_ x: Int, _ y: Int) -> BlockID { BlockID(rawValue: UInt64(1 + x * 16 + y)) }
         while true {
@@ -36,12 +45,15 @@ struct Puzzle: Equatable, Sendable {
             let gone = Set(MatchFinder.components(in: snapshot).flatMap { $0 })
             if gone.isEmpty { return waves }
             waves += 1
+            var removed = Set<Cell>()
             for x in columns.indices {
                 columns[x] = columns[x].enumerated().compactMap { y, color in
-                    gone.contains(id(x,y)) ? nil : color
+                    guard gone.contains(id(x,y)) else { return color }
+                    removed.insert(Cell(lane: x, row: y))
+                    return nil
                 }
             }
-            frame(columns)
+            wave(Wave(removed: removed, remaining: columns))
         }
     }
 

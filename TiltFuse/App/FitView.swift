@@ -6,88 +6,157 @@ struct FitView: View {
     let close: () -> Void
     @Environment(\.gameLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.scenePhase) private var phase
     @AppStorage(BlockFit.bestKey) private var best = 0
     @State private var game = BlockFit.restore(UserDefaults.standard.data(forKey: BlockFit.saveKey))
         ?? BlockFit(seed: UInt64.random(in: 1...UInt64.max))
     @State private var slot = 0
     @State private var boardFrame: CGRect = .zero
     @GestureState private var drag: Drag?
+    @State private var paused = false
     @State private var lastGain = 0
+    @State private var effects: Effects?
+    @State private var record = false
+    @State private var closing = false
+    @State private var returning: Drag?
+    @State private var refill = 0
 
     private struct Drag: Equatable {
         let index: Int
         let point: CGPoint
     }
 
-    var body: some View {
-        GeometryReader { geo in
-            let side = min(500, max(232, min(geo.size.width - 34, geo.size.height - 304)))
-            ScrollView {
-                VStack(spacing: 15) {
-                    SideHeader(title: language.fitTitle, asset: "FitTiles", back: close)
-                    HStack(spacing: 12) {
-                        stat(language(.score), game.score)
-                        stat(language(.highScore), best)
-                    }
-                    if !game.over {
-                        Text(lastGain > 0 ? "+\(lastGain)  ·  " + language(.combo) + " ×\(game.combo)" : language.fitHint)
-                            .font(.subheadline.bold()).multilineTextAlignment(.center)
-                    }
-                    grid(side)
-                    if game.over {
-                        Text(language(.gameOver)).font(.title.bold())
-                        MenuAction(language(.retry), symbol: "arrow.clockwise", primary: true) {
-                            game = BlockFit(seed: UInt64.random(in: 1...UInt64.max))
-                            lastGain = 0
-                            slot = 0
-                            save()
-                        }
-                    } else { tray(side) }
-                }
-                .padding(.horizontal, 12).padding(.vertical, 6)
-                .frame(maxWidth: 550, minHeight: geo.size.height)
-                .frame(maxWidth: .infinity)
-                .fontDesign(.rounded).foregroundStyle(TiltFuseColors.ink)
-            }
-            .scrollDisabled(drag != nil)
-            .overlay(alignment: .topLeading) {
-                if let drag, let piece = game.rack[drag.index] {
-                    shape(piece, unit: side/8)
-                        .position(x: drag.point.x, y: drag.point.y - side/7)
-                        .opacity(0.88).allowsHitTesting(false)
-                }
-            }
-            .coordinateSpace(name: "fit")
-        }
-        .onAppear { slot = game.rack.firstIndex(where: { $0 != nil }) ?? 0 }
-        .accessibilityAction(.escape) { close() }
+    private struct Effects: Identifiable {
+        let id = UUID()
+        let move: BlockFit.Placement
+        let sparks: [SideBurst.Spark]
+        let trophy: Bool
     }
 
-    private func stat(_ title: String, _ value: Int) -> some View {
-        VStack(spacing: 2) {
-            Text(title).font(.caption.bold())
-            Text(language.number(Int64(value))).font(.title2.bold()).monospacedDigit()
-        }.padding(6).frame(maxWidth: .infinity).arcadeCard()
+    private var scoreBar: some View {
+        SideBar(back: close, canPause: !closing, onPause: { self.pause() }) {
+            HStack(spacing: 6) {
+                stat(.star, language(.score), game.score)
+                stat(.trophy, language(.highScore), best)
+            }
+        }
+    }
+
+    @ViewBuilder private func liftedPiece(_ side: CGFloat) -> some View {
+        if let drag, let piece = game.rack[drag.index] {
+            shape(piece, unit: side/8)
+                .shadow(color: TiltFuseColors.ink.opacity(0.35), radius: 6, y: 7)
+                .position(center(drag)).opacity(0.91)
+                .allowsHitTesting(false)
+        }
+    }
+
+    private func playArea(_ size: CGSize) -> some View {
+        let gap: CGFloat = min(18, max(6, size.height * 0.016))
+        let available: CGFloat = (size.height - 112 - gap*3) * 0.75
+        let side: CGFloat = max(80, min(536, size.width - 38, available))
+        return VStack(spacing: gap) {
+            scoreBar
+            Spacer(minLength: 0)
+            grid(side)
+            if closing {
+                VStack(spacing: 6) {
+                    Text(language(.gameOver)).font(.headline.bold())
+                    MenuAction(language(.retry), symbol: "arrow.clockwise") { restart() }
+                }.frame(width: side).transition(.opacity)
+            } else {
+                tray(side)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: min(560, size.width - 20), maxHeight: .infinity)
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .topLeading) { liftedPiece(side) }
+        .coordinateSpace(name: "fit")
+        .disabled(paused).accessibilityHidden(paused)
+    }
+
+    var body: some View {
+        GeometryReader { geo in playArea(geo.size) }
+        .overlay {
+            if paused { SidePause(resume: { resume() }, restart: { restart() }) }
+        }
+        .foregroundStyle(TiltFuseColors.ink).fontDesign(.rounded)
+        .onAppear { slot = game.rack.firstIndex(where: { $0 != nil }) ?? 0 }
+        .onAppear { closing = game.over }
+        .onChange(of: phase) { _, next in
+            if next != .active && !closing { paused = true }
+        }
+        .onChange(of: returning) { _, value in
+            if value != nil {
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.73)) { returning = nil }
+            }
+        }
+        .task(id: effects?.id) {
+            guard effects != nil else { return }
+            do { try await Task.sleep(for: .milliseconds(900)) } catch { return }
+            withAnimation(reduced ? nil : .easeOut(duration: 0.12)) { effects = nil }
+        }
+        .accessibilityAction(.escape) { if paused { resume() } else { close() } }
+    }
+
+    private func pause() {
+        paused = true
+        audio.interfaceCue(.pause)
+    }
+
+    private func resume() {
+        paused = false
+        audio.interfaceCue(.resume)
+    }
+
+    private func restart() {
+        game = BlockFit(seed: UInt64.random(in: 1...UInt64.max))
+        effects = nil
+        slot = 0
+        paused = false
+        record = false
+        closing = false
+        refill += 1
+        save()
+    }
+
+    private func stat(_ icon: GlossyIcon, _ title: String, _ value: Int) -> some View {
+        GlossyLabel(language.number(Int64(value)), icon: icon, iconSize: 22, spacing: 4)
+            .font(.system(.title3, design: .rounded, weight: .black)).monospacedDigit()
+            .lineLimit(1).minimumScaleFactor(0.48)
+            .contentTransition(reduced ? .identity : .numericText())
+            .padding(.horizontal, 4).frame(maxWidth: .infinity, minHeight: 46).arcadeCard(18)
+            .accessibilityLabel(title).accessibilityValue(String(value))
+    }
+
+    // The rendered piece and the target use exactly the same elevated center.
+    private func center(_ input: Drag) -> CGPoint {
+        let unit = boardFrame.width / 8
+        let height = CGFloat(game.rack[input.index]?.height ?? 1)
+        let lift = max(36, unit * (height * 0.5 + 0.38))
+        return CGPoint(x: input.point.x + (input.point.x - boardFrame.midX) * 0.09,
+                       y: input.point.y - lift)
     }
 
     private func origin(_ input: Drag) -> Int? {
         guard let piece = game.rack[input.index], boardFrame.width > 0 else { return nil }
         let unit = boardFrame.width / 8
-        let x = Int(((input.point.x - boardFrame.minX)/unit - CGFloat(piece.width)/2).rounded())
-        let y = Int(((input.point.y - boardFrame.minY - boardFrame.width/7)/unit - CGFloat(piece.height)/2).rounded())
-        guard (0..<8).contains(x), (0..<8).contains(y) else { return nil }
-        return y * 8 + x
+        let c = center(input)
+        return game.snap(input.index,
+                         x: Double((c.x - boardFrame.minX)/unit - CGFloat(piece.width)/2),
+                         y: Double((c.y - boardFrame.minY)/unit - CGFloat(piece.height)/2))
     }
 
     private func grid(_ side: CGFloat) -> some View {
         let unit = side / 8
         let target = drag.flatMap { origin($0) }
-        let highlighted = target.flatMap { game.targets(drag?.index ?? slot, at: $0) } ?? []
+        let move = target.flatMap { game.preview(drag?.index ?? slot, at: $0) }
         return VStack(spacing: 0) {
             ForEach(0..<8, id: \.self) { y in
                 HStack(spacing: 0) {
                     ForEach(0..<8, id: \.self) { x in
-                        cell(y*8+x, unit, highlighted.contains(y*8+x))
+                        cell(y*8+x, unit, move)
                     }
                 }
             }
@@ -95,19 +164,59 @@ struct FitView: View {
         .background(GeometryReader { proxy in
             Color.clear.onChange(of: proxy.frame(in: .named("fit")), initial: true) { _, frame in boardFrame = frame }
         })
+        .overlay {
+            if let effects {
+                celebration(effects, unit).id(effects.id).allowsHitTesting(false)
+            }
+        }
         .padding(6).arcadeCard(22, fill: Color(red: 0.04, green: 0.13, blue: 0.36), accent: TiltFuseColors.electric)
-        .animation(reduced ? nil : .easeOut(duration: 0.16), value: game.board)
+        .onChange(of: move?.lines ?? 0) { old, new in
+            if new > old { SideImpact.hit(0.32) }
+        }
     }
 
-    private func cell(_ index: Int, _ unit: CGFloat, _ lit: Bool) -> some View {
-        Button { commit(slot, index) } label: {
-            ZStack {
-                RoundedRectangle(cornerRadius: unit * 0.18)
-                    .fill(lit ? TiltFuseColors.mint : Color.white.opacity(0.11)).padding(1)
-                if let color = game.board[index] {
-                    ThemedBlockFace(color: color, theme: store.theme).transition(.scale)
+    private func celebration(_ effect: Effects, _ unit: CGFloat) -> some View {
+        ZStack {
+            SideBurst(sparks: effect.sparks, unit: unit, rows: effect.move.rows, columns: effect.move.columns)
+            VStack(spacing: 8) {
+                if effect.trophy { RecordCelebration(title: language(.newRecord)) }
+                if effect.move.lines > 0 {
+                    let combo = game.combo > 1 ? language(.combo) + " ×\(game.combo)   " : ""
+                    Text(combo + "+\(lastGain)")
+                        .font(.system(.title2, design: .rounded, weight: .black))
+                        .padding(.horizontal, 14).padding(.vertical, 7)
+                        .arcadeCard(20, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
+                        .transition(reduced ? .identity : .scale(scale: 0.42).combined(with: .opacity))
                 }
-            }.frame(width: unit, height: unit)
+            }.offset(y: -unit*1.9)
+        }
+    }
+
+    private func cell(_ index: Int, _ unit: CGFloat, _ move: BlockFit.Placement?) -> some View {
+        let ghost = move?.cells.contains(index) == true
+        let clearing = move?.clears(index) == true
+        let radius = unit * 0.18
+        return Button { commit(slot, index) } label: {
+            ZStack {
+                RoundedRectangle(cornerRadius: radius)
+                    .fill(Color.white.opacity(0.11)).padding(1)
+                if let color = game.board[index] {
+                    ThemedBlockFace(color: color, theme: store.theme)
+                        .transition(reduced ? .identity : .scale(scale: 0.45).combined(with: .opacity))
+                } else if ghost, let drag, let piece = game.rack[drag.index] {
+                    ThemedBlockFace(color: piece.color, theme: store.theme).opacity(0.65)
+                }
+                if ghost || clearing {
+                    RoundedRectangle(cornerRadius: radius)
+                        .fill(.white.opacity(clearing ? 0.38 : 0.10))
+                        .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(clearing ? Color.yellow : Color.white, lineWidth: 2))
+                        .shadow(color: clearing ? .yellow : .mint, radius: 4)
+                }
+            }
+            .frame(width: unit, height: unit)
+            .opacity(closing ? 0.35 : 1)
+            .scaleEffect(closing ? 0.84 : 1)
+            .animation(reduced ? nil : .easeOut(duration: 0.17).delay(Double(index / 8)*0.04), value: closing)
         }.buttonStyle(.plain)
             .accessibilityLabel("\(index / 8 + 1), \(index % 8 + 1)")
             .accessibilityValue(game.board[index].map { language($0.title) } ?? "—")
@@ -133,22 +242,36 @@ struct FitView: View {
 
     private func traySlot(_ index: Int, _ side: CGFloat) -> some View {
         let width = (side-24)/3
+        let returned = returning?.index == index ? returning?.point : nil
         return ZStack {
             RoundedRectangle(cornerRadius: 16).fill(.white.opacity(0.6))
             if let piece = game.rack[index] {
                 shape(piece, unit: min(32, (width-8)/CGFloat(max(piece.width, piece.height))))
-                    .opacity(drag?.index == index ? 0.25 : 1)
+                    .id(refill)
+                    .opacity(drag?.index == index ? 0.18 : 1)
+                    .offset(x: returned?.x ?? 0, y: returned?.y ?? 0)
+                    .transition(reduced ? .identity : .scale(scale: 0.4).combined(with: .opacity))
+                    .animation(reduced ? nil : .spring(response: 0.28, dampingFraction: 0.66)
+                        .delay(Double(index)*0.055), value: refill)
             }
         }
         .frame(width: width, height: width)
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(slot == index ? TiltFuseColors.electric : .clear, lineWidth: 2))
         .contentShape(Rectangle())
-        .onTapGesture { if game.rack[index] != nil { slot = index } }
-        .highPriorityGesture(DragGesture(minimumDistance: 4, coordinateSpace: .named("fit"))
+        .highPriorityGesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("fit"))
             .updating($drag) { value, state, _ in
                 if game.rack[index] != nil { state = Drag(index: index, point: value.location) }
             }.onEnded { value in
-                if let at = origin(Drag(index: index, point: value.location)) { commit(index, at) }
+                guard game.rack[index] != nil, !paused, phase == .active else { return }
+                let input = Drag(index: index, point: value.location)
+                if hypot(value.translation.width, value.translation.height) < 4 {
+                    slot = index
+                } else if let at = origin(input) {
+                    commit(index, at)
+                } else if !reduced {
+                    let c = center(input)
+                    returning = Drag(index: index, point: CGPoint(x: c.x - value.startLocation.x, y: c.y - value.startLocation.y))
+                }
             })
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(language.fitTitle + " \(index+1)")
@@ -159,14 +282,33 @@ struct FitView: View {
     }
 
     private func commit(_ index: Int, _ at: Int) {
+        guard !paused, let move = game.preview(index, at: at), let piece = game.rack[index] else { return }
         let old = game.score
-        guard let lines = game.place(index, at: at) else { return }
-        lastGain = lines > 0 ? game.score - old : 0
-        best = max(best, game.score)
-        slot = game.rack.firstIndex(where: { $0 != nil }) ?? 0
-        ArcadeFeedback.click()
-        if lines > 0 { audio.interfaceCue(lines > 1 ? .star : .assemble) }
+        let unit = boardFrame.width / 8
+        var sparks: [SideBurst.Spark] = []
+        for i in game.board.indices where move.clears(i) || move.cells.contains(i) {
+            let p = CGPoint(x: (CGFloat(i%8)+0.5)*unit, y: (CGFloat(i/8)+0.5)*unit)
+            sparks.append(.init(point: p, tint: (game.board[i] ?? piece.color).sparkTint))
+        }
+        let newTray = game.rack.compactMap { $0 }.count == 1
+        var next = game
+        guard let lines = next.place(index, at: at) else { return }
+        let trophy = !record && best > 0 && next.score > best
+        withAnimation(reduced ? nil : .spring(response: 0.27, dampingFraction: 0.65)) {
+            game = next
+            lastGain = game.score - old
+            best = max(best, game.score)
+            record = record || trophy
+            slot = game.rack.firstIndex(where: { $0 != nil }) ?? 0
+            if newTray { refill += 1 }
+            effects = Effects(move: move, sparks: sparks, trophy: trophy)
+        }
+        closing = next.over
         save()
+        if lines > 0 || trophy {
+            SideImpact.hit(lines > 1 || trophy ? 1 : 0.7)
+            audio.interfaceCue(trophy ? .themeUnlock : (lines > 1 || game.combo > 1 ? .star : .assemble))
+        } else { ArcadeFeedback.click() }
     }
 
     private func save() {

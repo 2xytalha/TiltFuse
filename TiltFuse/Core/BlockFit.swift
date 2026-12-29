@@ -54,22 +54,56 @@ struct BlockFit: Codable, Equatable, Sendable {
         return Int((seed >> 32) % UInt64(count))
     }
 
-    @discardableResult
-    mutating func place(_ slot: Int, at origin: Int) -> Int? {
-        guard let cells = targets(slot, at: origin), let piece = rack[slot] else { return nil }
-        for i in cells { board[i] = piece.color }
-        rack[slot] = nil
-        var lines = 0
-        var cleared = Set<Int>()
-        for n in 0..<8 {
-            let row = (0..<8).map { n * 8 + $0 }
-            let column = (0..<8).map { $0 * 8 + n }
-            for line in [row, column] where line.allSatisfy({ board[$0] != nil }) {
-                cleared.formUnion(line)
-                lines += 1
+    // Fractional top-left cell. Search only the nearest neighbours and never
+    // pull a piece from the tray or across an occupied cell into another slot.
+    func snap(_ slot: Int, x: Double, y: Double) -> Int? {
+        guard (-1...8).contains(x), (-1...8).contains(y) else { return nil }
+        var nearest: Int?
+        var radiusSquared = 0.85 * 0.85
+        for row in Int(y.rounded(.down))...Int(y.rounded(.up)) where (0..<8).contains(row) {
+            for col in Int(x.rounded(.down))...Int(x.rounded(.up)) where (0..<8).contains(col) {
+                let dx = Double(col) - x
+                let dy = Double(row) - y
+                let distance = dx * dx + dy * dy
+                let origin = row * 8 + col
+                if distance < radiusSquared && targets(slot, at: origin) != nil {
+                    nearest = origin
+                    radiusSquared = distance
+                }
             }
         }
-        for i in cleared { board[i] = nil }
+        return nearest
+    }
+
+    struct Placement {
+        let cells: [Int]
+        let rows: [Int]
+        let columns: [Int]
+        var lines: Int { rows.count + columns.count }
+        func clears(_ index: Int) -> Bool {
+            rows.contains(index / 8) || columns.contains(index % 8)
+        }
+    }
+
+    // The ghost and the committed move use the same line detection.
+    func preview(_ slot: Int, at origin: Int) -> Placement? {
+        guard let cells = targets(slot, at: origin) else { return nil }
+        func occupied(_ i: Int) -> Bool { board[i] != nil || cells.contains(i) }
+        let rows = (0..<8).filter { y in (0..<8).allSatisfy { occupied(y * 8 + $0) } }
+        let columns = (0..<8).filter { x in (0..<8).allSatisfy { occupied($0 * 8 + x) } }
+        return Placement(cells: cells, rows: rows, columns: columns)
+    }
+
+    @discardableResult
+    mutating func place(_ slot: Int, at origin: Int) -> Int? {
+        guard let move = preview(slot, at: origin), let piece = rack[slot] else { return nil }
+        let cells = move.cells
+        let lines = move.lines
+        for i in cells { board[i] = piece.color }
+        rack[slot] = nil
+        if lines > 0 {
+            for i in board.indices where move.clears(i) { board[i] = nil }
+        }
         combo = lines > 0 ? min(8, combo + 1) : 0
         score = min(1_000_000_000, score + cells.count + 10 * lines * (lines + combo - 1))
         if rack.allSatisfy({ $0 == nil }) {
