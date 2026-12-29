@@ -273,7 +273,11 @@ struct CollectionView: View {
             Button {
                 ArcadeFeedback.click()
                 store.equip(item)
+                #if UNSIGNED_PREVIEW
+                audio.audition(store)
+                #else
                 audio.select(store.progress)
+                #endif
             } label: {
                 GlossyLabel(language(selected ? .themeSelected : .themeEquip), icon: .check, iconSize: 18)
                     .font(.system(.subheadline, design: .rounded, weight: .heavy))

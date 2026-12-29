@@ -38,6 +38,15 @@ final class AudioManager {
 
     private var sampleTimeout: Task<Void, Never>?
 
+    #if UNSIGNED_PREVIEW
+    func audition(_ store: CollectionStore) {
+        guard case .music(let track) = store.wearing(.music),
+              case .sound(let effect) = store.wearing(.sounds) else { return }
+        stopSample()
+        channel.send { $0.select(track, effect) }
+    }
+    #endif
+
     func select(_ progress: CollectionProgress) {
         stopSample()
         channel.send { [track = progress.musicPack, effect = progress.soundPack] in

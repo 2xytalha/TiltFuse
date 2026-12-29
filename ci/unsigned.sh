@@ -13,6 +13,9 @@ for config in Debug Release; do
 done
 app="$work/dd/Build/Products/Release-iphoneos/TiltFuse.app"
 test -x "$app/TiltFuse"
+strings "$app/TiltFuse" > "$work/symbols.txt"
+grep -F "Unlock all and apply" "$work/symbols.txt" >/dev/null
+for file in marimba.m4a orbit.m4a bubble.wav wood.wav; do cmp "TiltFuse/Resources/$file" "$app/$file"; done
 test -s "$app/PrivacyInfo.xcprivacy"
 test -s "$app/Assets.car"
 expected_bundle="$(awk -F ' = ' '/^PRODUCT_BUNDLE_IDENTIFIER = / {print $2}' Config/Base.xcconfig)"

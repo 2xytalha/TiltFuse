@@ -876,7 +876,7 @@ struct GameRoot: View {
             VStack(spacing: 10) {
                 RushHeader(title: language(.settings), symbol: "gearshape.fill", accent: TiltFuseColors.rushBlue)
                 #if UNSIGNED_PREVIEW
-                PreviewControls(menu: menuUX, collection: manager.collection, career: manager.career)
+                PreviewControls(audio: manager.audio, menu: menuUX, collection: manager.collection, career: manager.career)
                 #endif
                 MenuAction(CloudCopy.title.text(language), symbol: "icloud.fill", primary: false) {
                     settingsCloud = true

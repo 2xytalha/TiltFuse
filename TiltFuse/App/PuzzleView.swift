@@ -64,11 +64,18 @@ struct PuzzleView: View {
         level = index
     }
 
+    private func accessible(_ index: Int) -> Bool {
+        #if UNSIGNED_PREVIEW
+        if collection.previewUnlocked { return true }
+        #endif
+        return index == 0 || collection.progress.solvedPuzzles.contains(index - 1)
+    }
+
     private var levels: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 74), spacing: 12)], spacing: 14) {
             ForEach(Puzzle.levels.indices, id: \.self) { i in
                 let solved = collection.progress.solvedPuzzles
-                let locked = i > 0 && !solved.contains(i - 1)
+                let locked = !accessible(i)
                 Button { start(i) } label: {
                     VStack {
                         Text(String(i + 1)).font(.title2.weight(.black))
@@ -111,7 +118,7 @@ struct PuzzleView: View {
                     column(lane, level: i)
                 }
             }.padding(10).arcadeCard(24, fill: TiltFuseColors.dailyInk, accent: TiltFuseColors.iris)
-            if game.won && Puzzle.levels.indices.contains(i+1) && collection.progress.solvedPuzzles.contains(i) {
+            if game.won && Puzzle.levels.indices.contains(i+1) && accessible(i+1) {
                 MenuAction(language(.level, String(i+2)), symbol: "arrow.right", primary: true) { start(i+1) }
             }
             MenuAction(language(.retry), symbol: "arrow.counterclockwise", primary: !game.won) { start(i) }
