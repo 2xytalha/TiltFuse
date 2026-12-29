@@ -208,54 +208,6 @@ extension CareerTitle {
                 "Maître",
                 "マスター",
                 "Mestre")
-        case .chainTen:
-            row("First Links",
-                "İlk Halkalar",
-                "Primeros eslabones",
-                "Erste Glieder",
-                "Premiers maillons",
-                "最初の鎖",
-                "Primeiros elos")
-        case .chainMaster:
-            row("Chain Master",
-                "Zincir Ustası",
-                "Maestro de cadenas",
-                "Kettenmeister",
-                "Maître des chaînes",
-                "チェーンマスター",
-                "Mestre das correntes")
-        case .beatThousand:
-            row("Find the Beat",
-                "Ritmi Yakala",
-                "Siente el ritmo",
-                "Im Takt",
-                "En rythme",
-                "リズムに乗って",
-                "Entre no ritmo")
-        case .beatMaster:
-            row("Perfect Tempo",
-                "Kusursuz Tempo",
-                "Tempo perfecto",
-                "Perfektes Tempo",
-                "Tempo parfait",
-                "完璧なテンポ",
-                "Ritmo perfeito")
-        case .mergeRank:
-            row("On the Board",
-                "Sıralama Barajı",
-                "En la tabla",
-                "In der Rangliste",
-                "Au classement",
-                "ランクイン",
-                "Na classificação")
-        case .mergeCrown:
-            row("Merge Crown",
-                "Birleşme Tacı",
-                "Corona de fusión",
-                "Fusionskrone",
-                "Couronne de fusion",
-                "合体の王冠",
-                "Coroa da fusão")
         case .rushLegend:
             row("Rush Legend",
                 "Rush Efsanesi",
