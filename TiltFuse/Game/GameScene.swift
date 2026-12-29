@@ -284,11 +284,12 @@ final class GameScene: SKScene {
             badge.addChild(icon)
             node.addChild(badge)
             if restoredID == nil && id.rawValue <= 28 {
-                let hint = SKLabelNode(text: kind == .pulse ? "◎  →  ◉  ×3" : "↔  →  ▪ ▪ ▪")
+                let hint = SKLabelNode(fontNamed: "AvenirNext-Bold")
                 hint.fontSize = 24
+                localize(hint, width: 288) { $0.relayTip(kind) }
                 hint.position.y = -size.height * 0.21
                 hint.zPosition = 103
-                let plate = SKShapeNode(rectOf: CGSize(width: 180, height: 42), cornerRadius: 18)
+                let plate = SKShapeNode(rectOf: CGSize(width: 310, height: 42), cornerRadius: 18)
                 plate.fillColor = .black
                 plate.position.y = 9
                 plate.zPosition = -1
@@ -1635,10 +1636,10 @@ final class GameScene: SKScene {
             let poses = blocks.mapValues { BlastPose(center: PlayVector(x: Double($0.position.x), y: Double($0.position.y)), angle: 0) }
             var sources = matched.union(extra)
             for _ in 0..<2 {
-                for id in sources.sorted() {
+                for id in sources.sorted().filter({ Relay.kind($0, mode: manager.mode) != nil }).prefix(2) {
                     guard let kind = Relay.kind(id, mode: manager.mode), let block = blocks[id] else { continue }
                     triggered = true
-                    showShockwave(at: block.position, color: kind == .pulse ? .cyan : .yellow)
+                    showShockwave(at: block.position, color: kind == .pulse ? .cyan : .yellow, relay: kind)
                 }
                 sources = Relay.wave(sources, poses: poses, mode: manager.mode, excluding: matched.union(extra))
                 ripple.formUnion(sources)
@@ -1754,11 +1755,11 @@ final class GameScene: SKScene {
         }
     }
 
-    private func showShockwave(at origin: CGPoint, color: SKColor) {
+    private func showShockwave(at origin: CGPoint, color: SKColor, relay: Relay? = nil) {
         if !reduceMotion {
             let radius = hypot(max(origin.x, size.width - origin.x), max(origin.y, size.height - origin.y))
             for i in 0..<2 {
-                let ring = SKShapeNode(circleOfRadius: radius)
+                let ring = relay == .beam ? SKShapeNode(rectOf: CGSize(width: size.width * 2, height: 52), cornerRadius: 22) : SKShapeNode(circleOfRadius: relay == .pulse ? 100 : radius)
                 ring.position = origin
                 ring.zPosition = 24
                 ring.strokeColor = i == 0 ? .white : color

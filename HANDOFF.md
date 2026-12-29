@@ -5,3 +5,5 @@ Son doğrulanan temel 747fd25. Önce ROADMAP-1.5.0.md ve DEVELOPMENT_STATUS.md b
 Plan kaydedildi. Faz 1 sırada. 747fd25 üç iş başarılı https://github.com/2xytalha/TiltFuse/actions/runs/52416091742 . Cihaz, CloudKit ve Game Center canlı testleri bekliyor.
 
 Faz 1 uygulandı. MatchReward, GameScene, GameManager ve CoreChecks değişti. Python kontrolleri geçti. Swift doğrulamasından sonra bulmaca.
+
+385a556 Core ve başarımlar geçti https://github.com/2xytalha/TiltFuse/actions/runs/52420955036 . İpuçları, sınırlı görsel efekt ve Android vektörü eklendi. Sonraki adım bulmaca.

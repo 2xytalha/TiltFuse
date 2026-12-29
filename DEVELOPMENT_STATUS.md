@@ -1,4 +1,7 @@
 # 1.5.0 · release/1.5.0
+385a556 Core ve başarımlar geçti https://github.com/2xytalha/TiltFuse/actions/runs/52420955036 . İpuçları, sınırlı görsel efekt ve Android vektörü eklendi. Sonraki adım bulmaca.
+
+# 1.5.0 · release/1.5.0
 Faz 1 uygulandı. MatchReward, GameScene, GameManager ve CoreChecks değişti. Python kontrolleri geçti. Swift doğrulamasından sonra bulmaca.
 
 # 1.5.0 · release/1.5.0
