@@ -133,6 +133,11 @@ extension GameRoot {
         UserDefaults.standard.set(true, forKey: "qa.board")
         await settle(650)
         capture("puzzle-board")
+        sidePaused = true
+        await settle(550)
+        capture("chain-pause")
+        sidePaused = false
+        await settle(280)
         UserDefaults.standard.set(1, forKey: "qa.play")
         await settle(850)
         capture("chain-retry")
@@ -143,6 +148,16 @@ extension GameRoot {
         UserDefaults.standard.set(3, forKey: "qa.play")
         await settle(1000)
         capture("chain-map")
+        UserDefaults.standard.set(4, forKey: "qa.play")
+        await settle(1750)
+        UserDefaults.standard.set(5, forKey: "qa.play")
+        await settle(1950)
+        precondition(manager.collection.progress.solvedPuzzles.contains(3))
+        capture("chain-warning")
+        UserDefaults.standard.set(6, forKey: "qa.play")
+        await settle(1100)
+        capture("chain-hard")
+        checkpoint("PASS Chain Rush stage 4 win and upcoming hard stage 5")
         checkpoint("PASS symbol toggle, pause, retry, cascade, unlock and persistent puzzle progress")
         sideGame = .fit
         await settle(800)
@@ -150,6 +165,12 @@ extension GameRoot {
         let savedFit = BlockFit.restore(UserDefaults.standard.data(forKey: BlockFit.saveKey))
         precondition(savedFit?.score == 3 && savedFit?.board[9] == .orange)
         capture("fit")
+        sidePaused = true
+        await settle(550)
+        capture("beat-pause")
+        sidePaused = false
+        await settle(360)
+        precondition(BlockFit.restore(UserDefaults.standard.data(forKey: BlockFit.saveKey)) == savedFit)
         sideGame = nil
         await settle(550)
         for file in ["orbit.m4a", "marimba.m4a", "bubble.wav", "wood.wav"] {

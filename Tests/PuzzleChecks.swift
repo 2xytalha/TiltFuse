@@ -21,7 +21,56 @@ enum PuzzleChecks {
             [0, 3, 2, 0, 1, 3],
             [3, 0, 1, 1, 1, 2],
             [0, 0, 1, 0, 0, 1],
+            [0, 1, 0, 2],
+            [1, 1, 0, 2, 3],
+            [0, 2, 0, 2, 1],
+            [0, 1, 0, 2, 2, 0],
+            [0, 1, 3, 2, 2, 3],
+            [2, 0, 3],
+            [0, 3, 3, 1, 2],
+            [3, 4, 0, 0, 0],
+            [2, 3, 0, 0],
+            [1, 2, 2, 1, 2, 3],
+            [2, 0, 3, 0, 3, 4],
+            [0, 2, 2, 3],
+            [3, 3, 0, 1, 3],
+            [2, 2, 0, 3, 0, 1],
+            [3, 3, 2, 0, 0, 1],
+            [1, 3, 3, 0, 0, 0, 2],
+            [0, 1, 2, 1],
+            [0, 1, 0, 0, 0, 3],
+            [0, 3, 2, 1, 1, 3],
+            [3, 0, 1, 2, 3],
+            [2, 1, 1, 2, 2, 0, 3],
+            [0, 1, 0, 0, 1, 4, 0],
+            [3, 1, 1, 0],
+            [0, 1, 2, 1, 0, 1, 2],
+            [1, 4, 3, 0, 4, 0],
+            [0, 3, 4, 0, 1, 1],
+            [1, 1, 1, 0, 1, 0, 0, 3],
+            [1, 1, 0, 2, 2],
+            [2, 1, 3, 1, 3, 2, 0],
+            [3, 0, 1, 2, 1, 2],
+            [1, 1, 1, 0, 2],
+            [1, 2, 0, 0, 1, 3, 3],
+            [3, 3, 2, 3, 3, 4, 3],
+            [1, 0, 1, 2, 3],
+            [1, 0, 3, 0, 1, 1, 2],
+            [0, 1, 1, 3, 0, 3, 2, 3],
+            [0, 1, 3, 4, 1, 1, 3],
+            [2, 3, 2, 3, 3, 4, 4],
+            [1, 2, 2, 1, 0],
+            [1, 2, 0, 3, 1, 0, 2, 2],
+            [0, 3, 1, 1, 2, 3, 2],
+            [1, 0, 3, 1, 0, 0, 0],
         ]
+        precondition(Puzzle.levels.count == 60 && !Puzzle.isHard(-1) && !Puzzle.isHard(60))
+        for i in Puzzle.levels.indices where Puzzle.isHard(i) {
+            precondition(!Puzzle.isHard(i-1) && !Puzzle.isHard(i+1))
+            if i >= 18 && i+1 < Puzzle.levels.count {
+                precondition(Puzzle.levels[i+1].queue.count < Puzzle.levels[i].queue.count)
+            }
+        }
         precondition(solutions.count == Puzzle.levels.count)
         var wallet = CollectionProgress(date: .now)
         let legacy = Data(#"{"day":20261221,"stars":0,"selected":"classic","counters":[]}"#.utf8)
@@ -55,6 +104,7 @@ enum PuzzleChecks {
             let data = try! JSONEncoder().encode(wallet)
             let copy = try! JSONDecoder().decode(CollectionProgress.self, from: data)
             wallet.merge(copy)
+            if i == 17 { wallet = copy; precondition(wallet.solvedPuzzles == Set(0..<18)) }
             precondition(wallet.stars == i + 1 && wallet == copy)
         }
         var failed = Puzzle.levels[0]

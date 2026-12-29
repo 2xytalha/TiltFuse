@@ -74,6 +74,19 @@ inject('PuzzleView', '.onDisappear { resetAnimation() }', """
             } else if step == 3 {
                 precondition(chips.allSatisfy { $0.isEmpty } && animation == nil)
                 back()
+            } else if step == 4 {
+                collection.solvePuzzle(1)
+                collection.solvePuzzle(2)
+                start(3)
+                precondition(level == 3)
+                drop(0)
+            } else if step == 5 {
+                precondition(animation == nil && !game.finished)
+                drop(2)
+                precondition(game.won && Puzzle.isHard(4))
+            } else if step == 6 {
+                precondition(animation == nil)
+                back()
             }
         }
 """)
@@ -83,10 +96,14 @@ inject('FitView', '.onAppear { slot = game.rack.firstIndex(where: { $0 != nil })
             try? await Task.sleep(for: .milliseconds(180))
             guard !Task.isCancelled else { return }
             precondition(boardFrame.width > 0)
-            let point = CGPoint(x: boardFrame.minX + boardFrame.width/8,
-                                y: boardFrame.minY + boardFrame.width/8 + boardFrame.width/7)
-            let input = Drag(index: 0, point: point)
+            let unit = boardFrame.width/8
+            let point = CGPoint(x: boardFrame.minX + unit, y: boardFrame.minY + unit)
+            let lift = point.y - center(Drag(index: 0, point: point)).y
+            precondition(lift >= unit * 1.38 + 14.99)
+            let input = Drag(index: 0, point: CGPoint(x: point.x, y: point.y + lift))
             precondition(origin(input) == 0)
+            let bottom = CGPoint(x: boardFrame.maxX - unit, y: boardFrame.maxY - unit + lift)
+            precondition(origin(Drag(index: 0, point: bottom)) == 54)
             pause()
             commit(0, 0)
             precondition(paused && game.score == 0)
@@ -170,7 +187,7 @@ while read -r family runtime model <&3; do
     echo "::error::The catalog and mission screenshots are identical"
     exit 1
   fi
-  for pair in "games fit" "collection fields" "puzzles puzzle-board"; do
+  for pair in "games fit" "collection fields" "puzzles puzzle-board" "fit beat-pause" "puzzle-board chain-pause" "chain-win chain-warning"; do
     read -r a b <<< "$pair"
     test -s "$folder/$a.png" && test -s "$folder/$b.png" || exit 1
     if cmp -s "$folder/$a.png" "$folder/$b.png"; then exit 1; fi

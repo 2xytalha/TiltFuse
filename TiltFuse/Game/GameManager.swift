@@ -245,7 +245,7 @@ final class GameManager: ObservableObject {
 
     @discardableResult
     func resolve(sizes: [Int], cleared: Int, at time: Double, elapsed: Double,
-                 frenzy: Bool = false, relay: Bool = false) -> Int64 {
+                 frenzy: Bool = false) -> Int64 {
         guard !isGameOver, !expireTimedRound(at: elapsed) else { return 0 }
         let points = scoring.resolve(sizes: sizes, cleared: cleared, at: time, difficulty: difficulty,
                                      frenzy: mode == .blitz && frenzy)
@@ -256,7 +256,7 @@ final class GameManager: ObservableObject {
             updateTimeLeft(at: elapsed)
         }
         if points > 0 {
-            let event = MissionEvent.resolution(sizes: sizes, extra: cleared, chain: scoring.multiplier, mode: mode, relay: relay)
+            let event = MissionEvent.resolution(sizes: sizes, extra: cleared, chain: scoring.multiplier, mode: mode)
             careerRound.record(event)
             if let reward = collection.record(event) { grant(reward) }
         }
@@ -264,11 +264,11 @@ final class GameManager: ObservableObject {
         return points
     }
 
-    func playMatchFeedback(sizes: [Int], relay: Bool = false) -> Int {
-        let largestCluster = max(sizes.max() ?? 3, relay ? 4 : 3)
+    func playMatchFeedback(sizes: [Int]) -> Int {
+        let largestCluster = sizes.max() ?? 3
         let level = JuiceTuning.popLevel(blockCount: largestCluster, multiplier: multiplier)
         audio.pop(reward: MatchReward(sizes: sizes, multiplier: multiplier), chain: multiplier)
-        if relay || sizes.contains(4) || (weekly?.tripleBlast == true && sizes.contains(3)) { audio.cue(.crossBlast) }
+        if sizes.contains(4) || (weekly?.tripleBlast == true && sizes.contains(3)) { audio.cue(.crossBlast) }
         haptics.pop(level: level)
         return level
     }

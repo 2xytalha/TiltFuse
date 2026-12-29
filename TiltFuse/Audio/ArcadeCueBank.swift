@@ -8,6 +8,7 @@ final class ArcadeCueBank {
     private var ends: [ArcadeCue: TimeInterval] = [:]
     private var melodyReadyAt: TimeInterval = 0
     private var prepared = false
+    private var beatReady = false
 
     private let interface: Bool
 
@@ -16,7 +17,17 @@ final class ArcadeCueBank {
     func prepare() {
         guard !prepared else { return }
         prepared = true
-        for cue in ArcadeCue.allCases where cue.interface == interface {
+        load(ArcadeCue.allCases.filter { $0.interface == interface && !$0.blockBeat })
+    }
+
+    func prepareBeat() {
+        guard interface && !beatReady else { return }
+        beatReady = true
+        load(ArcadeCue.allCases.filter { $0.blockBeat })
+    }
+
+    private func load(_ cues: [ArcadeCue]) {
+        for cue in cues {
             guard let player = try? AVAudioPlayer(data: cue.waveform()) else { continue }
             if cue == .toss { player.enableRate = true }
             _ = player.prepareToPlay()

@@ -25,8 +25,8 @@ enum CollectionChecks {
         precondition(Set(progress.missions.map(\.metric)).count == 3)
         precondition(DailyMission.list(day: progress.day) == progress.missions)
 
-        let pulse = MissionEvent.resolution(sizes: [3], extra: 3, chain: 2, relay: true)
-        precondition(pulse.specials == 1 && pulse.blocks == 6 && pulse.combos == 1 && pulse.crosses == 0)
+        let pulse = MissionEvent.resolution(sizes: [3], extra: 0, chain: 2)
+        precondition(pulse.specials == 0 && pulse.blocks == 3 && pulse.combos == 1 && pulse.crosses == 0)
         let match = MissionEvent.resolution(sizes: [3, 4, 5], extra: 7, chain: 2)
         precondition(match.matches == 3 && match.blocks == 19 && match.specials == 1 && match.combos == 1)
         precondition(match.crosses == 1 && match.clears == 1 && match.peak == 2)

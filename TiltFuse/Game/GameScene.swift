@@ -271,33 +271,6 @@ final class GameScene: SKScene {
         let node = BlockNode(id: id, color: color, theme: theme, symbols: symbols)
         node.position = position
         node.zPosition = 1
-        if let mode = manager?.mode, let kind = Relay.kind(id, mode: mode) {
-            let badge = SKShapeNode(circleOfRadius: 13)
-            badge.position = CGPoint(x: 17, y: 17)
-            badge.zPosition = 5
-            badge.fillColor = .black
-            badge.strokeColor = kind == .pulse ? .cyan : .yellow
-            badge.lineWidth = 2
-            let icon = SKLabelNode(text: kind.glyph)
-            icon.fontSize = 19
-            icon.verticalAlignmentMode = .center
-            badge.addChild(icon)
-            node.addChild(badge)
-            if restoredID == nil && id.rawValue <= 28 {
-                let hint = SKLabelNode(fontNamed: "AvenirNext-Bold")
-                hint.fontSize = 24
-                localize(hint, width: 288) { $0.relayTip(kind) }
-                hint.position.y = -size.height * 0.21
-                hint.zPosition = 103
-                let plate = SKShapeNode(rectOf: CGSize(width: 310, height: 42), cornerRadius: 18)
-                plate.fillColor = .black
-                plate.position.y = 9
-                plate.zPosition = -1
-                hint.addChild(plate)
-                boardCamera.addChild(hint)
-                hint.run(.sequence([.wait(forDuration: 2), .fadeOut(withDuration: 0.2), .removeFromParent()]))
-            }
-        }
         blocks[id] = node
         matchScanner.invalidate()
         if incoming, let body = node.physicsBody {
@@ -1618,7 +1591,7 @@ final class GameScene: SKScene {
         }
         let reward = MatchReward(sizes: sizes, multiplier: manager.multiplier)
         let matched = Set(valid.flatMap { $0.map(\.id) })
-        var extra: Set<BlockID>
+        let extra: Set<BlockID>
         if reward.boardClear {
             extra = Set(blocks.keys).subtracting(matched)
         } else if crosses.isEmpty {
@@ -1630,32 +1603,15 @@ final class GameScene: SKScene {
             }
             extra = reward.extraBlocks(poses: poses, matched: matched, crosses: crosses)
         }
-        var ripple = Set<BlockID>()
-        var triggered = false
-        if !reward.boardClear && matched.union(extra).contains(where: { Relay.kind($0, mode: manager.mode) != nil }) {
-            let poses = blocks.mapValues { BlastPose(center: PlayVector(x: Double($0.position.x), y: Double($0.position.y)), angle: 0) }
-            var sources = matched.union(extra)
-            for _ in 0..<2 {
-                for id in sources.sorted().filter({ Relay.kind($0, mode: manager.mode) != nil }).prefix(renderBudget == .full ? 2 : 1) {
-                    guard let kind = Relay.kind(id, mode: manager.mode), let block = blocks[id] else { continue }
-                    triggered = true
-                    showShockwave(at: block.position, color: kind == .pulse ? .cyan : .yellow, relay: kind)
-                }
-                sources = Relay.wave(sources, poses: poses, mode: manager.mode, excluding: matched.union(extra))
-                ripple.formUnion(sources)
-                extra.formUnion(sources)
-                if sources.isEmpty { break }
-            }
-        }
         let retired = matched.union(extra)
         let previousBonus = manager.blitz.bonusSeconds
         let frenzy = bonuses.isActive(.frenzy, at: clock.activeTime)
         manager.resolve(sizes: sizes, cleared: extra.count, at: clock.time, elapsed: clock.elapsed,
-                        frenzy: frenzy, relay: triggered)
+                        frenzy: frenzy)
         let boostedBonus = reward.bonus(count: extra.count) * manager.lastScoreBoost
         let earnedTime = manager.blitz.bonusSeconds - previousBonus
         if earnedTime > 0, manager.blitz.fever == 0 { showFever(earnedTime: earnedTime) }
-        let level = manager.playMatchFeedback(sizes: sizes, relay: triggered)
+        let level = manager.playMatchFeedback(sizes: sizes)
         cameraShake.begin(level: level, reduceMotion: reduceMotion)
         if let hold, retired.contains(hold.id) {
             self.hold = nil
@@ -1683,7 +1639,7 @@ final class GameScene: SKScene {
             guard let block = blocks.removeValue(forKey: id) else { continue }
             let distance = hypot(block.position.x - source.x, block.position.y - source.y)
             let delay = reward.boardClear && !reduceMotion ? 0.32 * Double(distance / hypot(size.width, size.height)) : 0
-            retire(block, delay: ripple.contains(id) && !reduceMotion ? 0.09 : delay, level: level)
+            retire(block, delay: delay, level: level)
         }
         matchScanner.invalidate()
         var bonus = reward.boardClear ? 0 : boostedBonus
@@ -1755,11 +1711,11 @@ final class GameScene: SKScene {
         }
     }
 
-    private func showShockwave(at origin: CGPoint, color: SKColor, relay: Relay? = nil) {
+    private func showShockwave(at origin: CGPoint, color: SKColor) {
         if !reduceMotion {
             let radius = hypot(max(origin.x, size.width - origin.x), max(origin.y, size.height - origin.y))
             for i in 0..<(renderBudget == .full ? 2 : 1) {
-                let ring = relay == .beam ? SKShapeNode(rectOf: CGSize(width: size.width * 2, height: 52), cornerRadius: 22) : SKShapeNode(circleOfRadius: relay == .pulse ? 100 : radius)
+                let ring = SKShapeNode(circleOfRadius: radius)
                 ring.position = origin
                 ring.zPosition = 24
                 ring.strokeColor = i == 0 ? .white : color

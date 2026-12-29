@@ -51,7 +51,7 @@ struct MissionEvent: Sendable {
     let peak: Int
     let mode: GameMode
 
-    static func resolution(sizes: [Int], extra: Int, chain: Int, mode: GameMode = .endless, relay: Bool = false) -> Self {
+    static func resolution(sizes: [Int], extra: Int, chain: Int, mode: GameMode = .endless) -> Self {
         var matches = 0, blocks = 0, crosses = 0, clears = 0
         for size in sizes where size >= 3 {
             matches = min(10_000, matches + 1)
@@ -60,7 +60,7 @@ struct MissionEvent: Sendable {
             if size >= 5 { clears = 1 }
         }
         if matches > 0 { blocks = min(10_000, blocks + min(10_000, max(0, extra))) }
-        return Self(matches: matches, blocks: blocks, specials: crosses + clears > 0 || (relay && matches > 0) ? 1 : 0,
+        return Self(matches: matches, blocks: blocks, specials: crosses + clears > 0 ? 1 : 0,
                     combos: matches > 0 && chain >= 2 ? 1 : 0, rounds: 0, crosses: crosses,
                     clears: clears, peak: matches > 0 ? max(0, chain) : 0, mode: mode)
     }

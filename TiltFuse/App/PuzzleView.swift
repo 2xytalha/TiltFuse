@@ -16,13 +16,14 @@ struct PuzzleView: View {
     let audio: AudioManager
     let language: GameLanguage
     let symbols: Bool
+    @Binding var paused: Bool
+    let preferences: SidePreferences
     let close: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var level: Int?
     @State private var game = Puzzle.levels[0]
     @State private var earned = false
     @Environment(\.scenePhase) private var phase
-    @State private var paused = false
     @State private var animation: Task<Void, Never>?
     @State private var chips: [[Chip]] = []
     @State private var flashing = Set<Puzzle.Cell>()
@@ -94,7 +95,10 @@ struct PuzzleView: View {
         .frame(maxWidth: 540).frame(maxWidth: .infinity)
         .disabled(paused).accessibilityHidden(paused)
         .overlay {
-            if paused, let level { SidePause(resume: resume, restart: { start(level) }) }
+            if paused, let level {
+                SidePause(round: .chain(index: level, moves: game.queue.count), preferences: preferences,
+                          resume: resume, restart: { start(level) }, map: back)
+            }
         }
         .fontDesign(.rounded).foregroundStyle(TiltFuseColors.ink)
         .accessibilityAction(.escape) { if paused { resume() } else { back() } }
@@ -123,7 +127,7 @@ struct PuzzleView: View {
 
     private func point(_ i: Int, width: CGFloat) -> CGPoint {
         let t = Double(i) * .pi / 3 - 1.1
-        return CGPoint(x: width * (0.5 + 0.28 * CGFloat(sin(t))),
+        return CGPoint(x: width/2 + min(width * 0.28, max(0, width/2 - 77)) * CGFloat(sin(t)),
                        y: CGFloat(Puzzle.levels.count - 1 - i) * 102 + 68)
     }
 
@@ -182,6 +186,7 @@ struct PuzzleView: View {
         let solved = collection.progress.solvedPuzzles.contains(i)
         let available = accessible(i)
         let active = !solved && i == current
+        let hard = Puzzle.isHard(i)
         let paint: [Color] = solved ? [.mint, TiltFuseColors.mint] :
             available ? [.yellow, .orange] : [Color(red: 0.66, green: 0.72, blue: 1), Color(red: 0.31, green: 0.36, blue: 0.68)]
         return Button {
@@ -193,7 +198,7 @@ struct PuzzleView: View {
                     Image("FutureLock").resizable().scaledToFit().frame(width: 26, height: 30)
                 }
                 Text(String(i+1)).font(.system(size: active ? 39 : 31, weight: .black, design: .rounded))
-                    .foregroundStyle(.white).shadow(color: TiltFuseColors.ink, radius: 1, y: 2)
+                    .foregroundStyle(.white)
                 if active || solved {
                     Image(active ? "DockPlay" : "GlossyIconCheck").resizable().scaledToFit().frame(width: 28, height: 28)
                 }
@@ -206,8 +211,26 @@ struct PuzzleView: View {
         }
         .scaleEffect(unlocked == i && active && !reduced ? 0.72 : 1)
         .buttonStyle(ArcadePressStyle(cornerRadius: 38)).disabled(!available)
-        .accessibilityLabel(language(.level, String(i+1)))
+        .overlay(alignment: .top) {
+            if hard {
+                difficultyBadge(language(.hard))
+                    .frame(maxWidth: 128)
+                    .offset(y: -17).allowsHitTesting(false)
+            }
+        }
+        .accessibilityLabel(language(.level, String(i+1)) + (hard ? ", " + language(.hard) : ""))
         .accessibilityValue(solved ? language(.complete) : "")
+    }
+
+    private func difficultyBadge(_ label: String) -> some View {
+        GlossyLabel(label, icon: .flame, iconSize: 19, spacing: 4)
+            .font(.system(.caption, design: .rounded, weight: .black))
+            .lineLimit(1).minimumScaleFactor(0.65).foregroundStyle(.white)
+            .padding(.horizontal, 10).padding(.vertical, 3)
+            .background(LinearGradient(colors: [Color(red: 0.82, green: 0.21, blue: 0.06),
+                                               Color(red: 0.63, green: 0.04, blue: 0.19)],
+                                       startPoint: .top, endPoint: .bottom), in: Capsule())
+            .overlay(Capsule().strokeBorder(.white, lineWidth: 1.6))
     }
 
     private func tile(_ color: BlockColor, side: CGFloat) -> some View {
@@ -270,7 +293,7 @@ struct PuzzleView: View {
 
     private func queue(_ width: CGFloat, finished: Bool) -> some View {
         let urgent = game.queue.count <= 2 && !finished
-        let tileSize = min(30, (width - 107)/6)
+        let tileSize = min(30, (width - 107)/CGFloat(max(6, game.queue.count)))
         return HStack(spacing: 3) {
             if game.queue.isEmpty {
                 GlossyArtImage(finished && game.won ? .check : .star, size: 30)
@@ -297,11 +320,15 @@ struct PuzzleView: View {
             if earned {
                 GlossyLabel("+1", icon: .star, iconSize: 52)
                     .font(.system(.largeTitle, design: .rounded, weight: .black))
-                    .foregroundStyle(.white).shadow(color: .orange, radius: 6)
+                    .foregroundStyle(.white)
             }
             GlossyLabel(language(game.won ? .complete : .gameOver), icon: game.won ? .trophy : .refresh, iconSize: 30)
                 .font(.system(.title2, design: .rounded, weight: .black))
                 .padding(14).arcadeCard(22, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
+            if game.won, let level, Puzzle.isHard(level + 1) {
+                difficultyBadge(language.nextStage + " · " + language(.hard))
+                    .padding(.top, 6)
+            }
         }
         .transition(reduced ? .identity : .scale(scale: 0.35).combined(with: .opacity))
     }

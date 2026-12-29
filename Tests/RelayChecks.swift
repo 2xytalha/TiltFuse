@@ -1,29 +1,19 @@
-enum RelayChecks {
+// Regression for IDs once used by the experimental pulse and beam rules.
+enum OrdinaryBlockChecks {
     static func run() {
-        func id(_ n: Int) -> BlockID { BlockID(rawValue: UInt64(n)) }
-        for (mode, count) in [(GameMode.endless, 100), (.blitz, 140), (.weekly, 0), (.daily, 0)] {
-            let drops = (1...1400).compactMap { Relay.kind(id($0), mode: mode) }
-            precondition(drops.count == count && drops.filter { $0 == .pulse }.count == count / 2)
+        for n in [10,14,20,28,140] {
+            let ids = (n...n+3).map { BlockID(rawValue: UInt64($0)) }
+            let board = BoardSnapshot(colors: [ids[0]: .mint, ids[1]: .mint, ids[2]: .mint, ids[3]: .blue],
+                                      contacts: Set((0..<3).map { ContactEdge(ids[$0],ids[$0+1]) }))
+            let matched = Set(MatchFinder.components(in: board).flatMap { $0 })
+            precondition(matched == Set(ids.prefix(3)))
+            let poses = [ids[3]: BlastPose(center: PlayVector(x: 20, y: 0), angle: 0)]
+            let normal = MatchReward(sizes: [3], multiplier: 1)
+            precondition(normal.extraBlocks(poses: poses, matched: matched, crosses: []).isEmpty)
+            let cross = MatchReward(sizes: [4], multiplier: 1)
+            precondition(cross.extraBlocks(poses: poses, matched: matched, crosses: [.zero]) == [ids[3]])
+            precondition(MatchReward(sizes: [5], multiplier: 1).boardClear)
         }
-        let keys = (1...80).map(id)
-        let sources = Set(keys.filter { Relay.kind($0, mode: .endless) != nil })
-        let entries = keys.map { key in
-            (key, BlastPose(center: PlayVector(x: Double(key.rawValue) * 64, y: 0), angle: 0))
-        }
-        let forward = Dictionary(uniqueKeysWithValues: entries)
-        let reverse = Dictionary(uniqueKeysWithValues: entries.reversed())
-        let a = Relay.wave(sources, poses: forward, mode: .endless, excluding: sources)
-        let b = Relay.wave(sources, poses: reverse, mode: .endless, excluding: sources)
-        precondition(a == b && a.count == 6 && a.isDisjoint(with: sources))
-        precondition(MatchReward(sizes: [3], multiplier: 1).bonus(count: a.count) == 600)
-        let chain: [BlockID: BlastPose] = [
-            id(14): BlastPose(center: .zero, angle: 0),
-            id(28): BlastPose(center: PlayVector(x: 64, y: 0), angle: 0),
-            id(29): BlastPose(center: PlayVector(x: 256, y: 0), angle: 0)
-        ]
-        let first = Relay.wave([id(14)], poses: chain, mode: .endless, excluding: [id(14)])
-        let second = Relay.wave(first, poses: chain, mode: .endless, excluding: first.union([id(14)]))
-        precondition(first == [id(28)] && second == [id(29)])
-        print("PASS relay spacing, full board, bounded chains and deterministic scoring")
+        print("PASS ordinary blocks independent of old special IDs, crosses and board clears")
     }
 }

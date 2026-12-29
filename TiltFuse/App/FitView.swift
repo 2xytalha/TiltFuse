@@ -3,6 +3,8 @@ import SwiftUI
 struct FitView: View {
     @ObservedObject var store: CollectionStore
     let audio: AudioManager
+    @Binding var paused: Bool
+    let preferences: SidePreferences
     let close: () -> Void
     @Environment(\.gameLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var reduced
@@ -13,7 +15,6 @@ struct FitView: View {
     @State private var slot = 0
     @State private var boardFrame: CGRect = .zero
     @GestureState private var drag: Drag?
-    @State private var paused = false
     @State private var lastGain = 0
     @State private var effects: Effects?
     @State private var record = false
@@ -31,6 +32,7 @@ struct FitView: View {
         let move: BlockFit.Placement
         let sparks: [SideBurst.Spark]
         let trophy: Bool
+        let perfect: Bool
     }
 
     private var scoreBar: some View {
@@ -79,11 +81,20 @@ struct FitView: View {
     var body: some View {
         GeometryReader { geo in playArea(geo.size) }
         .overlay {
-            if paused { SidePause(resume: { resume() }, restart: { restart() }) }
+            if paused {
+                SidePause(round: .beat(score: game.score, best: best), preferences: preferences,
+                          resume: resume, restart: restart)
+            }
         }
         .foregroundStyle(TiltFuseColors.ink).fontDesign(.rounded)
         .onAppear { slot = game.rack.firstIndex(where: { $0 != nil }) ?? 0 }
-        .onAppear { closing = game.over }
+        .onAppear {
+            closing = game.over
+            audio.prepareBeat()
+        }
+        .onChange(of: drag?.index) { _, index in
+            if index != nil && !paused { audio.interfaceCue(.beatLift) }
+        }
         .onChange(of: phase) { _, next in
             if next != .active && !closing { paused = true }
         }
@@ -118,6 +129,7 @@ struct FitView: View {
         record = false
         closing = false
         refill += 1
+        audio.interfaceCue(.beatDeal)
         save()
     }
 
@@ -134,7 +146,8 @@ struct FitView: View {
     private func center(_ input: Drag) -> CGPoint {
         let unit = boardFrame.width / 8
         let height = CGFloat(game.rack[input.index]?.height ?? 1)
-        let lift = max(36, unit * (height * 0.5 + 0.38))
+        let extra = min(20, max(15, unit * 0.38))
+        let lift = max(36, unit * (height * 0.5 + 0.38)) + extra
         return CGPoint(x: input.point.x + (input.point.x - boardFrame.midX) * 0.09,
                        y: input.point.y - lift)
     }
@@ -179,10 +192,16 @@ struct FitView: View {
         ZStack {
             SideBurst(sparks: effect.sparks, unit: unit, rows: effect.move.rows, columns: effect.move.columns)
             VStack(spacing: 8) {
-                if effect.trophy { RecordCelebration(title: language(.newRecord)) }
+                if effect.perfect {
+                    RecordCelebration(title: language(.clear))
+                } else if effect.trophy {
+                    RecordCelebration(title: language(.newRecord))
+                }
                 if effect.move.lines > 0 {
                     let combo = game.combo > 1 ? language(.combo) + " ×\(game.combo)   " : ""
-                    Text(combo + "+\(lastGain)")
+                    let lines = effect.move.lines
+                    let prefix = lines > 1 ? "×\(lines)  " : ""
+                    Text(prefix + combo + "+\(lastGain)")
                         .font(.system(.title2, design: .rounded, weight: .black))
                         .padding(.horizontal, 14).padding(.vertical, 7)
                         .arcadeCard(20, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
@@ -268,7 +287,9 @@ struct FitView: View {
                     slot = index
                 } else if let at = origin(input) {
                     commit(index, at)
-                } else if !reduced {
+                } else {
+                    audio.interfaceCue(.beatReturn)
+                    guard !reduced else { return }
                     let c = center(input)
                     returning = Drag(index: index, point: CGPoint(x: c.x - value.startLocation.x, y: c.y - value.startLocation.y))
                 }
@@ -282,7 +303,11 @@ struct FitView: View {
     }
 
     private func commit(_ index: Int, _ at: Int) {
-        guard !paused, let move = game.preview(index, at: at), let piece = game.rack[index] else { return }
+        guard !paused, !closing, game.rack.indices.contains(index), let piece = game.rack[index] else { return }
+        guard let move = game.preview(index, at: at) else {
+            audio.interfaceCue(.beatReturn)
+            return
+        }
         let old = game.score
         let unit = boardFrame.width / 8
         var sparks: [SideBurst.Spark] = []
@@ -293,6 +318,7 @@ struct FitView: View {
         let newTray = game.rack.compactMap { $0 }.count == 1
         var next = game
         guard let lines = next.place(index, at: at) else { return }
+        let perfect = lines > 0 && next.board.allSatisfy { $0 == nil }
         let trophy = !record && best > 0 && next.score > best
         withAnimation(reduced ? nil : .spring(response: 0.27, dampingFraction: 0.65)) {
             game = next
@@ -301,14 +327,15 @@ struct FitView: View {
             record = record || trophy
             slot = game.rack.firstIndex(where: { $0 != nil }) ?? 0
             if newTray { refill += 1 }
-            effects = Effects(move: move, sparks: sparks, trophy: trophy)
+            effects = Effects(move: move, sparks: sparks, trophy: trophy, perfect: perfect)
         }
         closing = next.over
         save()
-        if lines > 0 || trophy {
-            SideImpact.hit(lines > 1 || trophy ? 1 : 0.7)
-            audio.interfaceCue(trophy ? .themeUnlock : (lines > 1 || game.combo > 1 ? .star : .assemble))
-        } else { ArcadeFeedback.click() }
+        SideImpact.hit(perfect || trophy || lines > 1 ? 1 : (lines == 1 ? 0.72 : 0.36))
+        for cue in ArcadeCue.beatFeedback(lines: lines, combo: next.combo, empty: perfect,
+                                         record: trophy, ended: closing, refill: newTray) {
+            audio.interfaceCue(cue)
+        }
     }
 
     private func save() {

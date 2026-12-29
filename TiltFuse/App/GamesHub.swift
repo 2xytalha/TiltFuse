@@ -5,7 +5,7 @@ enum SideGame: Hashable { case puzzle, fit }
 extension GameLanguage {
     var moreGames: String { localizedArcade("More Games", "Diğer Oyunlar", "Más juegos", "Mehr Spiele", "Autres jeux", "ほかのゲーム", "Mais jogos") }
     var rewardsTitle: String { localizedArcade("Rewards", "Ödüller", "Premios", "Belohnungen", "Récompenses", "報酬", "Recompensas") }
-    var fitTitle: String { localizedArcade("Block Fit", "Blok Diz", "Encaja", "Blockspiel", "Bloc à bloc", "ブロックフィット", "Encaixe") }
+    var fitTitle: String { localizedArcade("Block Beat", "Blok Ritmi", "Ritmo de bloques", "Blocktakt", "Rythme de blocs", "ブロックビート", "Ritmo de blocos") }
     var upcoming: String { localizedArcade("Coming soon", "Yakında", "Próximamente", "Demnächst", "À venir", "近日公開", "Em breve") }
     var fitHint: String {
         localizedArcade("Drag a piece to fill rows or columns.", "Parçaları sürükle, satır veya sütunları doldur.",
@@ -44,13 +44,11 @@ struct GamesHub: View {
                 VStack(spacing: 8) {
                     Text(title).font(.system(.title, design: .rounded, weight: .black))
                         .foregroundStyle(game == nil ? TiltFuseColors.ink : Color.white)
-                        .shadow(color: .black.opacity(0.2), radius: 1, y: 2)
                         .minimumScaleFactor(0.7)
                     if let detail {
                         GlossyLabel(detail, icon: game == .fit ? .trophy : .star, iconSize: 20, spacing: 5)
                             .font(.system(.subheadline, design: .rounded, weight: .black))
                             .foregroundStyle(TiltFuseColors.ink).lineLimit(1).minimumScaleFactor(0.65)
-                            .shadow(color: .clear, radius: 0)
                             .padding(.vertical, 6).padding(.horizontal, 11)
                             .background {
                                 Capsule().fill(TiltFuseColors.sky).offset(y: 3)
@@ -62,10 +60,13 @@ struct GamesHub: View {
                 }.frame(maxWidth: .infinity)
             }
             .padding(14).frame(maxWidth: .infinity, minHeight: 134)
-            .background(LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 30))
+            .background {
+                RoundedRectangle(cornerRadius: 30)
+                    .fill(LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom))
+                    .shadow(color: TiltFuseColors.ink.opacity(0.24), radius: 1, y: 5)
+            }
             .arcadeGloss(cornerRadius: 30)
             .overlay(RoundedRectangle(cornerRadius: 30).strokeBorder(.white.opacity(0.8), lineWidth: 3))
-            .shadow(color: TiltFuseColors.ink.opacity(0.24), radius: 1, y: 5)
         }.buttonStyle(ArcadePressStyle(cornerRadius: 30)).disabled(game == nil)
     }
 }
