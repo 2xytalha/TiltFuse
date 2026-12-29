@@ -373,7 +373,7 @@ struct GameRoot: View {
     }
 
     private var primaryLobbyPage: Bool {
-        lobbyVisible && !showingSettings && dialog == nil &&
+        lobbyVisible && !showingPuzzle && !showingSettings && dialog == nil &&
         (section == nil || section == .profile || section == .stats)
     }
 
@@ -417,7 +417,7 @@ struct GameRoot: View {
             if !introFinished {
                 Color("LaunchSky").ignoresSafeArea()
             } else if !showingGame {
-                ArcadeSky(active: introFinished && dialog == nil && !showingTutorial && !showingReminderPrompt && !showingWeeklyPopup,
+                ArcadeSky(active: introFinished && !showingPuzzle && dialog == nil && !showingTutorial && !showingReminderPrompt && !showingWeeklyPopup,
                           interval: renderBudget.backdropInterval).ignoresSafeArea()
             }
         }

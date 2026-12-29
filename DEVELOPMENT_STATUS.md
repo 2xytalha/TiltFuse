@@ -1,4 +1,7 @@
 # 1.5.0 · release/1.5.0
+Faz 5. Görev, düşük güç, bulmaca animasyonu ve satın alma sonrası ses güncellendi. 028558a Core ve başarımlar geçti. Dört ses dosyası yerel olarak doğrulandı. Birleşik CI ve fiziksel cihaz testleri bekleniyor.
+
+# 1.5.0 · release/1.5.0
 Faz 4. Cosmetics ve CollectionProgress ile iki müzik ve iki efekt ücretli, klasikler ücretsiz. AudioManager kesinti ve önizleme yönetimi. AAC/PCM decode, genlik, döngü sınırı ve başlangıç kontrolleri geçti. 0858885 Core ve iOS typecheck geçti. 028558a CI https://github.com/2xytalha/TiltFuse/actions/runs/52422536712 . Faz 5 cihaz ve CI kontrollerini ayır.
 
 # 1.5.0 · release/1.5.0

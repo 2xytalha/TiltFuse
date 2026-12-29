@@ -22,6 +22,7 @@ enum CoreChecks {
         PuzzleChecks.run()
         precondition(Relay.kind(id(14), mode: .endless) == .pulse && Relay.kind(id(20), mode: .blitz) == .beam)
         precondition(Relay.kind(id(14), mode: .daily) == nil && Relay.kind(id(28), mode: .weekly) == nil)
+        RelayChecks.run()
         let line: [BlockID: BlastPose] = [id(20): BlastPose(center: .zero, angle: 0), id(21): BlastPose(center: PlayVector(x: 240, y: 32), angle: 0), id(22): BlastPose(center: PlayVector(x: 0, y: 33), angle: 0)]
         precondition(Relay.wave([id(20)], poses: line, mode: .blitz, excluding: [id(20)]) == [id(21)])
         let relayBoard = Dictionary(uniqueKeysWithValues: [14, 15, 16, 17, 18].map { (id(UInt64($0)), BlastPose(center: PlayVector(x: Double($0-14)*30, y: 0), angle: 0)) })

@@ -1636,7 +1636,7 @@ final class GameScene: SKScene {
             let poses = blocks.mapValues { BlastPose(center: PlayVector(x: Double($0.position.x), y: Double($0.position.y)), angle: 0) }
             var sources = matched.union(extra)
             for _ in 0..<2 {
-                for id in sources.sorted().filter({ Relay.kind($0, mode: manager.mode) != nil }).prefix(2) {
+                for id in sources.sorted().filter({ Relay.kind($0, mode: manager.mode) != nil }).prefix(renderBudget == .full ? 2 : 1) {
                     guard let kind = Relay.kind(id, mode: manager.mode), let block = blocks[id] else { continue }
                     triggered = true
                     showShockwave(at: block.position, color: kind == .pulse ? .cyan : .yellow, relay: kind)
@@ -1651,7 +1651,7 @@ final class GameScene: SKScene {
         let previousBonus = manager.blitz.bonusSeconds
         let frenzy = bonuses.isActive(.frenzy, at: clock.activeTime)
         manager.resolve(sizes: sizes, cleared: extra.count, at: clock.time, elapsed: clock.elapsed,
-                        frenzy: frenzy)
+                        frenzy: frenzy, relay: triggered)
         let boostedBonus = reward.bonus(count: extra.count) * manager.lastScoreBoost
         let earnedTime = manager.blitz.bonusSeconds - previousBonus
         if earnedTime > 0, manager.blitz.fever == 0 { showFever(earnedTime: earnedTime) }
@@ -1758,7 +1758,7 @@ final class GameScene: SKScene {
     private func showShockwave(at origin: CGPoint, color: SKColor, relay: Relay? = nil) {
         if !reduceMotion {
             let radius = hypot(max(origin.x, size.width - origin.x), max(origin.y, size.height - origin.y))
-            for i in 0..<2 {
+            for i in 0..<(renderBudget == .full ? 2 : 1) {
                 let ring = relay == .beam ? SKShapeNode(rectOf: CGSize(width: size.width * 2, height: 52), cornerRadius: 22) : SKShapeNode(circleOfRadius: relay == .pulse ? 100 : radius)
                 ring.position = origin
                 ring.zPosition = 24

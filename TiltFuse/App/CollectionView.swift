@@ -308,7 +308,7 @@ struct CollectionView: View {
                         Button(CollectionCopy.spend.text(language)) {
                             Task {
                                 let success = await store.buy(item)
-                                if !success { failed = true }
+                                if success { audio.select(store.progress) } else { failed = true }
                             }
                         }
                         Button(language(.close), role: .cancel) {}

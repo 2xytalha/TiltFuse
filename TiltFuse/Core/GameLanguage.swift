@@ -305,13 +305,13 @@ enum GameText: CaseIterable, Sendable {
                         ja: "ブロックを消そう",
                         pt: "Elimine blocos")
         case .missionSpecials:
-            Translation(en: "Trigger special blasts (4+)",
-                        tr: "Özel patlama yap (4+)",
-                        es: "Activa explosiones especiales (4+)",
-                        de: "Löse Spezialexplosionen aus (4+)",
-                        fr: "Déclenche des explosions spéciales (4+)",
-                        ja: "特殊爆発を起こそう（4以上）",
-                        pt: "Ative explosões especiais (4+)")
+            Translation(en: "Trigger special blasts",
+                        tr: "Özel patlama yap",
+                        es: "Activa explosiones especiales",
+                        de: "Löse Spezialexplosionen aus",
+                        fr: "Déclenche des explosions spéciales",
+                        ja: "特殊爆発を起こそう",
+                        pt: "Ative explosões especiais")
         case .missionCombos:
             Translation(en: "Make combo matches",
                         tr: "Kombolu eşleşme yap",

@@ -1,5 +1,9 @@
 # DropRush!
 
+### 1.5.0 geliştirme dalı
+Çalışma dalı `release/1.5.0`. [Plan](ROADMAP-1.5.0.md) · [Devir](HANDOFF.md) · [Android farkları](docs/Android-Port-1.5.0-TR.md) · [Bulmaca vektörleri](docs/android-puzzles-1.5.0.json).
+Üç ana fizik moduna ek olarak yapboz simgesinden hamle sınırlı bölüm seçimine girilir. Aynı renkteki taşları birleştirmek için bir sütuna dokun. Kuyruk bitmeden tüm tahtayı temizle. Özel blok ve Remix kuralları için [sürüm geçmişine](CHANGELOG.md) bak.
+
 ![DropRush!](TiltFuse/Resources/Assets.xcassets/DropRushWordmark.imageset/DropRushWordmark.png)
 
 DropRush! iPhone ve iPad için fizik tabanlı bir eşleştirme oyunudur. Bloğu tut, sürükle ve fırlat. Aynı renkten üç bloğu bir araya getir. Dörtlü eşleşmeyle artı şeklinde bir alanı, beşli veya daha büyük bir eşleşmeyle bütün tahtayı temizle. Cihazını eğerek yerçekimini yönlendirebilirsin.

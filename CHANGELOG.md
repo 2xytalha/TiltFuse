@@ -1,5 +1,13 @@
 # DropRush! sürüm geçmişi
 
+## 1.5.0 — Geliştirme dalı
+
+- Sınırsız Akış ve Blitz’e iki özel blok eklendi. Yakın veya yatay patlamalar iki dalgaya kadar zincirlenebiliyor.
+- Ana ekrandaki yapboz düğmesiyle 18 çevrimdışı bulmaca açılıyor. Her bölüm ilk çözümde bir yıldız kazandırıyor.
+- Altı haftalık etkinlik türü korunuyor. 12 haftalık döngüde üç hafta iki kural birlikte oynanıyor. Bu haftalarda eski sürümlerle skor karşılaştırması kapalı.
+- Koleksiyona Marimba, Gece Yörüngesi, Kabarcık ve Ahşap eklendi. Klasik sesler ücretsiz.
+- Aşağıdaki 1.4.2 değişiklikleri bu sürüme dahildir. Ayrı 1.4.2 yayını yok.
+
 ## 1.4.2 — Yayın güvenliği ve erişilebilirlik
 
 - Güncel menü açılış kuralları ve inci navigasyonu CI kontrollerine dahil edildi.

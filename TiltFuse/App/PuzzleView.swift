@@ -21,13 +21,21 @@ struct PuzzleView: View {
     @State private var level: Int?
     @State private var game = Puzzle.levels[0]
     @State private var earned = false
+    @State private var display: [[BlockColor]]?
+    @State private var animation: Task<Void, Never>?
+
+    private func resetAnimation() {
+        animation?.cancel()
+        animation = nil
+        display = nil
+    }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
                 HStack {
                     Button {
-                        if level == nil { dismiss() } else { level = nil }
+                        if level == nil { dismiss() } else { resetAnimation(); level = nil }
                     } label: {
                         Image(systemName: level == nil ? "xmark" : "chevron.left")
                             .frame(width: 44, height: 44).arcadeCard()
@@ -46,9 +54,11 @@ struct PuzzleView: View {
         }
         .background(LinearGradient(colors: [.white, TiltFuseColors.sky], startPoint: .top, endPoint: .bottom))
         .preferredColorScheme(.light)
+        .onDisappear { resetAnimation() }
     }
 
     private func start(_ index: Int) {
+        resetAnimation()
         game = Puzzle.levels[index]
         earned = false
         level = index
@@ -109,11 +119,23 @@ struct PuzzleView: View {
     }
 
     private func column(_ lane: Int, level i: Int) -> some View {
-        let blocks = game.columns[lane]
+        let blocks = (display ?? game.columns)[lane]
         return Button {
-            guard !game.finished else { return }
+            guard display == nil, !game.finished else { return }
             ArcadeFeedback.click()
-            let waves = game.drop(lane)
+            var frames: [[[BlockColor]]] = []
+            let waves = game.drop(lane) { frames.append($0) }
+            if !reduced && waves > 0 {
+                display = frames.first
+                animation = Task { @MainActor [snapshots = frames] in
+                    for snapshot in snapshots.dropFirst() {
+                        do { try await Task.sleep(for: .milliseconds(170)) } catch { return }
+                        guard !Task.isCancelled else { return }
+                        display = snapshot
+                    }
+                    display = nil
+                }
+            }
             if game.won {
                 let first = !collection.progress.solvedPuzzles.contains(i)
                 collection.solvePuzzle(i)
@@ -125,13 +147,14 @@ struct PuzzleView: View {
                 Image(systemName: "arrow.down").foregroundStyle(.white).frame(height: 32)
                 ForEach(blocks.indices.reversed(), id: \.self) { row in
                     tile(blocks[row], side: 48)
+                        .transition(reduced ? .identity : .asymmetric(insertion: .move(edge: .top), removal: .scale.combined(with: .opacity)))
                 }
             }
             .frame(maxWidth: 84, minHeight: 232, alignment: .bottom)
             .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
             .animation(reduced ? nil : .easeOut(duration: 0.19), value: blocks)
         }
-        .buttonStyle(.plain).disabled(game.finished)
+        .buttonStyle(.plain).disabled(game.finished || display != nil)
         .accessibilityLabel(String(lane+1) + " " + blocks.reversed().map { language($0.title) }.joined(separator: ", "))
     }
 }

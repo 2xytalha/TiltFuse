@@ -15,9 +15,10 @@ struct Puzzle: Equatable, Sendable {
     // The queue bounds every column to ten cells. Use stable coordinates
     // within each snapshot and rebuild contacts only after gravity settles.
     @discardableResult
-    mutating func drop(_ lane: Int) -> Int {
+    mutating func drop(_ lane: Int, frame: ([[BlockColor]]) -> Void = { _ in }) -> Int {
         guard columns.indices.contains(lane), !finished else { return 0 }
         columns[lane].append(queue.removeFirst())
+        frame(columns)
         var waves = 0
         func id(_ x: Int, _ y: Int) -> BlockID { BlockID(rawValue: UInt64(1 + x * 16 + y)) }
         while true {
@@ -40,6 +41,7 @@ struct Puzzle: Equatable, Sendable {
                     gone.contains(id(x,y)) ? nil : color
                 }
             }
+            frame(columns)
         }
     }
 

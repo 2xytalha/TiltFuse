@@ -13,3 +13,5 @@ Faz 2. Puzzle, PuzzleView, CollectionProgress, PuzzleChecks ve Android JSON ekle
 0858885 bulmaca çekirdek testleri geçti https://github.com/2xytalha/TiltFuse/actions/runs/52421781099 . Faz 3 WeeklyChallenge.Remix, popup ve 24 hafta testi eklendi. UTC vektörleri ve bağımsız bölüm testi geçti. Sırada ses koleksiyonu.
 
 Faz 4. Cosmetics ve CollectionProgress ile iki müzik ve iki efekt ücretli, klasikler ücretsiz. AudioManager kesinti ve önizleme yönetimi. AAC/PCM decode, genlik, döngü sınırı ve başlangıç kontrolleri geçti. 0858885 Core ve iOS typecheck geçti. 028558a CI https://github.com/2xytalha/TiltFuse/actions/runs/52422536712 . Faz 5 cihaz ve CI kontrollerini ayır.
+
+Faz 5. Görev, düşük güç, bulmaca animasyonu ve satın alma sonrası ses güncellendi. 028558a Core ve başarımlar geçti. Dört ses dosyası yerel olarak doğrulandı. Birleşik CI ve fiziksel cihaz testleri bekleniyor.
