@@ -3,7 +3,7 @@ import Foundation
 enum CareerChecks {
     static func run() {
         let ids = CareerBadge.allCases.map(\.id)
-        precondition(ids.count == 25 && Set(ids).count == ids.count)
+        precondition(ids.count == 31 && Set(ids).count == ids.count)
         let ranks: [(Int, CareerTitle)] = [(1, .rookie), (9, .rookie), (10, .matcher), (24, .matcher),
                                            (25, .challenger), (49, .challenger), (50, .expert),
                                            (74, .expert), (75, .master), (99, .master), (100, .rushLegend)]
@@ -28,7 +28,7 @@ enum CareerChecks {
         checkAwards()
         checkDaily()
         checkCatalog()
-        print("PASS career tiers, XP, checkpoint receipts, 25 achievements, cloud merges, daily streaks and invites")
+        print("PASS career tiers, XP, checkpoint receipts, 31 achievements, cloud merges, daily streaks and invites")
     }
 
     private static func checkAwards() {
@@ -152,7 +152,7 @@ enum CareerChecks {
         let catalog = try! JSONDecoder().decode(Catalog.self, from: raw)
         precondition(catalog.weekly.id == GameMode.weekly.leaderboardID)
         precondition(catalog.weekly.durationSeconds == 604_800 && catalog.weekly.recurrenceSeconds == 604_800)
-        precondition(catalog.achievements.count == 25 && catalog.achievements.reduce(0) { $0 + $1.points } <= 1000)
+        precondition(catalog.achievements.count == 31 && catalog.achievements.reduce(0) { $0 + $1.points } <= 1000)
         for (item, badge) in zip(catalog.achievements, CareerBadge.allCases) {
             precondition(item.id == badge.id && !item.repeatable && !item.hidden && (1...100).contains(item.points))
             precondition(item.localizations.count == 7)

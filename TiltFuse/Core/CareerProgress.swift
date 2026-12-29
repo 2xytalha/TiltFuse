@@ -42,6 +42,7 @@ enum CareerBadge: String, CaseIterable, Identifiable, Sendable {
     case millionaire, survivor, overdrive, speedDemon, extraTime
     case perfectDay, dedicated, allRounder, collector, trendsetter
     case regular, taskmaster, sevenStars, personalBest, rushLegend
+    case chainTen, chainMaster, beatThousand, beatMaster, mergeRank, mergeCrown
 
     var id: String { "droprush.achievement.\(rawValue).v1" }
     var goal: Int {
@@ -63,7 +64,11 @@ enum CareerBadge: String, CaseIterable, Identifiable, Sendable {
         case .trendsetter: 18
         case .regular: 14
         case .taskmaster: 30
-        case .personalBest: 10
+        case .personalBest, .chainTen: 10
+        case .chainMaster: 60
+        case .beatThousand: 1000
+        case .beatMaster: 5000
+        case .mergeRank, .mergeCrown: 2048
         }
     }
 }
@@ -101,10 +106,12 @@ struct CareerCollection: Sendable, Equatable, Codable {
     var missions = 0
     var days = 0
     var streak = 0
+    var solved: Int?
 
     init() {}
 
     init(_ storage: CollectionProgress) {
+        if !storage.solvedPuzzles.isEmpty { solved = storage.solvedPuzzles.count }
         owned = storage.ownedCount
         missions = storage.missionCount
         days = storage.completedMissionDays
@@ -112,6 +119,7 @@ struct CareerCollection: Sendable, Equatable, Codable {
     }
 
     mutating func merge(_ other: Self) {
+        if let count = other.solved { solved = max(solved ?? 0, count) }
         owned = max(owned, other.owned)
         missions = max(missions, other.missions)
         days = max(days, other.days)
@@ -127,6 +135,22 @@ struct CareerProgress: Codable, Equatable, Sendable {
     private var bestScore = 0
     private var endlessSeconds = 0
     private var endlessLevel = 0
+    // Optional to preserve the original career payload. Personal records never add across devices.
+    private var beatBest: Int?
+    private var mergeBest: Int?
+    private var mergeTile: Int?
+
+    mutating func trackArcade(beat: Int, merge: Int, tile: Int) {
+        var changed = false
+        if beat > (beatBest ?? 0), beat <= 1_000_000_000 { beatBest = beat; changed = true }
+        if merge > (mergeBest ?? 0), merge <= 1_000_000_000 { mergeBest = merge; changed = true }
+        if tile > (mergeTile ?? 0), tile <= NumberMerge.maxTile, tile.nonzeroBitCount == 1 {
+            mergeTile = tile
+            changed = true
+        }
+        if changed { unlock() }
+    }
+
     private var blitzScore = 0
     private var blitzBonus = 0
     private var completedDays: Set<Int> = []
@@ -188,6 +212,7 @@ struct CareerProgress: Codable, Equatable, Sendable {
         blitzScore = max(blitzScore, other.blitzScore)
         blitzBonus = max(blitzBonus, other.blitzBonus)
         completedDays.formUnion(other.completedDays)
+        trackArcade(beat: other.beatBest ?? 0, merge: other.mergeBest ?? 0, tile: other.mergeTile ?? 0)
         earned.formUnion(other.earned)
         reported.merge(other.reported) { max($0, $1) }
         unlock()
@@ -257,7 +282,10 @@ struct CareerProgress: Codable, Equatable, Sendable {
             .perfectDay: completedDays.count, .dedicated: longestDailyStreak,
             .allRounder: modes.count, .collector: collection.owned, .trendsetter: collection.owned,
             .regular: collection.streak, .taskmaster: collection.missions, .sevenStars: collection.days,
-            .personalBest: totals.records, .rushLegend: level
+            .personalBest: totals.records, .rushLegend: level,
+            .chainTen: collection.solved ?? 0, .chainMaster: collection.solved ?? 0,
+            .beatThousand: beatBest ?? 0, .beatMaster: beatBest ?? 0,
+            .mergeRank: mergeBest ?? 0, .mergeCrown: mergeTile ?? 0
         ])
     }
 }

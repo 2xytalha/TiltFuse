@@ -1,6 +1,6 @@
 import Foundation
 
-/// Exhaustive catalog of the 210 pre-baked Glossy Arcade raster assets.
+/// Exhaustive catalog of the 218 pre-baked Glossy Arcade raster assets.
 /// Classic and Satin block themes intentionally remain procedural and return nil.
 enum GlossyIcon: String, CaseIterable, Hashable, Sendable {
     case blitz = "GlossyIconBlitz"
@@ -9,6 +9,8 @@ enum GlossyIcon: String, CaseIterable, Hashable, Sendable {
     case weeklyButton = "GlossyWeeklyButton"
     case gear = "GlossyIconGear"
     case flame = "GlossyIconFlame"
+    case coin = "GlossyIconCoin"
+    case controls = "GlossyIconControls"
     case star = "GlossyIconStar"
     case gift = "GlossyIconGift"
     case cloudSync = "GlossyIconCloudSync"
@@ -267,6 +269,12 @@ extension CareerBadge {
         case .taskmaster: "GlossyBadgeTaskmaster"
         case .sevenStars: "GlossyBadgeSevenStars"
         case .personalBest: "GlossyBadgePersonalBest"
+        case .chainTen: "GlossyBadgeChainTen"
+        case .chainMaster: "GlossyBadgeChainMaster"
+        case .beatThousand: "GlossyBadgeBeatThousand"
+        case .beatMaster: "GlossyBadgeBeatMaster"
+        case .mergeRank: "GlossyBadgeMergeRank"
+        case .mergeCrown: "GlossyBadgeMergeCrown"
         case .rushLegend: "GlossyBadgeRushLegend"
         }
     }

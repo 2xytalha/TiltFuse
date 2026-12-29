@@ -1,3 +1,11 @@
+## 1.5.0 • TestFlight hazırlığı
+Dal `release/1.5.0`. Kullanıcı doğrulamalardan sonra debug içermeyen TestFlight yüklemesini onayladı. App Store Connect tanımları ayrı ajanda. GitHub Release ve unsigned IPA bu aşamanın dışında.
+
+- [x] Altı yeni başarım, yedi dil, D★C ve kontrol dokuları, Game Center çizim kodu. 31 başarım ve 990 puan. Yeni tanımlar `docs/gamecenter-1.5.json`.
+- [ ] Blok Ritmi ve 2048 tabloları, toplam 2048 puan eşiği, ilk üç kupası.
+- [ ] 2048 kontrolleri ve büyük tahta, ayrı coin gösterimi, üç ek günlük görev.
+- [ ] Kayıt, simülatör ve dağıtım testleri, debug kodu kontrolü, TestFlight.
+
 ## 2048 ve ilk tur navigasyonu
 - [x] İlk tamamlanmış normal tura kadar navigasyon tamamen gizli. Önceki oyuncular ve yalnız önizlemedeki geçici Debug kilit açma korunur.
 - [x] Diğer Oyunlar sırası Zincir, Blok Ritmi, 2048, Yakında. 2048 kendi sabit tahtası, mevcut blok dokusuyla özgün sayı ikonları, puan/rekor, dört yön, birleşme/çıkış animasyonu, ses, haptik ve tam ayarlı duraklatma.

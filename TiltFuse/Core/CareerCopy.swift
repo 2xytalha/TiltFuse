@@ -208,6 +208,54 @@ extension CareerTitle {
                 "Maître",
                 "マスター",
                 "Mestre")
+        case .chainTen:
+            row("First Links",
+                "İlk Halkalar",
+                "Primeros eslabones",
+                "Erste Glieder",
+                "Premiers maillons",
+                "最初の鎖",
+                "Primeiros elos")
+        case .chainMaster:
+            row("Chain Master",
+                "Zincir Ustası",
+                "Maestro de cadenas",
+                "Kettenmeister",
+                "Maître des chaînes",
+                "チェーンマスター",
+                "Mestre das correntes")
+        case .beatThousand:
+            row("Find the Beat",
+                "Ritmi Yakala",
+                "Siente el ritmo",
+                "Im Takt",
+                "En rythme",
+                "リズムに乗って",
+                "Entre no ritmo")
+        case .beatMaster:
+            row("Perfect Tempo",
+                "Kusursuz Tempo",
+                "Tempo perfecto",
+                "Perfektes Tempo",
+                "Tempo parfait",
+                "完璧なテンポ",
+                "Ritmo perfeito")
+        case .mergeRank:
+            row("On the Board",
+                "Sıralama Barajı",
+                "En la tabla",
+                "In der Rangliste",
+                "Au classement",
+                "ランクイン",
+                "Na classificação")
+        case .mergeCrown:
+            row("Merge Crown",
+                "Birleşme Tacı",
+                "Corona de fusión",
+                "Fusionskrone",
+                "Couronne de fusion",
+                "合体の王冠",
+                "Coroa da fusão")
         case .rushLegend:
             row("Rush Legend",
                 "Rush Efsanesi",
@@ -247,6 +295,9 @@ extension CareerBadge {
         case .taskmaster: "checklist"
         case .sevenStars: "star.circle.fill"
         case .personalBest: "trophy.fill"
+        case .chainTen, .chainMaster: "puzzlepiece.fill"
+        case .beatThousand, .beatMaster: "square.grid.2x2.fill"
+        case .mergeRank, .mergeCrown: "number.square.fill"
         case .rushLegend: "medal.fill"
         }
     }
@@ -457,6 +508,54 @@ extension CareerBadge {
                 "Chasse aux records",
                 "記録への挑戦",
                 "Caça aos recordes")
+        case .chainTen:
+            row("First Links",
+                "İlk Halkalar",
+                "Primeros eslabones",
+                "Erste Glieder",
+                "Premiers maillons",
+                "最初の鎖",
+                "Primeiros elos")
+        case .chainMaster:
+            row("Chain Master",
+                "Zincir Ustası",
+                "Maestro de cadenas",
+                "Kettenmeister",
+                "Maître des chaînes",
+                "チェーンマスター",
+                "Mestre das correntes")
+        case .beatThousand:
+            row("Find the Beat",
+                "Ritmi Yakala",
+                "Siente el ritmo",
+                "Im Takt",
+                "En rythme",
+                "リズムに乗って",
+                "Entre no ritmo")
+        case .beatMaster:
+            row("Perfect Tempo",
+                "Kusursuz Tempo",
+                "Tempo perfecto",
+                "Perfektes Tempo",
+                "Tempo parfait",
+                "完璧なテンポ",
+                "Ritmo perfeito")
+        case .mergeRank:
+            row("On the Board",
+                "Sıralama Barajı",
+                "En la tabla",
+                "In der Rangliste",
+                "Au classement",
+                "ランクイン",
+                "Na classificação")
+        case .mergeCrown:
+            row("Merge Crown",
+                "Birleşme Tacı",
+                "Corona de fusión",
+                "Fusionskrone",
+                "Couronne de fusion",
+                "合体の王冠",
+                "Coroa da fusão")
         case .rushLegend:
             row("Rush Legend",
                 "Rush Efsanesi",
@@ -674,6 +773,54 @@ extension CareerBadge {
                 "Termine 10 parties avec un record personnel.",
                 "自己ベストを出して10回プレイを終えよう。",
                 "Termine 10 rodadas com um recorde pessoal.")
+        case .chainTen:
+            row("Solve 10 different Chain Rush levels.",
+                "Zincir’de 10 farklı bölüm bitir.",
+                "Resuelve 10 niveles distintos en Cadena.",
+                "Löse 10 verschiedene Kettenrausch-Level.",
+                "Termine 10 niveaux différents dans Cascade.",
+                "チェインラッシュで異なる10ステージをクリアしよう。",
+                "Conclua 10 fases diferentes em Corrente.")
+        case .chainMaster:
+            row("Solve 60 different Chain Rush levels.",
+                "Zincir’de 60 farklı bölüm bitir.",
+                "Resuelve 60 niveles distintos en Cadena.",
+                "Löse 60 verschiedene Kettenrausch-Level.",
+                "Termine 60 niveaux différents dans Cascade.",
+                "チェインラッシュで異なる60ステージをクリアしよう。",
+                "Conclua 60 fases diferentes em Corrente.")
+        case .beatThousand:
+            row("Score 1000 points in one Block Beat game.",
+                "Blok Ritmi modunda tek oyunda 1000 puana ulaş.",
+                "Consigue 1000 puntos en una partida de Ritmo de bloques.",
+                "Hole 1000 Punkte in einer Runde Blocktakt.",
+                "Marque 1000 points en une partie de Rythme de blocs.",
+                "ブロックビートで1回のプレイで1000点を獲得しよう。",
+                "Faça 1000 pontos em uma partida de Ritmo de blocos.")
+        case .beatMaster:
+            row("Score 5000 points in one Block Beat game.",
+                "Blok Ritmi modunda tek oyunda 5000 puana ulaş.",
+                "Consigue 5000 puntos en una partida de Ritmo de bloques.",
+                "Hole 5000 Punkte in einer Runde Blocktakt.",
+                "Marque 5000 points en une partie de Rythme de blocs.",
+                "ブロックビートで1回のプレイで5000点を獲得しよう。",
+                "Faça 5000 pontos em uma partida de Ritmo de blocos.")
+        case .mergeRank:
+            row("Score 2048 points in one 2048 game.",
+                "2048 modunda tek oyunda 2048 puana ulaş.",
+                "Consigue 2048 puntos en una partida de 2048.",
+                "Hole 2048 Punkte in einer Runde 2048.",
+                "Marque 2048 points en une partie de 2048.",
+                "2048で1回のプレイで2048点を獲得しよう。",
+                "Faça 2048 pontos em uma partida de 2048.")
+        case .mergeCrown:
+            row("Make a 2048 tile.",
+                "2048 taşını oluştur.",
+                "Crea una ficha de 2048.",
+                "Bilde einen 2048-Stein.",
+                "Crée une tuile 2048.",
+                "2048のタイルを作ろう。",
+                "Crie uma peça 2048.")
         case .rushLegend:
             row("Reach career level 100.",
                 "Kariyerinde 100. seviyeye ulaş.",
