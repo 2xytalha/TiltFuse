@@ -3,10 +3,11 @@
 ## 1.5.0 — Geliştirme dalı
 
 - Sınırsız Akış ve Blitz’e iki özel blok eklendi. Yakın veya yatay patlamalar iki dalgaya kadar zincirlenebiliyor.
-- Diğer Oyunlar içindeki bölüm yoluyla 18 çevrimdışı bulmaca açılıyor. Her bölüm ilk çözümde bir yıldız kazandırıyor.
+- Zincir’de 18 çevrimdışı bölüm, düşüş ve zincirleme eşleşme animasyonları bulunur. Tekrar Dene yalnız kaybedince, Sonraki Bölüm kazanınca görünür. Her bölüm ilk çözümde bir yıldız kazandırıyor.
 - Altı haftalık etkinlik türü korunuyor. 12 haftalık döngüde üç hafta iki kural birlikte oynanıyor. Bu haftalarda eski sürümlerle skor karşılaştırması kapalı.
 - Ödüller altında Koleksiyon ve Günlük Görevler birleştirildi. Ses paketleri kaldırıldı.
-- Blok Diz, 8×8 tahta ve cihazda kaydedilen rekorla geldi. Altı yeni ikon ve renk sembolleri için özel kontrol eklendi.
+- Blok Diz’de sabit 8×8 tahtaya sürüklenen parçanın yerleşeceği hücreler ve temizlenecek çizgiler önceden görünür. Kombolar, ışık dalgaları ve rekor kutlamaları eklendi.
+- İki oyun da duraklatılabilir. Renk sembolleri titreşimle aynı ayar kartında. Diğer Oyunlar başlığı sekmelerle hizalandı ve seviye ile rekora yıldız ve kupa eklendi.
 - Aşağıdaki 1.4.2 değişiklikleri bu sürüme dahildir. Ayrı 1.4.2 yayını yok.
 
 ## 1.4.2 — Yayın güvenliği ve erişilebilirlik

@@ -1,14 +1,18 @@
-## Zincir ve Blok Diz • release/1.5.0
+# DropRush! 1.5.0 • Zincir ve Blok Diz • release/1.5.0
 
 - [x] Sembol seçimi titreşim satırını ve eski tercihi kullanır. Diğer Oyunlar üst hizası, seviye ve rekor ikonları, Zincir adı yedi dilde hazır.
-- [x] Blok Diz. Sabit alan, anında sürükleme, ortak hedef hesabı, duraklatma, seri ve çizgi efektleri. FitChecks ve simülatör senaryosu genişletildi, Xcode doğrulaması sırada.
-- [x] Zincir. Sabit tahta, dalga başına silinen koordinatlar, duraklatma ve sonuç işlemleri hazır. 18 çözüm vektörü ve ilerleme testi güncellendi. Birleşik CI sonucu bekleniyor.
-- [ ] Verify, Simulator ve Achievements geçince ayrı önizleme dalında imzasız debug paketi. Main, TestFlight ve Release kapalı.
+- [x] Blok Diz. Sabit alan, anında sürükleme, ortak hedef hesabı, duraklatma, seri ve çizgi efektleri. FitChecks ve simülatör senaryosu genişletildi.
+- [x] Zincir. Sabit tahta, dalga başına silinen koordinatlar, duraklatma ve sonuç işlemleri hazır. 18 çözüm vektörü ve ilerleme testi güncellendi.
+- [x] [Verify, Simulator ve Achievements](https://github.com/2xytalha/TiltFuse/actions/runs/52548762504) başarılı. Son doğrulanmış kod [4cc6e9f](https://github.com/2xytalha/TiltFuse/commit/4cc6e9f18c1614a2c59e7a1130fb85cb5ceebeb3). Swift 6 tür denetimi, Release ve dağıtımda önizleme kodunun bulunmadığı kontrol edildi. iPhone 16 Pro ve iPad Pro 11 simülatörlerinde iki tahta, kayıp, kazanma, yol, ayarlar ve sekme görselleri incelendi.
+- [x] [İmzasız test paketi](https://github.com/2xytalha/TiltFuse/actions/runs/52551270980) • `preview/1.5.0-debug` • `40d2fdf3c43928d0bbd314a2e4b57b9f9e243205`. Ayarlar → Debug → Tümünü aç ve uygula. Önizleme geçicidir. Kilitler açıkken Zincir ödül vermez. Gerçek oyun kayıtları yazılabilir. Uygulama 1.5.0 (48). SHA-256 `cc2a7ce58e0e2b1343a72cacc7bd546272ea8ebe468db4c8b163a23fefe210b1`.
+- [ ] Cihazda başparmakla dört köşeye yerleştirme, ses ve titreşim eşzamanlaması, düşük güç, büyük metin ve uzun tur ölçümleri. Eski kurulumdan yükseltme ve canlı CloudKit ile Game Center testleri açık. Main dalına push, TestFlight ve GitHub Release için yeni talimat bekle.
+
+Teknik devir • Oyun tahtalarında kaydırma yok. Yalnız bölüm yolu kayar. SideArcade.swift içindeki SideBar, SidePause ve SideBurst iki ekran tarafından kullanılır. Core/BlockFit.swift aynı hedefi önizleme ve yerleştirmede hesaplar. Core/Puzzle.swift her dalgadaki silinen hücreleri bildirir. Ödüller animasyondan önce işlenir. Kayıt şemaları, puanlama ve bölüm kimlikleri değişmedi. Sonraki geliştirmede [port vektörlerini](docs/Android-Port-1.5.0-TR.md) ve ci/simulator.sh içindeki geçici test bağlantılarını birlikte güncelle.
 
 ## Önceki doğrulama ve tasarım geçmişi
 
-# DropRush! 1.5.0 • Ödüller ve Diğer Oyunlar
-Dal `release/1.5.0`. Son kod `1530f8f69a87c92a148eace8534f8f4b25779cb3`. [Üç doğrulama işi](https://github.com/2xytalha/TiltFuse/actions/runs/52442210942) başarılı. Önizleme ayrı `preview/1.5.0-debug` dalında. Main push, TestFlight ve GitHub Release yasak. iOS 17, Swift 6, dış paket yok.
+### Önceki paket • Ödüller ve Diğer Oyunlar
+Dal `release/1.5.0`. Önceki kod `1530f8f69a87c92a148eace8534f8f4b25779cb3`. [Üç doğrulama işi](https://github.com/2xytalha/TiltFuse/actions/runs/52442210942) başarılı. Önizleme ayrı `preview/1.5.0-debug` dalında. Main push, TestFlight ve GitHub Release yasak. iOS 17, Swift 6, dış paket yok.
 
 [İmzasız iPhone/iPad test paketi](https://github.com/2xytalha/TiltFuse/actions/runs/52444120393) oluşturuldu. Önizleme kodu `b0e516fd2f7438dbae693e2b9b493d5590be101c`, v1.5.0 (48). Ayarlar → Debug → Tümünü aç ve uygula. IPA içinde önizleme denetimleri ve klasik sesler doğrulandı. Yayın işi atlandı. SHA-256 `50f42468061c84b34f93af2f4aaa309602f9b26df3abad25196de841c310f040`.
 
