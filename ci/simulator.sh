@@ -74,6 +74,19 @@ inject('PuzzleView', '.onDisappear { resetAnimation() }', """
             } else if step == 3 {
                 precondition(chips.allSatisfy { $0.isEmpty } && animation == nil)
                 back()
+            } else if step == 4 {
+                collection.solvePuzzle(1)
+                collection.solvePuzzle(2)
+                start(3)
+                precondition(level == 3)
+                drop(0)
+            } else if step == 5 {
+                precondition(animation == nil && !game.finished)
+                drop(2)
+                precondition(game.won && Puzzle.isHard(4))
+            } else if step == 6 {
+                precondition(animation == nil)
+                back()
             }
         }
 """)
@@ -174,7 +187,7 @@ while read -r family runtime model <&3; do
     echo "::error::The catalog and mission screenshots are identical"
     exit 1
   fi
-  for pair in "games fit" "collection fields" "puzzles puzzle-board"; do
+  for pair in "games fit" "collection fields" "puzzles puzzle-board" "fit beat-pause" "puzzle-board chain-pause" "chain-win chain-warning"; do
     read -r a b <<< "$pair"
     test -s "$folder/$a.png" && test -s "$folder/$b.png" || exit 1
     if cmp -s "$folder/$a.png" "$folder/$b.png"; then exit 1; fi

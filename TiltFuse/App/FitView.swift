@@ -3,6 +3,8 @@ import SwiftUI
 struct FitView: View {
     @ObservedObject var store: CollectionStore
     let audio: AudioManager
+    @Binding var paused: Bool
+    let preferences: SidePreferences
     let close: () -> Void
     @Environment(\.gameLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var reduced
@@ -13,7 +15,6 @@ struct FitView: View {
     @State private var slot = 0
     @State private var boardFrame: CGRect = .zero
     @GestureState private var drag: Drag?
-    @State private var paused = false
     @State private var lastGain = 0
     @State private var effects: Effects?
     @State private var record = false
@@ -80,7 +81,10 @@ struct FitView: View {
     var body: some View {
         GeometryReader { geo in playArea(geo.size) }
         .overlay {
-            if paused { SidePause(resume: { resume() }, restart: { restart() }) }
+            if paused {
+                SidePause(round: .beat(score: game.score, best: best), preferences: preferences,
+                          resume: resume, restart: restart)
+            }
         }
         .foregroundStyle(TiltFuseColors.ink).fontDesign(.rounded)
         .onAppear { slot = game.rack.firstIndex(where: { $0 != nil }) ?? 0 }

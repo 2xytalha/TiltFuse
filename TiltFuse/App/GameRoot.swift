@@ -46,6 +46,16 @@ struct GameRoot: View {
     @State private var showingWeeklyPopup = false
     @State private var gamesOpen = false
     @State private var sideGame: SideGame?
+    @State private var sidePaused = false
+
+    private var sidePreferences: SidePreferences {
+        SidePreferences(music: $musicVolume, effects: $effectsVolume, haptics: $hapticsEnabled,
+                        symbols: symbolBinding, home: {
+            sidePaused = false
+            sideGame = nil
+            switchTab(.play)
+        })
+    }
     @State private var weeklyPopupRankings = false
     private enum Section { case profile, stats, cloud }
     @State private var section: Section?
@@ -70,7 +80,7 @@ struct GameRoot: View {
 
     private var playback: AudioPlayback {
         AudioPlayback(active: phase == .active, inGame: showingGame, paused: manuallyPaused,
-                      gameOver: manager.isGameOver, musicEnabled: musicVolume > 0,
+                      gameOver: manager.isGameOver, musicEnabled: musicVolume > 0 && !(sideGame != nil && sidePaused),
                       effectsEnabled: effectsVolume > 0)
     }
 
@@ -178,9 +188,11 @@ struct GameRoot: View {
         if let sideGame {
             switch sideGame {
             case .puzzle:
-                PuzzleView(collection: manager.collection, audio: manager.audio, language: language, symbols: colorSymbols) { self.sideGame = nil }
+                PuzzleView(collection: manager.collection, audio: manager.audio, language: language, symbols: colorSymbols,
+                           paused: $sidePaused, preferences: sidePreferences) { self.sideGame = nil }
             case .fit:
-                FitView(store: manager.collection, audio: manager.audio) { self.sideGame = nil }
+                FitView(store: manager.collection, audio: manager.audio, paused: $sidePaused,
+                        preferences: sidePreferences) { self.sideGame = nil }
             }
         } else if showingGame {
             gameplay
@@ -237,7 +249,7 @@ struct GameRoot: View {
         case .play:
             home
         case .games:
-            GamesHub(store: manager.collection, home: { switchTab(.play) }) { selection in sideGame = selection }
+            GamesHub(store: manager.collection, home: { switchTab(.play) }) { selection in sidePaused = false; sideGame = selection }
         case .collection:
             CollectionView(store: manager.collection, menuUX: menuUX, page: Binding(
                 get: { collectionPage ?? (menuUX.isUnlocked(.collection) ? .themes : .missions) },

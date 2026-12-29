@@ -3,7 +3,7 @@ Dal release/1.5.0. Başlangıç 74174aa. TestFlight, main push ve GitHub Release
 
 - [x] Deneysel ◎ ve ↔ etkileri, rozetler, yardım, ek puan ve görev sayaçları kaldırıldı. Eski kimlikler sıradan blok. Dörtlü artı ve 5+ temizleme korundu.
 - [x] Blok Ritmi. Her dağıtımda üç adımlı yerleşim kanıtı ve karışık sıra. Tam, çıkmaz eski el için aynı tahtada düzeltme. 481 puan ve 3000 farklı dağıtım testi. Parmak açıklığı +15–20 pt.
-- [x] Blok Ritmi adı, gölgesiz kart yazıları, moda özel 13 kısa ses ve kusursuz temizleme kutlaması hazır. Ayrıntılı duraklatma ekranları sırada.
+- [x] Blok Ritmi adı, gölgesiz kart yazıları ve 13 ses. İki mod ana menüyle aynı ses, titreşim ve sembol ayarlarını kullanır. Duraklatma, bölüm yolu ve bir sonraki zor seviye simülatör doğrulamasında.
 - [x] 60 Zincir bölümü, 12 alevli zor seviye, önceki sonuç ekranında uyarı, etiketlenmemiş kısa veya çok çözümlü ara seviyeler. Eski 18 bölüm ve ödül anahtarları aynı.
 - [ ] Otomatik testler, simülatörler, imzasız önizleme ve devir.
 

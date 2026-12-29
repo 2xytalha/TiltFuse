@@ -36,21 +36,107 @@ struct SideBar<Content: View>: View {
     }
 }
 
+struct SidePreferences {
+    let music: Binding<Double>
+    let effects: Binding<Double>
+    let haptics: Binding<Bool>
+    let symbols: Binding<Bool>
+    let home: () -> Void
+}
+
 struct SidePause: View {
+    enum Round {
+        case beat(score: Int, best: Int)
+        case chain(index: Int, moves: Int)
+    }
+
+    let round: Round
+    let preferences: SidePreferences
     let resume: () -> Void
     let restart: () -> Void
+    var map: (() -> Void)? = nil
     @Environment(\.gameLanguage) private var language
+    @Environment(\.scenePhase) private var phase
+
+    private var beat: Bool {
+        if case .beat = round { return true }
+        return false
+    }
 
     var body: some View {
-        ZStack {
-            TiltFuseColors.ink.opacity(0.53).ignoresSafeArea()
-            VStack(spacing: 14) {
-                GlossyLabel(language(.paused), icon: .pause, iconSize: 26)
-                    .font(.system(.title2, design: .rounded, weight: .black))
+        RushPage {
+            VStack(spacing: 13) {
+                RushHeader(title: language(.paused), symbol: "pause.fill", accent: TiltFuseColors.rushBlue,
+                           subtitle: beat ? language.fitTitle : language.puzzleTitle)
+                HStack(spacing: 10) {
+                    Image(beat ? "FitTiles" : "PuzzlePieces")
+                        .resizable().scaledToFit().frame(width: 38, height: 38).accessibilityHidden(true)
+                    Text(beat ? language.fitHint : language.puzzleGoal)
+                        .font(.system(.subheadline, design: .rounded, weight: .bold))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(13).frame(maxWidth: .infinity, alignment: .leading)
+                .arcadeCard(18, fill: TiltFuseColors.cream, accent: TiltFuseColors.gold)
                 MenuAction(language(.resume), symbol: "play.fill", action: resume)
-                MenuAction(language(.restart), symbol: "arrow.clockwise", primary: false, action: restart)
-            }.padding(20).frame(maxWidth: 320).arcadeCard(26).padding()
-        }.accessibilityAddTraits(.isModal)
+                HStack(spacing: 8) {
+                    switch round {
+                    case let .beat(score, best):
+                        metric(.star, language(.score), score)
+                        metric(.trophy, language(.highScore), best)
+                    case let .chain(index, moves):
+                        metric(Puzzle.isHard(index) ? .flame : .star,
+                               Puzzle.isHard(index) ? language(.hard) : language.stageLabel, index + 1)
+                        metric(.next, language.moveLabel, moves)
+                    }
+                }
+                AudioLevels(music: preferences.music, effects: preferences.effects)
+                PlayOptions(haptics: preferences.haptics, symbols: preferences.symbols)
+                if let map {
+                    MenuAction(language.stageMap, symbol: "map.fill", primary: false, action: map)
+                }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { actions }
+                    VStack(spacing: 8) { actions }
+                }
+            }
+        }
+        .environment(\.lobbyBackdropVisible, false)
+        .environment(\.lobbyPrimaryPage, false)
+        .disabled(phase != .active)
+        .accessibilityAddTraits(.isModal)
+    }
+
+    @ViewBuilder private var actions: some View {
+        MenuAction(language(.restart), symbol: "arrow.clockwise", primary: false, action: restart)
+        MenuAction(language(.home), symbol: "house.fill", primary: false, action: preferences.home)
+    }
+
+    private func metric(_ icon: GlossyIcon, _ title: String, _ value: Int) -> some View {
+        VStack(spacing: 6) {
+            GlossyLabel(title, icon: icon, iconSize: 18, spacing: 4)
+                .font(.system(.caption, design: .rounded, weight: .heavy))
+                .foregroundStyle(TiltFuseColors.rushBlue)
+                .lineLimit(1).minimumScaleFactor(0.65)
+            Text(language.number(Int64(value)))
+                .font(.system(.title2, design: .rounded, weight: .black))
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
+        }
+        .padding(12).frame(maxWidth: .infinity)
+        .arcadeCard(20, fill: .white, accent: TiltFuseColors.rushBlue)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private extension GameLanguage {
+    var stageLabel: String {
+        localizedArcade("Level","Bölüm","Nivel","Level","Niveau","レベル","Nível")
+    }
+    var moveLabel: String {
+        localizedArcade("Moves left","Kalan hamle","Movimientos","Restzüge","Coups restants","残り手数","Jogadas")
+    }
+    var stageMap: String {
+        localizedArcade("Level map","Bölüm seçimi","Mapa de niveles","Levelauswahl",
+                        "Carte des niveaux","ステージ選択","Mapa de níveis")
     }
 }
 

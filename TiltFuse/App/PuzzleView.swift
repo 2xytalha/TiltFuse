@@ -16,13 +16,14 @@ struct PuzzleView: View {
     let audio: AudioManager
     let language: GameLanguage
     let symbols: Bool
+    @Binding var paused: Bool
+    let preferences: SidePreferences
     let close: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var level: Int?
     @State private var game = Puzzle.levels[0]
     @State private var earned = false
     @Environment(\.scenePhase) private var phase
-    @State private var paused = false
     @State private var animation: Task<Void, Never>?
     @State private var chips: [[Chip]] = []
     @State private var flashing = Set<Puzzle.Cell>()
@@ -94,7 +95,10 @@ struct PuzzleView: View {
         .frame(maxWidth: 540).frame(maxWidth: .infinity)
         .disabled(paused).accessibilityHidden(paused)
         .overlay {
-            if paused, let level { SidePause(resume: resume, restart: { start(level) }) }
+            if paused, let level {
+                SidePause(round: .chain(index: level, moves: game.queue.count), preferences: preferences,
+                          resume: resume, restart: { start(level) }, map: back)
+            }
         }
         .fontDesign(.rounded).foregroundStyle(TiltFuseColors.ink)
         .accessibilityAction(.escape) { if paused { resume() } else { back() } }
