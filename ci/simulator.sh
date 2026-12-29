@@ -113,6 +113,17 @@ inject('FitView', '.onAppear { slot = game.rack.firstIndex(where: { $0 != nil })
             precondition(game.score == 3 && game.board[8] == .orange && game.rack[0] == nil)
         }
 """)
+inject('MergeView', '.onAppear { best = max(best, game.score); audio.prepareChain(); save() }', """
+        .task {
+            game = NumberMerge(seed: 7, board: [2,2,2,2] + Array(repeating: 0, count: 12))
+            pause()
+            move(.left)
+            precondition(paused && game.score == 0)
+            resume()
+            move(.left)
+            precondition(game.score == 8 && game.board[0] == 4 && game.board[1] == 4)
+        }
+""")
 PY
 xcodebuild -project TiltFuse.xcodeproj -scheme TiltFuse -configuration Debug \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
@@ -188,7 +199,7 @@ while read -r family runtime model <&3; do
     echo "::error::The catalog and mission screenshots are identical"
     exit 1
   fi
-  for pair in "games fit" "collection fields" "puzzles puzzle-board" "fit beat-pause" "puzzle-board chain-pause" "chain-win chain-warning"; do
+  for pair in "games fit" "collection fields" "puzzles puzzle-board" "fit beat-pause" "puzzle-board chain-pause" "chain-win chain-warning" "games merge" "merge merge-pause"; do
     read -r a b <<< "$pair"
     test -s "$folder/$a.png" && test -s "$folder/$b.png" || exit 1
     if cmp -s "$folder/$a.png" "$folder/$b.png"; then exit 1; fi

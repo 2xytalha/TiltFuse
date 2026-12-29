@@ -64,3 +64,14 @@ Blok Ritmi ilk girişinde 13 kısa efekt hazırlanır. Dört etkileşim sesi alm
 
 ## İlk tur revizyonu
 Tamamlanan tur sayısı yerel, istatistik ve kariyer değerlerinin en büyüğüdür. Sıfır ise yalnız Oyna ve Sınırsız seçilebilir. İlk giriş yıldızını ilk tamamlanan turun ardından ana menüye dönünce ver. Kozmetik açıklaması ödülün ardından gelir. Seçili sekmenin yıldızını çizme. Haritaya girişte önceki düğümden açık düğüme yol animasyonunu tekrarla. Hareket azaltmada doğrudan son durumu göster. Blok Ritmi için 13 ahşap vuruş ve temizleme efekti, Zincir için düşme, temas, 3 dalga, zafer ve yenilgi sesleri kullan.
+
+## 2048 ve ilk tur navigasyonu
+
+İlk normal tur tamamlanana kadar alt navigasyon görünmez, yeri de ayrılmaz. Daha önce tamamlanmış turları olan oyuncular bu koşula girmez. Diğer Oyunlar kart sırası: Zincir, Blok Ritmi, 2048, Yakında. 2048, diğer modların puanına ve yıldız ekonomisine etkisi olmayan yerel oyundur.
+
+- `NumberMerge`: 4×4, row-major, sıfır boş hücre; yeni tur 2 rastgele hücre ile başlar. Yön sırası left/right/up/down. Her satır/sütun hedef kenara doğru taranır, sıfırlar atlanır. Eşit komşular bir kez birleşir; sonuç aynı hamlede tekrar birleşmez. Puan, oluşturulan değerlerin toplamıdır. Hareket yoksa tahta, skor ve RNG aynen kalır. Her geçerli hamleden sonra boş indekslerin artan sıralı listesinden bir hücre seçilir; 2 (%90), 4 (%10). 2048'e ilk erişim kutlanır fakat oyun devam eder. Dört yönde hiçbir değişiklik mümkün değilse oyun biter.
+- RNG: unsigned 64-bit wraparound `seed = seed * 6364136223846793005 + 1442695040888963407`; `draw(n) = (seed >> 32) % n`. Önce boş hücre indeksi, sonra draw(10) sıfırsa 4, aksi halde 2.
+- Örnek (spawn öncesi): [2,2,2,2] sola → [4,4,0,0], +8; [2,2,4,0] sola → [4,4,0,0], +4; [2,2,2,0] sağa → [0,0,2,4], +4. Diğer satırlar boşsa sonuçta yalnız bir yeni 2/4 eklenir. Dolu satranç deseni 2/4 (çapraz eşleşmeler hariç) kayıptır. Hamlede toplam hücre değerinin artışı sadece spawn değeridir.
+- Yerel JSON `droprush.merge.round.v1`: board (16 tamsayı), score (negatif olmayan 64-bit signed), seed (64-bit unsigned). Kayıt en fazla 4095 bayt; değerler sıfır veya 2'nin 2...2^50 arasındaki kuvvetleri, tahta tamamen boş olamaz. `droprush.merge.best.v1`: yerel rekor. Her geçerli hamle ve reset anında kaydedilir. Rekor sıfırlanmaz. JSON/RNG kesinliği için Android'de ULong kullan.
+- Arayüz: seçili mevcut blok teması, sayılar yüksek kontrastlı inci zemin üstünde. Tahta kaydırma yönü baskın eksen ve 12 pt eşik; hareket 105 ms, birleşme/spawn efekti, mevcut Chain sesleri ve haptik. Büyük duraklatma ekranı ortak ayarlara bağlı. Hareket azaltma etkinse kayma ve parçacık yok. Tam ekran tahta scroll değildir.
+- Test: `Tests/MergeChecks.swift` 64 seed × 180 yön adımında deterministik devam, değer koruma, puan, tek birleşme, kayıt, başarısız hamle ve bitiş. Simülatör kancaları yalnız geçici kaynak kopyasında.

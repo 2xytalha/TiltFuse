@@ -47,6 +47,7 @@ struct SidePreferences {
 struct SidePause: View {
     enum Round {
         case beat(score: Int, best: Int)
+        case merge(score: Int, best: Int)
         case chain(index: Int, moves: Int)
     }
 
@@ -58,20 +59,38 @@ struct SidePause: View {
     @Environment(\.gameLanguage) private var language
     @Environment(\.scenePhase) private var phase
 
-    private var beat: Bool {
-        if case .beat = round { return true }
-        return false
+    private var title: String {
+        switch round {
+        case .beat: language.fitTitle
+        case .chain: language.puzzleTitle
+        case .merge: "2048"
+        }
+    }
+
+    private var hint: String {
+        switch round {
+        case .beat: language.fitHint
+        case .chain: language.puzzleGoal
+        case .merge: language.mergeHint
+        }
+    }
+
+    @ViewBuilder private var roundIcon: some View {
+        switch round {
+        case .beat: Image("FitTiles").resizable().scaledToFit()
+        case .chain: Image("PuzzlePieces").resizable().scaledToFit()
+        case .merge: MergeIcon()
+        }
     }
 
     var body: some View {
         RushPage {
             VStack(spacing: 13) {
                 RushHeader(title: language(.paused), symbol: "pause.fill", accent: TiltFuseColors.rushBlue,
-                           subtitle: beat ? language.fitTitle : language.puzzleTitle)
+                           subtitle: title)
                 HStack(spacing: 10) {
-                    Image(beat ? "FitTiles" : "PuzzlePieces")
-                        .resizable().scaledToFit().frame(width: 38, height: 38).accessibilityHidden(true)
-                    Text(beat ? language.fitHint : language.puzzleGoal)
+                    roundIcon.frame(width: 38, height: 38).accessibilityHidden(true)
+                    Text(hint)
                         .font(.system(.subheadline, design: .rounded, weight: .bold))
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -80,7 +99,7 @@ struct SidePause: View {
                 MenuAction(language(.resume), symbol: "play.fill", action: resume)
                 HStack(spacing: 8) {
                     switch round {
-                    case let .beat(score, best):
+                    case let .beat(score, best), let .merge(score, best):
                         metric(.star, language(.score), score)
                         metric(.trophy, language(.highScore), best)
                     case let .chain(index, moves):
