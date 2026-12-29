@@ -38,7 +38,7 @@ enum ArcadeTextures {
         if let cached = tiles[key] { return cached }
         let tint = BlockNode.tint(color)
         let image = raster(size: tileSize, scale: 3) { context in
-            if symbols, let base = artwork(color, theme: theme, symbols: false).image.cgImage {
+            if symbols, let base = Self.artwork(color, theme: theme, symbols: false).image.cgImage {
                 context.draw(base, in: CGRect(origin: .zero, size: tileSize))
                 drawSymbol(context, color: color)
                 return
@@ -117,9 +117,9 @@ enum ArcadeTextures {
         guard let image else { return TileArt(texture: clearPixel, image: UIImage()) }
         let texture = SKTexture(cgImage: image)
         texture.filteringMode = .linear
-        let artwork = TileArt(texture: texture, image: UIImage(cgImage: image, scale: 3, orientation: .up))
-        tiles[key] = artwork
-        return artwork
+        let art = TileArt(texture: texture, image: UIImage(cgImage: image, scale: 3, orientation: .up))
+        tiles[key] = art
+        return art
     }
 
     static func clearCache(keeping theme: BlockTheme, symbols: Bool) {
