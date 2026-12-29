@@ -229,7 +229,7 @@ struct GameRoot: View {
         case .play:
             home
         case .missions, .collection:
-            CollectionView(store: manager.collection, menuUX: menuUX,
+            CollectionView(audio: manager.audio, store: manager.collection, menuUX: menuUX,
                            initialPage: tab == .missions ? .missions : .themes) { switchTab(.play) }
         case .rankings:
             LeaderboardView(service: manager.gameCenter) { switchTab(.play) }
@@ -539,6 +539,7 @@ struct GameRoot: View {
                 refreshRenderBudget()
                 manager.haptics.enabled = hapticsEnabled
                 MenuTap.prepare()
+                manager.audio.select(manager.collection.progress)
                 manager.audio.musicVolume = Float(musicVolume)
                 manager.audio.effectsVolume = Float(effectsVolume)
                 if isPlaying {

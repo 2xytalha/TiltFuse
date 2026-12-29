@@ -220,6 +220,8 @@ extension CosmeticCategory {
         case .blocks: "GlossyCategoryBlocks"
         case .trails: "GlossyCategoryTrails"
         case .bursts: "GlossyCategoryBursts"
+        case .music: GlossyIcon.music.assetName
+        case .sounds: GlossyIcon.speaker.assetName
         case .fields: GlossyIcon.field.assetName
         }
     }

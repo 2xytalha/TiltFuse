@@ -23,3 +23,16 @@ n = floor((UTC saniyesi − 1797811200) / 604800), başlangıç 21 Aralık 2026 
 | 10 | 20270301 | Hız fırtınası + her 12 s son 3 s serbest cisimlerde sıfır yerçekimi | 8400 / 11200 / 14000 |
 
 120 saniye. Diğer haftalar klasik. Remix haftasında eski istemciler farklı oynadığı için droprush.weekly.v1 gönderimi ve sıralama kapalı. Bronz toplam 1, gümüş toplam 3, altın toplam 3 ve ana kozmetik. Aynı kozmetiğin farklı haftadaki altını +5. YYYYMMDD anahtarında yalnızca en yüksek kademe tutulur. Aynı haftayı tekrar veya bulut birleştirme ek ödül sağlamaz. Bitiş anı hariçtir.
+
+## Ses kataloğu
+| Kategori | Kimlik | Kaynak | Bedel |
+|---|---|---|---|
+| music | classic | bgm-32s.m4a | 0 |
+| music | marimba | marimba.m4a | 25 |
+| music | orbit | orbit.m4a | 25 |
+| sounds | classic | glass.wav | 0 |
+| sounds | bubble | bubble.wav | 12 |
+| sounds | wood | wood.wav | 12 |
+
+Uygulamadaki 4 yeni kaynağı aynen kullan. Müzikler mono AAC 32 kHz, yaklaşık 16 ve 15,808 s, 360 ms geçiş dosyada. Boşluksuz tekrarla. Efektler mono PCM16 48 kHz, 320 ve 160 ms. Üç perdeli havuzu önceden hazırla. Kombo ve süpürme sesleri ortak. Önizleme için tek oynatıcı, en çok 8 s müzik veya 2 s efekt, ses ayarına uy. Uygulama arka plana geçtiğinde veya kesintide durdur.
+Satın alımlar mevcut makbuzda music(pack) veya sound(pack), bedel satın alma anındaki değer. Aynı üründe merge max, borç iki defa yazılmaz. Ömür boyu yıldızı azaltma. musicPack ve soundPack cihaz bazlı, eksik veya kilitliyse classic. Eski uygulama yeni satın alımları okuyamayabilir, bulut verisi çözülemediğinde uzak kopyayı değiştirme. Test vektörü 37 yıldız → orbit + wood → 0 bakiye, 37 ömür boyu, iki kez eşitleme sonrası aynı.

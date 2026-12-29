@@ -1,4 +1,7 @@
 # 1.5.0 · release/1.5.0
+Faz 4. Cosmetics ve CollectionProgress ile iki müzik ve iki efekt ücretli, klasikler ücretsiz. AudioManager kesinti ve önizleme yönetimi. AAC/PCM decode, genlik, döngü sınırı ve başlangıç kontrolleri geçti. 0858885 Core ve iOS typecheck geçti. 028558a CI https://github.com/2xytalha/TiltFuse/actions/runs/52422536712 . Faz 5 cihaz ve CI kontrollerini ayır.
+
+# 1.5.0 · release/1.5.0
 0858885 bulmaca çekirdek testleri geçti https://github.com/2xytalha/TiltFuse/actions/runs/52421781099 . Faz 3 WeeklyChallenge.Remix, popup ve 24 hafta testi eklendi. UTC vektörleri ve bağımsız bölüm testi geçti. Sırada ses koleksiyonu.
 
 # 1.5.0 · release/1.5.0

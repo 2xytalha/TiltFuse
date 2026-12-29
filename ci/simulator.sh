@@ -33,7 +33,7 @@ view = Path('TiltFuse/App/CollectionView.swift')
 initial = '_focused = State(initialValue: .block(store.theme))'
 assert view.read_text().count(initial) == 1
 view.write_text(view.read_text().replace(initial, """
-        let previewItems: [Cosmetic] = [.block(.hologram), .trail(.electric), .burst(.supernova), .field(.sakura)]
+        let previewItems: [Cosmetic] = [.block(.hologram), .trail(.electric), .burst(.supernova), .field(.sakura), .music(.marimba), .sound(.wood)]
         _focused = State(initialValue: previewItems[UserDefaults.standard.integer(forKey: "qa.preview")])"""))
 PY
 xcodebuild -project TiltFuse.xcodeproj -scheme TiltFuse -configuration Debug \

@@ -115,8 +115,18 @@ extension GameRoot {
         await settle(650)
         precondition(currentTab == .play && !showingGame)
         checkpoint("PASS lobby dock navigation, artwork and weekly popup")
+        showingPuzzle = true
+        await settle(750)
+        precondition(showingPuzzle && !showingGame)
+        capture("puzzles")
+        showingPuzzle = false
+        await settle(550)
+        for file in ["orbit.m4a", "marimba.m4a", "bubble.wav", "wood.wav"] {
+            precondition(Bundle.main.url(forResource: file, withExtension: nil) != nil)
+        }
+        checkpoint("PASS puzzle sheet state and bundled audio resources")
         await settle()
-        for (index, label) in ["collection", "trails", "bursts", "fields"].enumerated() {
+        for (index, label) in ["collection", "trails", "bursts", "fields", "music", "effects"].enumerated() {
             UserDefaults.standard.set(index, forKey: "qa.preview")
             collectionPage = .themes
             await settle(700)

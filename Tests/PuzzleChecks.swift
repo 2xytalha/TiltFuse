@@ -24,7 +24,7 @@ enum PuzzleChecks {
         ]
         precondition(solutions.count == Puzzle.levels.count)
         var wallet = CollectionProgress(date: .now)
-        let legacy = try! JSONEncoder().encode(wallet)
+        let legacy = Data(#"{"day":20261221,"stars":0,"selected":"classic","counters":[]}"#.utf8)
         wallet = try! JSONDecoder().decode(CollectionProgress.self, from: legacy)
         wallet.solvePuzzle(1)
         precondition(wallet.stars == 0)

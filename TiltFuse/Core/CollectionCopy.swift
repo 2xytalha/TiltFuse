@@ -21,6 +21,8 @@ extension CosmeticCategory {
         case .blocks: l.collectionRow("Blocks", "Bloklar", "Bloques", "Blöcke", "Blocs", "ブロック", "Blocos")
         case .trails: l.collectionRow("Trails", "Kuyruklar", "Estelas", "Spuren", "Traînées", "軌跡", "Rastros")
         case .bursts: l.collectionRow("Bursts", "Patlamalar", "Explosiones", "Explosionen", "Explosions", "バースト", "Explosões")
+        case .music: l(.music)
+        case .sounds: l(.effects)
         case .fields: l.collectionRow("Fields", "Alanlar", "Tableros", "Felder", "Plateaux", "フィールド", "Tabuleiros")
         }
     }
@@ -30,6 +32,11 @@ extension Cosmetic {
     func name(_ l: GameLanguage) -> String {
         switch self {
         case .block(.classic), .trail(.classic), .burst(.classic), .field(.classic): l(.themeClassic)
+        case .music(.classic), .sound(.classic): l(.themeClassic)
+        case .music(.marimba): "Marimba"
+        case .music(.orbit): l.collectionRow("Night Orbit", "Gece Yörüngesi", "Órbita nocturna", "Nachtorbit", "Orbite nocturne", "夜の軌道", "Órbita noturna")
+        case .sound(.bubble): l.collectionRow("Bubble", "Kabarcık", "Burbuja", "Blase", "Bulle", "泡", "Bolha")
+        case .sound(.wood): l.collectionRow("Wood", "Ahşap", "Madera", "Holz", "Bois", "木", "Madeira")
         case .block(.satin): l(.themeSatin)
         case .block(.crystal), .burst(.crystal): l(.themeCrystal)
         case .block(.neon): l(.themeNeon)

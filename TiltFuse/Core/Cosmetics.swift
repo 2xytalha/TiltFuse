@@ -24,8 +24,18 @@ enum FieldStyle: String, CaseIterable, Codable, Hashable, Sendable {
     case classic, ocean, sunset, sakura, orbit, twilight, palace
 }
 
+enum MusicPack: String, CaseIterable, Codable, Sendable {
+    case classic, marimba, orbit
+    var resource: String { self == .classic ? "bgm-32s" : rawValue }
+}
+
+enum SoundPack: String, CaseIterable, Codable, Sendable {
+    case classic, bubble, wood
+    var resource: String { self == .classic ? "glass" : rawValue }
+}
+
 enum CosmeticCategory: CaseIterable, Hashable, Sendable {
-    case blocks, trails, bursts, fields
+    case blocks, trails, bursts, fields, music, sounds
 
     var symbol: String {
         switch self {
@@ -33,6 +43,8 @@ enum CosmeticCategory: CaseIterable, Hashable, Sendable {
         case .trails: "wind"
         case .bursts: "sparkles"
         case .fields: "mountain.2.fill"
+        case .music: "music.note"
+        case .sounds: "waveform"
         }
     }
 
@@ -41,6 +53,8 @@ enum CosmeticCategory: CaseIterable, Hashable, Sendable {
         case .blocks: BlockTheme.allCases.map(Cosmetic.block)
         case .trails: TrailStyle.allCases.map(Cosmetic.trail)
         case .bursts: BurstStyle.allCases.map(Cosmetic.burst)
+        case .music: MusicPack.allCases.map(Cosmetic.music)
+        case .sounds: SoundPack.allCases.map(Cosmetic.sound)
         case .fields: FieldStyle.allCases.map(Cosmetic.field)
         }
     }
@@ -51,6 +65,8 @@ enum Cosmetic: Hashable, Codable, Sendable {
     case trail(TrailStyle)
     case burst(BurstStyle)
     case field(FieldStyle)
+    case music(MusicPack)
+    case sound(SoundPack)
 
     enum Gate: Equatable, Sendable {
         case earned(Int), price(Int), streak(Int), event(Int)
@@ -71,6 +87,8 @@ enum Cosmetic: Hashable, Codable, Sendable {
         case .trail: .trails
         case .burst: .bursts
         case .field: .fields
+        case .music: .music
+        case .sound: .sounds
         }
     }
 
@@ -79,6 +97,9 @@ enum Cosmetic: Hashable, Codable, Sendable {
     var gate: Gate {
         switch self {
         case .block(.classic), .trail(.classic), .burst(.classic), .field(.classic): .earned(0)
+        case .music(.classic), .sound(.classic): .earned(0)
+        case .music(.marimba), .music(.orbit): .price(25)
+        case .sound(.bubble), .sound(.wood): .price(12)
         case .block(.satin): .earned(2)
         case .block(.crystal): .earned(5)
         case .block(.neon): .earned(9)

@@ -27,13 +27,15 @@ struct CollectionView: View {
     @Environment(\.lobbyPageActive) private var pageActive
     @ObservedObject var store: CollectionStore
     @ObservedObject var menuUX: MenuUXStore
+    let audio: AudioManager
     let close: () -> Void
     private let page: CollectionPage
     @State private var focused: Cosmetic
     @State private var confirm = false
     @State private var failed = false
 
-    init(store: CollectionStore, menuUX: MenuUXStore, initialPage: CollectionPage, close: @escaping () -> Void) {
+    init(audio: AudioManager, store: CollectionStore, menuUX: MenuUXStore, initialPage: CollectionPage, close: @escaping () -> Void) {
+        self.audio = audio
         self.store = store
         self.menuUX = menuUX
         self.close = close
@@ -57,8 +59,10 @@ struct CollectionView: View {
                 }
             }
         }
+        .onChange(of: focused) { _, _ in audio.stopSample() }
+        .onDisappear { if page == .themes { audio.stopSample() } }
         .onChange(of: pageActive, initial: true) { _, active in
-            guard active else { return }
+            guard active else { if page == .themes { audio.stopSample() }; return }
             store.refresh()
             markViewed(page)
         }
@@ -214,6 +218,15 @@ struct CollectionView: View {
                 Text(focused.name(language))
                     .font(.system(.headline, design: .rounded, weight: .black))
                     .multilineTextAlignment(.center)
+                if (focused.category == .music || focused.category == .sounds) && store.available(focused) {
+                    Button {
+                        audio.sample(focused)
+                    } label: {
+                        Label(language.localizedArcade("Preview", "Dinle", "Escuchar", "Anhören", "Écouter", "試聴", "Ouvir"),
+                              systemImage: "play.circle.fill")
+                            .font(.headline).foregroundStyle(TiltFuseColors.dailyInk).frame(minHeight: 44)
+                    }
+                }
                 action(for: focused)
             }
             .padding(11)
@@ -260,6 +273,7 @@ struct CollectionView: View {
             Button {
                 ArcadeFeedback.click()
                 store.equip(item)
+                audio.select(store.progress)
             } label: {
                 GlossyLabel(language(selected ? .themeSelected : .themeEquip), icon: .check, iconSize: 18)
                     .font(.system(.subheadline, design: .rounded, weight: .heavy))
@@ -367,6 +381,8 @@ struct CollectionView: View {
         case .burst(let style):
             Image(uiImage: CosmeticArt.particle(style).image).resizable().scaledToFit()
                 .frame(width: 28, height: 28)
+        case .music, .sound:
+            GlossyArtImage(asset: item.category.glossyAsset, size: 31, fallbackSymbol: item.category.symbol)
         case .field(let style):
             Image(uiImage: CosmeticArt.fieldPreview(style)).resizable().scaledToFill()
                 .frame(width: 31, height: 31).allowsHitTesting(false)

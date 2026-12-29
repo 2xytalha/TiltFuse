@@ -16,6 +16,8 @@ struct MenuBadgeRecord: Codable, Equatable, Sendable {
         case .block(let value): "block.\(value.rawValue)"
         case .trail(let value): "trail.\(value.rawValue)"
         case .burst(let value): "burst.\(value.rawValue)"
+        case .music(let pack): "music.\(pack.rawValue)"
+        case .sound(let pack): "sound.\(pack.rawValue)"
         case .field(let value): "field.\(value.rawValue)"
         }
     }

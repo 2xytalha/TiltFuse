@@ -25,6 +25,8 @@ struct CosmeticPreview: View {
                     falling(style, height: size.height)
                 case .burst(let style):
                     explosion(style, side: min(size.width, size.height))
+                case .music, .sound:
+                    GlossyArtImage(asset: item.category.glossyAsset, size: 82, fallbackSymbol: item.category.symbol)
                 case .field(let style):
                     Image(uiImage: CosmeticArt.fieldPreview(style))
                         .resizable()
