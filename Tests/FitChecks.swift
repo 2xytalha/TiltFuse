@@ -1,7 +1,53 @@
 import Foundation
 
 enum FitChecks {
+    private static func checkDeal() {
+        // IMG_7912. Two big Ls and a corner, exactly seven legal moves, all losing.
+        let rows = [".#..#...",".#..####",".##.###.",".##..#..",".##.#...",".##.##..",".##.##..","..#.##.."]
+        let board: [BlockColor?] = rows.joined().map { $0 == "#" ? .mint : nil }
+        let base = BlockFit(seed: 481, board: board)
+        var fields = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(base)) as! [String: Any]
+        fields["score"] = 481
+        fields["rack"] = [13,13,9].map { ["cells": BlockFit.shapes[$0], "color": Int(BlockColor.orange.rawValue)] as [String: Any] }
+        let data = try! JSONSerialization.data(withJSONObject: fields)
+        let original = try! JSONDecoder().decode(BlockFit.self, from: data)
+        precondition(!original.over && !original.canFinishTray)
+        let valid = (0..<64).filter { original.targets(2, at: $0) != nil }
+        precondition(valid == [2,22,29,30,38,46,54])
+        for at in valid {
+            var partial = original
+            precondition(partial.place(2, at: at) == 0 && partial.over)
+            precondition(BlockFit.restore(try! JSONEncoder().encode(partial)) == partial)
+        }
+        let fixed = BlockFit.restore(data)!
+        precondition(fixed.board == board && fixed.score == 481 && fixed.canFinishTray)
+        precondition(BlockFit.restore(data) == fixed && BlockFit.restore(try! JSONEncoder().encode(fixed)) == fixed)
+
+        var random: UInt64 = 98293
+        var orderMatters = 0
+        for seed in 1...3000 {
+            var cells = [BlockColor?](repeating: nil, count: 64)
+            for i in cells.indices where i % 9 != 0 {
+                random = random &* 6364136223846793005 &+ 1
+                if Int((random >> 32) % 100) < seed % 101 { cells[i] = .mint }
+            }
+            var g = BlockFit(seed: UInt64(seed), board: cells)
+            var same = g
+            let proof = g.deal()
+            same.deal()
+            precondition(g == same && proof.count == 3 && g.board == cells && g.score == 0)
+            if g.rack.indices.contains(where: { index in
+                !g.board.indices.contains { g.targets(index, at: $0) != nil }
+            }) { orderMatters += 1 }
+            for move in proof { precondition(g.place(move.slot, at: move.at) != nil) }
+            precondition(!g.over)
+        }
+        precondition(orderMatters > 0)
+        print("PASS 481-point legacy trap and 3000 reproducible, playable hands")
+    }
+
     static func run() {
+        checkDeal()
         var game = BlockFit(seed: 42)
         let first = game
         precondition(first.snap(0, x: -0.35, y: 0.1) == 0)

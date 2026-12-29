@@ -2,7 +2,7 @@
 Dal release/1.5.0. Başlangıç 74174aa. TestFlight, main push ve GitHub Release yok. Yalnız testlerden sonra ayrı preview/1.5.0-debug paketine izin var.
 
 - [x] Deneysel ◎ ve ↔ etkileri, rozetler, yardım, ek puan ve görev sayaçları kaldırıldı. Eski kimlikler sıradan blok. Dörtlü artı ve 5+ temizleme korundu.
-- [ ] Oynanabilir üçlü dağıtımı, 481 puan regresyonu, parmak açıklığı.
+- [x] Blok Ritmi. Her dağıtımda üç adımlı yerleşim kanıtı ve karışık sıra. Tam, çıkmaz eski el için aynı tahtada düzeltme. 481 puan ve 3000 farklı dağıtım testi. Parmak açıklığı +15–20 pt.
 - [ ] Blok Ritmi sesleri, iki ayrıntılı duraklatma ekranı, gölgesiz oyun adları.
 - [ ] 60 Zincir bölümü. Zor bölümler haritada ve önceki zaferde işaretli. Rahat bölümlerde etiket yok.
 - [ ] Otomatik testler, simülatörler, imzasız önizleme ve devir.

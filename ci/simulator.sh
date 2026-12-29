@@ -83,10 +83,14 @@ inject('FitView', '.onAppear { slot = game.rack.firstIndex(where: { $0 != nil })
             try? await Task.sleep(for: .milliseconds(180))
             guard !Task.isCancelled else { return }
             precondition(boardFrame.width > 0)
-            let point = CGPoint(x: boardFrame.minX + boardFrame.width/8,
-                                y: boardFrame.minY + boardFrame.width/8 + boardFrame.width/7)
-            let input = Drag(index: 0, point: point)
+            let unit = boardFrame.width/8
+            let point = CGPoint(x: boardFrame.minX + unit, y: boardFrame.minY + unit)
+            let lift = point.y - center(Drag(index: 0, point: point)).y
+            precondition(lift >= unit * 1.38 + 14.99)
+            let input = Drag(index: 0, point: CGPoint(x: point.x, y: point.y + lift))
             precondition(origin(input) == 0)
+            let bottom = CGPoint(x: boardFrame.maxX - unit, y: boardFrame.maxY - unit + lift)
+            precondition(origin(Drag(index: 0, point: bottom)) == 54)
             pause()
             commit(0, 0)
             precondition(paused && game.score == 0)
