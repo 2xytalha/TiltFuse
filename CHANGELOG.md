@@ -1,5 +1,13 @@
 # DropRush! sürüm geçmişi
 
+## 1.4.2 — Yayın güvenliği ve erişilebilirlik
+
+- Güncel menü açılış kuralları ve inci navigasyonu CI kontrollerine dahil edildi.
+- Dağıtım paketinin Production CloudKit yetkisi yükleme öncesi kontrol edilir.
+- Mevcut 32 saniyelik müzik AAC olarak paketlenir; düşük gecikmeli efektler WAV olarak korunur. Ses kesintisi ve kulaklık bağlantısı değişiminde oynatma durumu eşitlenir.
+- Renk ayırt etme sembolleri, rekor paylaşım kartları, kısa ilk öğretici ve bağlamsal rehberler; bellek uyarısında kullanılmayan doku önbelleği temizlenir. ModeStack 1.6 MB’dan 475 KB’a küçültüldü.
+- Skor gönderiminde savunmacı üst sınırlar, HUD yazı ölçeklemesi ve güvenli indeksleme. Mevcut kayıt ve oyun kuralları korunur.
+
 ## 1.4.1 — Menü ve performans güncellemesi (sürüm adayı)
 
 - Ana ekran, oyun modları ve ilerleme kısayolları olarak yeniden düzenlendi. Mevcut canlı palet korunarak Blitz'in turuncu görünümü geri getirildi; tüm menü yazıları açık yüzeylerde aynı koyu mürekkep paletini kullanıyor.
@@ -11,7 +19,7 @@
 ## 1.4.0
 
 - Daha sade ana menü, sabit geri dönüş düğmeleri, mevcut paletten daha canlı butonlar ve dört bildirim rozeti.
-- İlk yıldızla Koleksiyon; üç tamamlanan turla Kariyer ve Haftalık etkinlik açılır. Mevcut oyuncular erişimlerini korur. Eğitimde yıldız, görev ve koleksiyon tanıtılır.
+- Kariyer başlangıçtan itibaren açık; ilk yıldızla Koleksiyon, üç tamamlanan turla Haftalık etkinlik açılır. Mevcut oyuncular erişimlerini korur. Eğitimde yıldız, görev ve koleksiyon tanıtılır.
 - Akşam seri hatırlatması, azaltılmış bildirim sıklığı ve uygun bir anda ikinci izin ön ekranı; gece Blitz hatırlatması kaldırıldı.
 - Her beş kariyer seviyesinde bir yıldız, 25/50/75/100. seviyelerde profil çerçevesi; haftalık Bronz/Gümüş/Altın kademeleri ve tekrar ödülü.
 - Zor zincir görevi 7 yerine 6; ilk sıralamalı haftalık dönem 28 Aralık 2026 00.00 UTC.

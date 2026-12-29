@@ -95,6 +95,11 @@ enum CareerChecks {
             let challenge = DailyChallenge(date: date)
             let url = DailyInvite.link(for: challenge)
             precondition(DailyInvite.accepts(url, now: date))
+            let https = URL(string: "https://example.com/daily/v\(DailyChallenge.rulesVersion)/\(challenge.dayUTC)")!
+            precondition(!DailyInvite.accepts(https, now: date))
+            precondition(DailyInvite.accepts(https, now: date, associatedDomain: "example.com"))
+            precondition(!DailyInvite.accepts(https, now: date, associatedDomain: "example.org"))
+            precondition(!DailyInvite.accepts(URL(string: https.absoluteString + "?score=1")!, now: date, associatedDomain: "example.com"))
             precondition(!DailyInvite.accepts(url, now: date.addingTimeInterval(86_400)))
             precondition(!DailyInvite.accepts(URL(string: url.absoluteString + "?score=999")!, now: date))
             let result = DailyResult(challenge: challenge, score: 200, bestCombo: 1, drops: 100, outcome: .complete)

@@ -94,7 +94,7 @@ enum GameText: CaseIterable, Sendable {
     case frenzyPower
     case endlessBonusRules
     case blitzBonusRules
-    case tutorial
+    case tutorial, colorSymbols
     case skip
     case done
     case continueStep
@@ -626,6 +626,9 @@ enum GameText: CaseIterable, Sendable {
             Translation(en: "v{0} (Build {1})", tr: "v{0} (Derleme {1})", es: "v{0} (Compilación {1})",
                         de: "v{0} (Build {1})", fr: "v{0} (Build {1})", ja: "v{0}（ビルド {1}）",
                         pt: "v{0} (Compilação {1})")
+        case .colorSymbols:
+            Translation(en: "Color vision symbols", tr: "Renk körlüğü sembolleri", es: "Símbolos para daltonismo",
+                        de: "Symbole bei Farbsehschwäche", fr: "Symboles pour le daltonisme", ja: "色覚補助記号", pt: "Símbolos para daltonismo")
         case .tutorial:
             Translation(en: "How to play",
                         tr: "Nasıl oynanır?",

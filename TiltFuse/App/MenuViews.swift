@@ -32,7 +32,7 @@ struct SettingsRow: View {
     @Environment(\.gameLanguage) private var language
     let item: Item
     private var title: String { language(item == .language ? .language : .about) }
-    private var value: String { item == .language ? language.nativeName : "Drop Rush" }
+    private var value: String { item == .language ? language.nativeName : "DropRush!" }
     let open: () -> Void
 
     var body: some View {
@@ -176,7 +176,7 @@ struct MainMenu: View {
         }
         .aspectRatio(1.5, contentMode: .fit)
         .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Drop Rush")
+            .accessibilityLabel("DropRush!")
             .accessibilityAddTraits(.isHeader)
     }
 

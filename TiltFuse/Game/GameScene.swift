@@ -159,15 +159,23 @@ final class GameScene: SKScene {
     }
 
     private var theme = BlockTheme.classic
+    private var symbols = false
+
+    func setSymbols(_ enabled: Bool) {
+        guard symbols != enabled else { return }
+        symbols = enabled
+        for block in blocks.values { block.setSymbols(enabled) }
+    }
     private var trailStyle = TrailStyle.classic
     private var trailPool: [SKEmitterNode] = []
 
     static func makeDemo(manager: GameManager, language: GameLanguage, size: CGSize = boardSize,
-                         saved: EndlessSave? = nil, theme: BlockTheme = .classic) -> GameScene {
+                         saved: EndlessSave? = nil, theme: BlockTheme = .classic, symbols: Bool = false) -> GameScene {
         let scene = GameScene(size: size)
         scene.manager = manager
         scene.language = language
         scene.theme = theme
+        scene.symbols = symbols
         scene.trailStyle = manager.collection.trail
         scene.burstRenderer.configure(style: manager.collection.burst)
         scene.scaleMode = .aspectFit
@@ -260,7 +268,7 @@ final class GameScene: SKScene {
                           restoredID: BlockID? = nil) -> BlockNode {
         let id = restoredID ?? BlockID(rawValue: nextID + 1)
         nextID = max(nextID, id.rawValue)
-        let node = BlockNode(id: id, color: color, theme: theme)
+        let node = BlockNode(id: id, color: color, theme: theme, symbols: symbols)
         node.position = position
         node.zPosition = 1
         blocks[id] = node
@@ -796,7 +804,7 @@ final class GameScene: SKScene {
         card.zPosition = 110
         let y = size.height / 2 - (shownPower == nil ? 43 : 79)
         card.position.y = reduceMotion ? y : size.height / 2 + 27
-        let preview = SKSpriteNode(texture: ArcadeTextures.tile(color, theme: theme))
+        let preview = SKSpriteNode(texture: ArcadeTextures.tile(color, theme: theme, symbols: symbols))
         preview.size = CGSize(width: 42, height: 42)
         preview.position.x = -66
         preview.zPosition = 1
@@ -1225,16 +1233,17 @@ final class GameScene: SKScene {
             total + (hold?.id == block.id ? hold?.occupiedArea ?? 0 : occupiedArea(of: block))
         }
         let boardArea = Double(size.width) * CeilingLayout.dangerY(height: Double(size.height))
-        let colors = Set(matchScanner.pairs.compactMap { pair in blocks[pair[0]]?.blockColor })
+        let colors = Set(matchScanner.pairs.compactMap { pair in pair.first.flatMap { blocks[$0]?.blockColor } })
         rescue.observe(fill: area / boardArea, pairColors: colors)
     }
 
     private func aimTargets(color: BlockColor, excluding source: BlockID) -> Set<BlockID> {
         Set(matchScanner.pairs.flatMap { pair -> [BlockID] in
-            guard !pair.contains(source), pair.allSatisfy({ id in
+            guard pair.count == 2, let aID = pair.first, let bID = pair.last,
+                  !pair.contains(source), pair.allSatisfy({ id in
                 id != hold?.id && incoming[id] == nil && !fusingIDs.contains(id)
                     && blocks[id]?.blockColor == color
-            }), let first = blocks[pair[0]], let second = blocks[pair[1]] else { return [] }
+            }), let first = blocks[aID], let second = blocks[bID] else { return [] }
             let a = ContactGeometry.corners(center: .init(x: Double(first.position.x), y: Double(first.position.y)),
                                             angle: Double(first.zRotation))
             let b = ContactGeometry.corners(center: .init(x: Double(second.position.x), y: Double(second.position.y)),
@@ -1635,7 +1644,9 @@ final class GameScene: SKScene {
         matchScanner.invalidate()
         var bonus = reward.boardClear ? 0 : boostedBonus
         for index in valid.indices {
-            let color = BlockNode.tint(valid[index][0].blockColor)
+            guard sizes.indices.contains(index), centers.indices.contains(index),
+                  let first = valid[index].first else { continue }
+            let color = BlockNode.tint(first.blockColor)
             if makesCross(sizes[index]) { showCross(at: centers[index], color: color) }
             let share = sizes[index] == largest ? bonus : 0
             bonus -= share

@@ -17,6 +17,12 @@ enum LeaderboardChecks {
         precondition(LeaderboardSubmission(playerID: "a", mode: .daily, score: 100, dayUTC: day, now: after) == nil)
         precondition(LeaderboardSubmission(playerID: "a", mode: .endless, score: 0, dayUTC: nil, now: before) == nil)
         precondition(LeaderboardSubmission(playerID: "", mode: .blitz, score: 100, dayUTC: nil, now: before) == nil)
+        for mode in GameMode.allCases {
+            let occurrence = LeaderboardRules.occurrence(for: mode, at: before)
+            let cap = LeaderboardRules.scoreCeiling(for: mode)
+            precondition(LeaderboardSubmission(playerID: "a", mode: mode, score: cap, dayUTC: occurrence, now: before) != nil)
+            precondition(LeaderboardSubmission(playerID: "a", mode: mode, score: cap + 1, dayUTC: occurrence, now: before) == nil)
+        }
         var queue = LeaderboardQueue()
         let first = LeaderboardSubmission(playerID: "a", mode: .endless, score: 100, dayUTC: nil, now: before)!
         let better = LeaderboardSubmission(playerID: "a", mode: .endless, score: 200, dayUTC: nil, now: before)!

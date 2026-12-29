@@ -333,8 +333,14 @@ enum DailyInvite {
     }
 
     /// Never accept scores, arbitrary seeds, dates or redirects from a share.
-    static func accepts(_ url: URL, now: Date) -> Bool {
-        url.absoluteString == link(for: DailyChallenge(date: now)).absoluteString
+    static func accepts(_ url: URL, now: Date, associatedDomain: String? = nil) -> Bool {
+        let challenge = DailyChallenge(date: now)
+        if url.absoluteString == link(for: challenge).absoluteString { return true }
+        // Until the verified AASA deployment exists, callers leave the domain nil.
+        guard let associatedDomain, let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              parts.scheme == "https", parts.host == associatedDomain, parts.user == nil, parts.password == nil,
+              parts.port == nil, parts.query == nil, parts.fragment == nil else { return false }
+        return parts.percentEncodedPath == "/daily/v\(DailyChallenge.rulesVersion)/\(challenge.dayUTC)"
     }
 }
 

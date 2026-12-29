@@ -2,11 +2,17 @@ import SpriteKit
 import SwiftUI
 import Combine
 import StoreKit
+import UIKit
 
 @MainActor
 struct GameRoot: View {
     let introFinished: Bool
     @Environment(\.requestReview) private var requestReview
+    @AppStorage("droprush.contextualGuides") private var contextualGuides = -1
+    @AppStorage("droprush.colorSymbols") private var symbolPreference = -1
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiate
+    @ScaledMetric(relativeTo: .caption2) private var hudLabelSize = 10.0
+    private var colorSymbols: Bool { symbolPreference == -1 ? differentiate : symbolPreference == 1 }
     @AppStorage("droprush.review.last") private var lastReview = 0.0
     @AppStorage("droprush.rounds") private var finishedRounds = 0
     @AppStorage("droprush.reminders.explained") private var explained = false
@@ -243,6 +249,7 @@ struct GameRoot: View {
         if tutorialSeen {
             startGame(mode)
         } else {
+            if contextualGuides < 0 { contextualGuides = 0 }
             pendingMode = mode
             showingTutorial = true
         }
@@ -549,6 +556,11 @@ struct GameRoot: View {
                     if !manager.isGameOver { manager.haptics.suspend() }
                 }
             }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+                ArcadeTextures.clearCache(keeping: manager.collection.theme, symbols: colorSymbols)
+                CosmeticArt.clearCache(keeping: manager.collection.trail, burst: manager.collection.burst, field: manager.collection.field)
+            }
+            .onChange(of: colorSymbols) { _, enabled in scene?.setSymbols(enabled) }
             .onChange(of: playback) { _, newValue in
                 manager.audio.apply(newValue)
             }
@@ -785,7 +797,7 @@ struct GameRoot: View {
             .accessibilityLabel(language(.pause))
             .disabled(!isPlaying)
         }
-        .font(.system(size: 10, weight: .bold, design: .rounded))
+        .font(.system(size: min(14, hudLabelSize), weight: .bold, design: .rounded))
         .lineLimit(1).minimumScaleFactor(0.66)
     }
 
@@ -869,6 +881,13 @@ struct GameRoot: View {
                 }
                 AudioLevels(music: $musicVolume, effects: $effectsVolume)
                 PlayOptions(haptics: $hapticsEnabled)
+                Toggle(language(.colorSymbols), isOn: Binding(
+                    get: { colorSymbols }, set: { symbolPreference = $0 ? 1 : 0 }
+                ))
+                .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                .tint(TiltFuseColors.rushBlue)
+                .padding(14)
+                .arcadeCard(18, fill: .white, accent: TiltFuseColors.rushBlue)
                 tiltOptions
                 SettingsRow(item: .about) { dialog = .about }
             }
@@ -956,7 +975,9 @@ struct GameRoot: View {
                            accent: timed ? TiltFuseColors.rushOrange : TiltFuseColors.pink,
                            subtitle: manager.weekly?.event.title(in: language) ?? language(manager.mode.title))
                 scorePanel
-                if manager.newRecord { RecordCelebration(title: language(.newRecord)) }
+                if manager.newRecord {
+                    RecordCelebration(title: language(.newRecord))
+                }
                 HStack(spacing: 8) {
                     resultMetric(language(manager.mode.recordLabel), value: language.number(manager.highScore), symbol: "trophy.fill",
                                  accent: TiltFuseColors.rushBlue, fill: .white)
@@ -971,6 +992,10 @@ struct GameRoot: View {
                 if let weekly = manager.weekly {
                     WeeklyResultView(challenge: weekly, score: manager.score)
                 }
+                if manager.newRecord && (manager.mode == .endless || manager.mode == .blitz) {
+                    RecordShareButton(mode: manager.mode, score: manager.score, combo: manager.bestCombo)
+                }
+                FirstVisitGuide(lesson: .stars)
                 CareerRewards(store: manager.career)
                 RoundRewards(manager: manager)
                 MenuAction(language(.home), symbol: "house.fill", primary: false) { returnToMainMenu() }
@@ -1039,7 +1064,7 @@ struct GameRoot: View {
         manager.cloud.setPlaying(true)
         manager.restoreEndless(saved)
         let replacement = GameScene.makeDemo(manager: manager, language: language,
-                                             saved: saved, theme: manager.collection.theme)
+                                             saved: saved, theme: manager.collection.theme, symbols: colorSymbols)
         replacement.reduceMotion = reduceMotion
         replacement.renderBudget = renderBudget
         scene = replacement
@@ -1062,7 +1087,7 @@ struct GameRoot: View {
         if let challenge = manager.daily?.challenge {
             UserDefaults.standard.set(String(challenge.dayUTC), forKey: GameReminders.prefix + "played")
         }
-        let replacement = GameScene.makeDemo(manager: manager, language: language, theme: manager.collection.theme)
+        let replacement = GameScene.makeDemo(manager: manager, language: language, theme: manager.collection.theme, symbols: colorSymbols)
         replacement.reduceMotion = reduceMotion
         replacement.renderBudget = renderBudget
         scene = replacement
@@ -1101,6 +1126,7 @@ private extension View {
 
 @MainActor
 private struct RoundFooter: View {
+    @ScaledMetric(relativeTo: .caption2) private var hudLabelSize = 10.0
     @Environment(\.gameLanguage) private var language
     @ObservedObject var manager: GameManager
     let theme: BlockTheme
@@ -1151,7 +1177,7 @@ private struct RoundFooter: View {
 
     private func dailyProgress(_ round: DailyRound) -> some View {
         VStack(spacing: 1) {
-            Text(language.caps(.blocks)).font(.system(size: 10, weight: .bold, design: .rounded))
+            Text(language.caps(.blocks)).font(.system(size: min(14, hudLabelSize), weight: .bold, design: .rounded))
             Text("\(round.drops) / \(DailyRound.limit)")
                 .font(.system(size: 18, weight: .black, design: .rounded))
                 .monospacedDigit()
@@ -1205,7 +1231,7 @@ private struct RoundFooter: View {
 
     private func targetCard(_ title: String, value: String, fill: Color) -> some View {
         VStack(spacing: 0) {
-            Text(title).font(.system(size: 10, weight: .semibold, design: .rounded))
+            Text(title).font(.system(size: min(14, hudLabelSize), weight: .semibold, design: .rounded))
             Text(value).font(.system(size: 14, weight: .heavy, design: .rounded)).monospacedDigit()
         }
         .padding(.horizontal, 8)
@@ -1236,7 +1262,7 @@ private struct RoundFooter: View {
             let tint = Color(uiColor: BlockNode.tint(color))
             VStack(spacing: 3) {
                 Text(language.caps(.next))
-                    .font(.system(size: 10, weight: .heavy, design: .rounded))
+                    .font(.system(size: min(14, hudLabelSize), weight: .heavy, design: .rounded))
                     .foregroundStyle(TiltFuseColors.rushBlue)
                 ThemedBlockFace(color: color, theme: theme)
                     .frame(width: stacked ? 54 : 39, height: stacked ? 54 : 39)
@@ -1264,7 +1290,7 @@ private struct RoundFooter: View {
     private var combo: some View {
         let animate = !reduceMotion && manager.score > 0
         return VStack(spacing: 2) {
-            Text(language.caps(.combo)).font(.system(size: 10, weight: .bold, design: .rounded))
+            Text(language.caps(.combo)).font(.system(size: min(14, hudLabelSize), weight: .bold, design: .rounded))
             Text(manager.factor.caption(in: language))
                 .font(.system(size: 20, weight: .black, design: .rounded))
                 .foregroundStyle(manager.multiplier > 1 ? Color(red: 0.83, green: 0.26, blue: 0.03) : TiltFuseColors.ink)

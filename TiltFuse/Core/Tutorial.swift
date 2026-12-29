@@ -5,6 +5,10 @@ enum Lesson: Int, CaseIterable, Sendable {
     case steer, three, four, five, ceiling
     case stars, missions, collection
 
+    static func steps(startingRound: Bool) -> [Self] {
+        startingRound ? allCases.filter(\.isInteractive) : allCases
+    }
+
     var isInteractive: Bool {
         switch self {
         case .steer, .three, .four, .five, .ceiling: true

@@ -14,6 +14,15 @@ extension GameMode {
 enum LeaderboardRules {
     static let dailyDuration: TimeInterval = 86_400
 
+    // Deliberately generous. Endless and bonus-extended Blitz have no fixed duration.
+    static func scoreCeiling(for mode: GameMode) -> Int64 {
+        switch mode {
+        case .daily: 100_000_000_000
+        case .weekly: 1_000_000_000_000
+        case .endless, .blitz: Int64.max / 4 - 1
+        }
+    }
+
     static func utcStart(of date: Date) -> Date {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -56,7 +65,7 @@ struct LeaderboardSubmission: Codable, Equatable, Sendable {
     let dayUTC: UInt64?
 
     init?(playerID: String, mode: GameMode, score: Int64, dayUTC: UInt64?, now: Date) {
-        guard !playerID.isEmpty, score > 0, Int(exactly: score) != nil else { return nil }
+        guard !playerID.isEmpty, score > 0, score <= LeaderboardRules.scoreCeiling(for: mode), Int(exactly: score) != nil else { return nil }
         let occurrence = LeaderboardRules.occurrence(for: mode, at: now)
         if mode == .weekly && occurrence == nil { return nil }
         if let occurrence, dayUTC != occurrence { return nil }
@@ -67,6 +76,7 @@ struct LeaderboardSubmission: Codable, Equatable, Sendable {
     }
 
     func isCurrent(at now: Date) -> Bool {
+        score > 0 && score <= LeaderboardRules.scoreCeiling(for: mode) &&
         (mode != .weekly || dayUTC != nil) && dayUTC == LeaderboardRules.occurrence(for: mode, at: now)
     }
 

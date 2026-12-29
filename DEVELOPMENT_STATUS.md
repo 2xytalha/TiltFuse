@@ -1,3 +1,13 @@
+# DropRush! 1.4.2 · Sürüm adayı
+
+- Temel: main `eea88493e7ca56e1781e302b42fe60f0cd8cbe59` (1.4.1).
+- P0: menü kontrastı, simülatör giriş akışı, CI kapsamı, imzalı Production entitlement kontrolü, AAC müzik ve ses kesintisi yönetimi.
+- P1: renk sembolleri, rekor paylaşımı, doku belleği, kısa ilk öğretici ve bağlamsal rehberler, HUD okunabilirliği, savunmacı indeksleme.
+- Kaydetme şemaları ve Android 1.4.1 parite vektörleri korunur. Universal Link host ayarı doğrulanmış AASA dağıtımına kadar kapalıdır.
+- CI: [release/1.4.2 kontrolleri](https://github.com/2xytalha/TiltFuse/actions/workflows/progression-checks.yml?query=branch%3Arelease%2F1.4.2). Fiziksel iPhone/iPad, iki cihazlı CloudKit, ses döngüsü/kesinti denemeleri ve canlı Game Center doğrulaması bekliyor.
+
+## Geçmiş kayıt: 1.4.1
+
 # DropRush! 1.4.1 · Sürüm adayı
 
 - Sürüm dalı: `release/1.4.1`. Temel: 1.4.0 `565323195a8e58ceb3df05595d441b2b0914e0f0`.

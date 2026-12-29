@@ -66,8 +66,13 @@ for component in ("ArcadeMode", "DashboardShortcut"):
 # The five-slot dock deliberately uses dark ink on light solid faces.
 dock = dashboard.split("struct LobbyDock: View", 1)[1].split("struct ProgressHubTabs: View", 1)[0]
 assert "case collection, missions, play, rankings, career" in dock
-assert "if active {\n                    Text(title(item)" in dock
-assert ".foregroundStyle(TiltFuseColors.ink)" in dock
+assert "Text(title(item)" not in dock
+assert ".accessibilityLabel(title(item))" in dock
+assert ".accessibilityAddTraits(active ? .isSelected : [])" in dock
+assert ".accessibilityIdentifier(item.identifier)" in dock
+assert "colors: [.white, .white, Color(white: 0.95)]" in dock
+assert ".strokeBorder(accent, lineWidth: 2)" in dock
+assert "Capsule().fill(accent)" in dock
 assert "shape.fill(TiltFuseColors.goldRamp)" in dock
 assert "colors: [.white, TiltFuseColors.cream]" in dock
 assert ".rotationEffect" not in dashboard.split("private var wordmark: some View", 1)[1].split("@ViewBuilder", 1)[0]
@@ -86,9 +91,9 @@ print("PASS arcade menu text contrast, Blitz orange and independent weekly gold"
 root = Path("TiltFuse/App/GameRoot.swift").read_text()
 collection = Path("TiltFuse/App/CollectionView.swift").read_text()
 assert "LobbyTopBar" not in root and "LobbyTopBar" not in menu
-assert "missions ? store.progress.stars : store.progress.balance" in collection
+assert "page == .missions ? store.progress.stars : store.progress.balance" in collection
 assert "missions.lifetimeStars" in collection and "collection.balance" in collection
-assert "home.weekly.reminder" in menu and ".sheet(isPresented: $showingWeeklyPopup" in root
+assert "home.weekly.reminder" in menu and "if showingWeeklyPopup {" in root
 assert "savedEndless != nil && endlessExpanded" in menu
 assert "let side = optionsVisible ? min(originalSide, expandedFit) : originalSide" in menu
 assert "hub.stats" in menu

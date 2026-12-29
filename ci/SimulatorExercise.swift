@@ -47,15 +47,26 @@ extension GameRoot {
             guard let icon = UIImage(named: destination.asset) else { preconditionFailure("Missing " + destination.asset) }
             precondition(icon.size.width == icon.size.height && icon.size.width >= 128)
         }
-        precondition(!menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
+        for color in BlockColor.allCases {
+            let plain = ArcadeTextures.tileImage(color, theme: .classic).pngData()
+            let marked = ArcadeTextures.tileImage(color, theme: .classic, symbols: true).pngData()
+            precondition(plain != nil && marked != nil && plain != marked)
+        }
+        checkpoint("PASS color symbol textures")
+        precondition(menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
         switchTab(.career)
-        precondition(currentTab == .play)
+        precondition(currentTab == .career)
+        if !menuUX.isUnlocked(.collection) {
+            switchTab(.collection)
+            precondition(currentTab == .career)
+        }
+        switchTab(.play)
         openWeeklyPopup()
         precondition(!showingWeeklyPopup)
         menuUX.evaluateUnlocks(completedRounds: 1, collection: manager.collection.progress)
-        precondition(!menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
+        precondition(menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
         menuUX.evaluateUnlocks(completedRounds: 2, collection: manager.collection.progress)
-        precondition(!menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
+        precondition(menuUX.isUnlocked(.career) && !menuUX.isUnlocked(.weekly))
         capture("menu-locked")
         if !menuUX.isUnlocked(.collection) {
             _ = manager.collection.collectStar()
@@ -65,7 +76,7 @@ extension GameRoot {
         menuUX.evaluateUnlocks(completedRounds: 3, collection: manager.collection.progress)
         precondition(menuUX.isUnlocked(.career) && menuUX.isUnlocked(.weekly))
         finishedRounds = 3
-        precondition(menuUX.hasNewPill(.career) && menuUX.hasNewPill(.weekly))
+        precondition(!menuUX.hasNewPill(.career) && menuUX.hasNewPill(.weekly))
         await settle(400)
         capture("menu-new")
         menuUX.markAnnounced(MenuFeature.allCases)
@@ -96,7 +107,7 @@ extension GameRoot {
         switchTab(.play)
         precondition(currentTab == .play && !showingLeaderboards && collectionPage == nil && section == nil)
         openWeeklyPopup()
-        precondition(showingWeeklyPopup && currentTab == .play && !weeklyStartPending)
+        precondition(showingWeeklyPopup && currentTab == .play && !weeklyPopupRankings)
         await settle(650)
         capture("weekly-popup")
         capture("event")

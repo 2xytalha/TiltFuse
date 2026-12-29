@@ -8,9 +8,11 @@ enum CollectionPage: Hashable {
 struct ThemedBlockFace: View {
     let color: BlockColor
     let theme: BlockTheme
+    @AppStorage("droprush.colorSymbols") private var symbolPreference = -1
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiate
 
     var body: some View {
-        Image(uiImage: ArcadeTextures.tileImage(color, theme: theme))
+        Image(uiImage: ArcadeTextures.tileImage(color, theme: theme, symbols: symbolPreference == -1 ? differentiate : symbolPreference == 1))
             .resizable()
             .scaledToFit()
             .accessibilityHidden(true)
@@ -46,6 +48,7 @@ struct CollectionView: View {
                            symbol: page == .missions ? "checklist" : "square.grid.2x2.fill",
                            accent: page == .missions ? TiltFuseColors.rushOrange : TiltFuseColors.dailyInk)
                 wallet
+                FirstVisitGuide(lesson: page == .missions ? .missions : .collection)
                 if page == .missions {
                     missions
                     streak

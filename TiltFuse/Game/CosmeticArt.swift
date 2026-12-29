@@ -15,6 +15,13 @@ enum CosmeticArt {
     private static var fieldImages: [FieldStyle: UIImage] = [:]
     private static var fieldRasters: [FieldStyle: CGImage] = [:]
 
+    static func clearCache(keeping trail: TrailStyle, burst: BurstStyle, field: FieldStyle) {
+        trails = trails.filter { $0.key == trail }
+        particles = particles.filter { $0.key == burst }
+        fieldImages = fieldImages.filter { $0.key == field }
+        fieldRasters = fieldRasters.filter { $0.key == field }
+    }
+
     private static let clearPixel = SKTexture(data: Data([0, 0, 0, 0]), size: CGSize(width: 1, height: 1))
 
     /// Normalizes an asset image into an explicit 8-bit DeviceRGB premultiplied RGBA

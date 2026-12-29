@@ -150,14 +150,14 @@ enum AudioChecks {
     }
 
     private static func checkMusicAsset() {
-        let url = URL(fileURLWithPath: "TiltFuse/Resources/bgm-32s.wav")
+        let url = URL(fileURLWithPath: "TiltFuse/Resources/bgm-32s.m4a")
         guard let file = try? AVAudioFile(forReading: url) else {
-            preconditionFailure("Unable to decode bgm-32s.wav")
+            preconditionFailure("Unable to decode bgm-32s.m4a")
         }
         let format = file.processingFormat
         let duration = Double(file.length) / format.sampleRate
         precondition(abs(duration - 32) < 0.05 && format.channelCount > 0)
-        print("PASS bgm-32s.wav: \(duration) seconds, \(format.sampleRate) Hz, \(format.channelCount) channels")
+        print("PASS bgm-32s.m4a: \(duration) seconds, \(format.sampleRate) Hz, \(format.channelCount) channels")
     }
 
     private static func checkPlayback() {

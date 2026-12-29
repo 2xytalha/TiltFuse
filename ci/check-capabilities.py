@@ -36,7 +36,14 @@ def source():
     config = Path("Config/Base.xcconfig").read_text().splitlines()
     require(f"PRODUCT_BUNDLE_IDENTIFIER = {BUNDLE}" in config, "Unexpected app identifier")
     require("TARGETED_DEVICE_FAMILY = 1,2" in config, "Expected iPhone and iPad support")
-    require("MARKETING_VERSION = 1.4.1" in config, "Update the release checklist for this version")
+    require("MARKETING_VERSION = 1.4.2" in config, "Update the release checklist for this version")
+    for path in Path("Config").glob("*.xcconfig"):
+        require("UNSIGNED_PREVIEW" not in path.read_text(), "Preview flag must not be in a shared build configuration")
+    require("UNSIGNED_PREVIEW" not in Path("TiltFuse.xcodeproj/project.pbxproj").read_text(),
+            "Preview flag must not be in the app project")
+    for path in (Path("ci/testflight.sh"), Path("ci/testflight-automatic.sh"),
+                 Path(".github/workflows/testflight.yml")):
+        require("UNSIGNED_PREVIEW" not in path.read_text(), "Preview flag must never reach TestFlight")
 
 
 if __name__ == "__main__":
