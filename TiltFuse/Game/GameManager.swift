@@ -264,11 +264,11 @@ final class GameManager: ObservableObject {
         return points
     }
 
-    func playMatchFeedback(sizes: [Int]) -> Int {
-        let largestCluster = sizes.max() ?? 3
+    func playMatchFeedback(sizes: [Int], relay: Bool = false) -> Int {
+        let largestCluster = max(sizes.max() ?? 3, relay ? 4 : 3)
         let level = JuiceTuning.popLevel(blockCount: largestCluster, multiplier: multiplier)
         audio.pop(reward: MatchReward(sizes: sizes, multiplier: multiplier), chain: multiplier)
-        if sizes.contains(4) || (weekly?.event.tripleBlast == true && sizes.contains(3)) { audio.cue(.crossBlast) }
+        if relay || sizes.contains(4) || (weekly?.event.tripleBlast == true && sizes.contains(3)) { audio.cue(.crossBlast) }
         haptics.pop(level: level)
         return level
     }

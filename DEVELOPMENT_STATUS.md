@@ -1,4 +1,7 @@
 # 1.5.0 · release/1.5.0
+Faz 1 uygulandı. MatchReward, GameScene, GameManager ve CoreChecks değişti. Python kontrolleri geçti. Swift doğrulamasından sonra bulmaca.
+
+# 1.5.0 · release/1.5.0
 Plan kaydedildi. Faz 1 sırada. 747fd25 üç iş başarılı https://github.com/2xytalha/TiltFuse/actions/runs/52416091742 . Cihaz, CloudKit ve Game Center canlı testleri bekliyor.
 
 # DropRush! 1.4.2 · Sürüm adayı

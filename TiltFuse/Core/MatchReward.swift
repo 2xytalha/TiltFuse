@@ -36,3 +36,35 @@ struct BlastPose {
         return horizontal || vertical
     }
 }
+
+enum Relay: Sendable {
+    case pulse, beam
+
+    static func kind(_ id: BlockID, mode: GameMode) -> Self? {
+        guard mode == .endless || mode == .blitz else { return nil }
+        let step: UInt64 = mode == .blitz ? 10 : 14
+        guard id.rawValue > 0, id.rawValue % step == 0 else { return nil }
+        return (id.rawValue / step).isMultiple(of: 2) ? .beam : .pulse
+    }
+
+    var glyph: String { self == .pulse ? "◎" : "↔" }
+
+    static func wave(_ sources: Set<BlockID>, poses: [BlockID: BlastPose],
+                     mode: GameMode, excluding: Set<BlockID>) -> Set<BlockID> {
+        var hits = Set<BlockID>()
+        for id in sources.sorted() {
+            guard let type = kind(id, mode: mode), let origin = poses[id]?.center else { continue }
+            let nearby = poses.keys.filter { !excluding.contains($0) && !hits.contains($0) }
+                .compactMap { key -> (BlockID, Double)? in
+                    guard let p = poses[key]?.center else { return nil }
+                    let x = p.x - origin.x, y = p.y - origin.y
+                    let distance = x*x + y*y
+                    let hit = type == .pulse ? distance <= 100*100 : abs(y) <= 32
+                    return hit ? (key, distance) : nil
+                }.sorted { $0.1 == $1.1 ? $0.0 < $1.0 : $0.1 < $1.1 }
+            hits.formUnion(nearby.prefix(3).map { $0.0 })
+            if hits.count >= 6 { break }
+        }
+        return Set(hits.sorted().prefix(6))
+    }
+}

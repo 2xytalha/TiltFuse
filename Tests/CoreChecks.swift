@@ -19,6 +19,10 @@ enum CoreChecks {
 
     static func main() {
         WindowChecks.run()
+        precondition(Relay.kind(id(14), mode: .endless) == .pulse && Relay.kind(id(20), mode: .blitz) == .beam)
+        precondition(Relay.kind(id(14), mode: .daily) == nil && Relay.kind(id(28), mode: .weekly) == nil)
+        let relayBoard = Dictionary(uniqueKeysWithValues: [14, 15, 16, 17, 18].map { (id(UInt64($0)), BlastPose(center: PlayVector(x: Double($0-14)*30, y: 0), angle: 0)) })
+        precondition(Relay.wave([id(14)], poses: relayBoard, mode: .endless, excluding: [id(14)]) == [id(15),id(16),id(17)])
         check("empty", [], [], [])
         check("pair", [.mint, .mint], [(2, 1)], [])
         check("triple", [.mint, .mint, .mint], [(3, 2), (2, 1)], [[1, 2, 3]])

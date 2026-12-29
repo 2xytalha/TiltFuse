@@ -3,3 +3,5 @@ release/1.5.0 üzerinde kal. Main push TestFlight başlatır. Merge, IPA, Releas
 Son doğrulanan temel 747fd25. Önce ROADMAP-1.5.0.md ve DEVELOPMENT_STATUS.md başını oku. Core saf Swift, Game SpriteKit, App SwiftUI. Eski kayıtları ve bulut birleşimini koru. Her aşamayı ayrı commit et.
 
 Plan kaydedildi. Faz 1 sırada. 747fd25 üç iş başarılı https://github.com/2xytalha/TiltFuse/actions/runs/52416091742 . Cihaz, CloudKit ve Game Center canlı testleri bekliyor.
+
+Faz 1 uygulandı. MatchReward, GameScene, GameManager ve CoreChecks değişti. Python kontrolleri geçti. Swift doğrulamasından sonra bulmaca.
