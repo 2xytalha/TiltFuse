@@ -1,5 +1,5 @@
 ## 1.5.0 (55) • TestFlight yüklemesi tamamlandı
-Dal `release/1.5.0`. Kullanıcı doğrulamalardan sonra debug içermeyen TestFlight yüklemesini onayladı. App Store Connect tanımları ayrı ajanda. GitHub Release ve unsigned IPA bu aşamanın dışında.
+Dal `release/1.5.0`. Kullanıcı doğrulamalardan sonra debug içermeyen TestFlight yüklemesini onayladı. App Store Connect tanımları tarayıcı üzerinden tamamlandı. GitHub Release ve unsigned IPA bu aşamanın dışında.
 
 - [x] Altı yeni başarım, yedi dil, D★C ve kontrol dokuları, Game Center çizim kodu. 31 başarım ve 990 puan. Yeni tanımlar `docs/gamecenter-1.5.json`.
 - [x] Blok Ritmi ve 2048 tabloları, toplam 2048 puan eşiği, ilk üç kupası.
@@ -8,7 +8,7 @@ Dal `release/1.5.0`. Kullanıcı doğrulamalardan sonra debug içermeyen TestFli
 - [x] 30 Aralık 2026 • [TestFlight 1.5.0 (55)](https://github.com/2xytalha/TiltFuse/actions/runs/52622078395) için main 396e4aeeab6dabab0aa8d782dcf72c91d6f510ff. Release arşivi ve dışa aktarılan imzalı uygulama debug kontrolünden geçti. Apple doğrulaması ve aktarım başarılı. Bu yükleme için verilen izin kullanıldı. Yeni yükleme veya mağaza yayını başlatma.
 - [x] [Main üzerinde tekrarlanan üç kontrol](https://github.com/2xytalha/TiltFuse/actions/runs/52622078546) geçti. iOS 26.2 üzerinde iPhone 16 Pro ve iPad Pro 11 simülatörleri. Dağıtılan kod d017048 ile aynı.
 - [ ] Apple aktarım uyarısı 90725. Build 55 iOS 26.2 SDK ile kabul edildi. Nisan 2027 öncesinde Xcode 27 ve iOS 27 SDK'ya geçişi planla. Minimum iOS 17 hedefini koru. Apple işleme durumu ve beta erişimi doğrulanmadı.
-- [ ] Ayrı ajan için App Store Connect adımı. docs/gamecenter-1.5.json iki yeni tablo ve altı başarımın farkıdır. docs/gamecenter-1.3.json tam kataloğu içerir. Eski 25 kimliği koru. Canlı skorlar ve yeni Game Center başarımları ancak tanımlar hazırlandıktan sonra doğrulanabilir.
+- [x] 30 Aralık 2026 • [App Store Connect Game Center](https://appstoreconnect.apple.com/apps/6849346929/distribution/gamecenter) içinde iki yeni klasik sıralama (droprush.beat.v1, droprush.merge.v1) ve altı başarım, docs/gamecenter-1.5.json ile eşleşen yedi dilde kaydedildi. 14 sıralama yerelleştirmesi, 42 başarım yerelleştirmesi ve işlenmiş PNG kaydı, altı sıralama, 31 başarım ve 990 puan doğrulandı. Eski kayıtlar korundu. Yeni kayıtlar Prepare for Submission durumunda. İncelemeye gönderilmedi ve mağaza yayını başlatılmadı. Canlı Game Center ve fiziksel cihaz doğrulaması bekliyor.
 - [ ] Fiziksel cihazda 1.4.1 yükseltmesi, tahta ve kontrol hissi, gerçek hesap değişimi, çevrimdışından dönüş, iCloud ve eşzamanlı harcama testi. Simülatör sıralama oyuncuları yalnız test kopyasında üretilir.
 
 ## 2048 ve ilk tur navigasyonu
