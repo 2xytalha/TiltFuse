@@ -305,13 +305,13 @@ enum GameText: CaseIterable, Sendable {
                         ja: "ブロックを消そう",
                         pt: "Elimine blocos")
         case .missionSpecials:
-            Translation(en: "Trigger special blasts",
-                        tr: "Özel patlama yap",
-                        es: "Activa explosiones especiales",
-                        de: "Löse Spezialexplosionen aus",
-                        fr: "Déclenche des explosions spéciales",
-                        ja: "特殊爆発を起こそう",
-                        pt: "Ative explosões especiais")
+            Translation(en: "Trigger special blasts (4+)",
+                        tr: "Özel patlama yap (4+)",
+                        es: "Activa explosiones especiales (4+)",
+                        de: "Löse Spezialexplosionen aus (4+)",
+                        fr: "Déclenche des explosions spéciales (4+)",
+                        ja: "特殊爆発を起こそう（4以上）",
+                        pt: "Ative explosões especiais (4+)")
         case .missionCombos:
             Translation(en: "Make combo matches",
                         tr: "Kombolu eşleşme yap",
@@ -1622,13 +1622,5 @@ extension GameLanguage {
         case .ja: ja
         case .pt: pt
         }
-    }
-
-    func relayTip(_ type: Relay) -> String {
-        type == .pulse
-            ? localizedArcade("Match ◎ to pop 3 nearby", "◎ eşleştir, 3 komşuyu patlat", "Combina ◎ y rompe 3 cercanos",
-                              "◎ trifft 3 Nachbarn", "Aligne ◎ pour casser 3 voisins", "◎ で近くの3個を消そう", "Combine ◎ e estoure 3 vizinhos")
-            : localizedArcade("Match ↔ to pop 3 in its row", "↔ eşleştir, sıradan 3 blok sil", "Combina ↔ y rompe 3 en fila",
-                              "↔ trifft 3 in der Reihe", "Aligne ↔ pour en casser 3 en ligne", "↔ で横の3個を消そう", "Combine ↔ e estoure 3 na linha")
     }
 }

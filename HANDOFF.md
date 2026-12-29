@@ -1,3 +1,14 @@
+# DropRush! 1.5.0 • Blok Ritmi ve Zincir
+Dal release/1.5.0. Başlangıç 74174aa. TestFlight, main push ve GitHub Release yok. Yalnız testlerden sonra ayrı preview/1.5.0-debug paketine izin var.
+
+- [x] Deneysel ◎ ve ↔ etkileri, rozetler, yardım, ek puan ve görev sayaçları kaldırıldı. Eski kimlikler sıradan blok. Dörtlü artı ve 5+ temizleme korundu.
+- [ ] Oynanabilir üçlü dağıtımı, 481 puan regresyonu, parmak açıklığı.
+- [ ] Blok Ritmi sesleri, iki ayrıntılı duraklatma ekranı, gölgesiz oyun adları.
+- [ ] 60 Zincir bölümü. Zor bölümler haritada ve önceki zaferde işaretli. Rahat bölümlerde etiket yok.
+- [ ] Otomatik testler, simülatörler, imzasız önizleme ve devir.
+
+## Önceki sürüm kayıtları
+
 # DropRush! 1.5.0 • Zincir ve Blok Diz • release/1.5.0
 
 - [x] Sembol seçimi titreşim satırını ve eski tercihi kullanır. Diğer Oyunlar üst hizası, seviye ve rekor ikonları, Zincir adı yedi dilde hazır.
