@@ -165,10 +165,13 @@ struct PuzzleView: View {
                 }.frame(height: CGFloat(Puzzle.levels.count) * 102 + 34)
             }
             .defaultScrollAnchor(.bottom)
+            .onDisappear { roadEnd = 0 }
             .task {
                 let segments = CGFloat(Puzzle.levels.count - 1)
                 let end = CGFloat(current) / segments
-                roadEnd = unlocked == current && !reduced ? max(0, end - 1 / segments) : end
+                let replay = current > 0 && !reduced && !collection.progress.solvedPuzzles.contains(current)
+                if replay { unlocked = current }
+                roadEnd = replay ? max(0, end - 1 / segments) : end
                 guard current > 0 else { return }
                 await Task.yield()
                 reader.scrollTo(current, anchor: .center)

@@ -58,7 +58,7 @@ struct Puzzle: Equatable, Sendable {
     }
 
     // Public level numbers start at 1. Receipts and gameplay indexes start at 0.
-    static let hardNumbers: Set<Int> = [5, 9, 13, 17, 23, 29, 34, 40, 45, 51, 56, 60]
+    static let hardNumbers: Set<Int> = [10, 13, 17, 23, 29, 34, 40, 45, 51, 56, 60]
     static func isHard(_ index: Int) -> Bool {
         levels.indices.contains(index) && hardNumbers.contains(index + 1)
     }

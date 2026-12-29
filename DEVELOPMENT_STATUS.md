@@ -1,3 +1,6 @@
+## İlk tur ve ses revizyonu
+İlk tamamlanan tura kadar yalnız Oyna ve Sınırsız. İlk ziyaret ödülü menüye dönüşte. İskele yıldızı kaldırıldı. Zincir ilk zor bölüm 10, girişte yol tekrarı. Blok Ritmi ek kaldırma 27–34 pt. Simülatör beklenmeden imzasız QA paketi isteniyor.
+
 # DropRush! 1.5.0 • Blok Ritmi ve Zincir
 Dal `release/1.5.0`. Son doğrulanmış oyun kodu [f64e3c4](https://github.com/2xytalha/TiltFuse/commit/f64e3c401183fa1187fb4cf60189f06bfa14409e). Main, TestFlight ve GitHub Release için kullanıcı talimatı bekle. iOS 17+, Swift 6 ve harici paket yok.
 

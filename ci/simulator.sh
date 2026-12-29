@@ -75,15 +75,16 @@ inject('PuzzleView', '.onDisappear { resetAnimation() }', """
                 precondition(chips.allSatisfy { $0.isEmpty } && animation == nil)
                 back()
             } else if step == 4 {
-                collection.solvePuzzle(1)
-                collection.solvePuzzle(2)
-                start(3)
-                precondition(level == 3)
+                for i in 1..<8 { collection.solvePuzzle(i) }
+                start(8)
+                precondition(level == 8)
+                drop(1)
+            } else if step == 7 {
                 drop(0)
             } else if step == 5 {
                 precondition(animation == nil && !game.finished)
                 drop(2)
-                precondition(game.won && Puzzle.isHard(4))
+                precondition(game.won && Puzzle.isHard(9))
             } else if step == 6 {
                 precondition(animation == nil)
                 back()
@@ -99,7 +100,7 @@ inject('FitView', '.onAppear { slot = game.rack.firstIndex(where: { $0 != nil })
             let unit = boardFrame.width/8
             let point = CGPoint(x: boardFrame.minX + unit, y: boardFrame.minY + unit)
             let lift = point.y - center(Drag(index: 0, point: point)).y
-            precondition(lift >= unit * 1.38 + 14.99)
+            precondition(lift >= unit * 1.38 + 26.99)
             let input = Drag(index: 0, point: CGPoint(x: point.x, y: point.y + lift))
             precondition(origin(input) == 0)
             let bottom = CGPoint(x: boardFrame.maxX - unit, y: boardFrame.maxY - unit + lift)
