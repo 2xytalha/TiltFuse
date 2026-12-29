@@ -449,3 +449,16 @@ struct CollectionProgress: Codable, Equatable, Sendable {
         }
         stars = journal.total
         reconcileCalibratedMission()
+        journal.purchases = journal.purchases.filter { CosmeticCategory.allCases.contains($0.key.category) }
+        if !isUnlocked(selected) { selected = .classic }
+        if !owns(.trail(trail)) { trail = .classic }
+        if !owns(.burst(burst)) { burst = .classic }
+        if !owns(.field(field)) { field = .classic }
+    }
+
+    static func decode(_ data: Data?, date: Date) -> Self {
+        guard let data, var decoded = try? JSONDecoder().decode(Self.self, from: data) else { return Self(date: date) }
+        decoded.refresh(date: date)
+        return decoded
+    }
+}
