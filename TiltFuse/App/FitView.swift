@@ -33,47 +33,53 @@ struct FitView: View {
         let trophy: Bool
     }
 
-    var body: some View {
-        GeometryReader { geo in
-            let h = geo.size.height
-            let gap = min(18, max(6, h * 0.016))
-            let side = max(80, min(536, geo.size.width - 38, (h - 112 - gap*3)*0.75))
-            let ended = closing
-            VStack(spacing: gap) {
-                SideBar(back: close, pause: ended ? nil : pause) {
-                    HStack(spacing: 6) {
-                        stat(.star, language(.score), game.score)
-                        stat(.trophy, language(.highScore), best)
-                    }
-                }
-                Spacer(minLength: 0)
-                grid(side)
-                if ended {
-                    VStack(spacing: 6) {
-                        Text(language(.gameOver)).font(.headline.bold())
-                        MenuAction(language(.retry), symbol: "arrow.clockwise", action: restart)
-                    }.frame(width: side).transition(.opacity)
-                } else {
-                    tray(side)
-                }
-                Spacer(minLength: 0)
+    private var scoreBar: some View {
+        SideBar(back: close, canPause: !closing, onPause: { self.pause() }) {
+            HStack(spacing: 6) {
+                stat(.star, language(.score), game.score)
+                stat(.trophy, language(.highScore), best)
             }
-            .frame(maxWidth: min(560, geo.size.width - 20), maxHeight: .infinity)
-            .frame(maxWidth: .infinity)
-            .overlay(alignment: .topLeading) {
-                if let drag, let piece = game.rack[drag.index] {
-                    shape(piece, unit: side/8)
-                        .shadow(color: TiltFuseColors.ink.opacity(0.35), radius: 6, y: 7)
-                        .position(center(drag)).opacity(0.91)
-                        .transition(reduced ? .identity : .scale(scale: 0.8))
-                        .allowsHitTesting(false)
-                }
-            }
-            .coordinateSpace(name: "fit")
-            .disabled(paused).accessibilityHidden(paused)
         }
+    }
+
+    @ViewBuilder private func liftedPiece(_ side: CGFloat) -> some View {
+        if let drag, let piece = game.rack[drag.index] {
+            shape(piece, unit: side/8)
+                .shadow(color: TiltFuseColors.ink.opacity(0.35), radius: 6, y: 7)
+                .position(center(drag)).opacity(0.91)
+                .allowsHitTesting(false)
+        }
+    }
+
+    private func playArea(_ size: CGSize) -> some View {
+        let gap: CGFloat = min(18, max(6, size.height * 0.016))
+        let available: CGFloat = (size.height - 112 - gap*3) * 0.75
+        let side: CGFloat = max(80, min(536, size.width - 38, available))
+        return VStack(spacing: gap) {
+            scoreBar
+            Spacer(minLength: 0)
+            grid(side)
+            if closing {
+                VStack(spacing: 6) {
+                    Text(language(.gameOver)).font(.headline.bold())
+                    MenuAction(language(.retry), symbol: "arrow.clockwise") { restart() }
+                }.frame(width: side).transition(.opacity)
+            } else {
+                tray(side)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: min(560, size.width - 20), maxHeight: .infinity)
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .topLeading) { liftedPiece(side) }
+        .coordinateSpace(name: "fit")
+        .disabled(paused).accessibilityHidden(paused)
+    }
+
+    var body: some View {
+        GeometryReader { geo in playArea(geo.size) }
         .overlay {
-            if paused { SidePause(resume: resume, restart: restart) }
+            if paused { SidePause(resume: { resume() }, restart: { restart() }) }
         }
         .foregroundStyle(TiltFuseColors.ink).fontDesign(.rounded)
         .onAppear { slot = game.rack.firstIndex(where: { $0 != nil }) ?? 0 }

@@ -3,15 +3,24 @@ import UIKit
 
 struct SideBar<Content: View>: View {
     let back: () -> Void
-    let pause: (() -> Void)?
-    @ViewBuilder let content: () -> Content
+    let canPause: Bool
+    let onPause: () -> Void
+    let content: Content
+
+    init(back: @escaping () -> Void, canPause: Bool, onPause: @escaping () -> Void,
+         @ViewBuilder content: () -> Content) {
+        self.back = back
+        self.canPause = canPause
+        self.onPause = onPause
+        self.content = content()
+    }
     @Environment(\.gameLanguage) private var language
 
     var body: some View {
         HStack(spacing: 8) {
             control(.back, language(.back), back)
-            content().frame(maxWidth: .infinity)
-            if let pause { control(.pause, language(.pause), pause) }
+            content.frame(maxWidth: .infinity)
+            if canPause { control(.pause, language(.pause), onPause) }
             else { Color.clear.frame(width: 46, height: 46) }
         }
     }

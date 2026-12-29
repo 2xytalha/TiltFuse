@@ -74,7 +74,7 @@ struct PuzzleView: View {
     var body: some View {
         VStack(spacing: 6) {
             if let level {
-                SideBar(back: back, pause: game.finished ? nil : pause) {
+                SideBar(back: back, canPause: !game.finished, onPause: { self.pause() }) {
                     GlossyLabel(language(.level, String(level+1)), icon: .star, iconSize: 23)
                         .font(.system(.title3, design: .rounded, weight: .black))
                         .lineLimit(1).minimumScaleFactor(0.68)
@@ -85,7 +85,7 @@ struct PuzzleView: View {
                     play(level, size: geo.size)
                 }
             } else {
-                SideBar(back: back, pause: nil) {
+                SideBar(back: back, canPause: false, onPause: {}) {
                     Text(language.puzzleTitle).font(.system(.title, design: .rounded, weight: .black))
                 }.padding(.horizontal, 16)
                 levels
