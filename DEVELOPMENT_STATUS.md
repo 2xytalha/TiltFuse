@@ -1,11 +1,13 @@
-## 1.5.0 • TestFlight hazırlığı
+## 1.5.0 (55) • TestFlight yüklemesi tamamlandı
 Dal `release/1.5.0`. Kullanıcı doğrulamalardan sonra debug içermeyen TestFlight yüklemesini onayladı. App Store Connect tanımları ayrı ajanda. GitHub Release ve unsigned IPA bu aşamanın dışında.
 
 - [x] Altı yeni başarım, yedi dil, D★C ve kontrol dokuları, Game Center çizim kodu. 31 başarım ve 990 puan. Yeni tanımlar `docs/gamecenter-1.5.json`.
 - [x] Blok Ritmi ve 2048 tabloları, toplam 2048 puan eşiği, ilk üç kupası.
 - [x] 2048 kontrolleri ve büyük tahta, ayrı coin gösterimi, üç ek günlük görev.
 - [x] [Verify, Simulator ve Achievements](https://github.com/2xytalha/TiltFuse/actions/runs/52619438849) geçti. Doğrulanan kod d0170484a45158f24255a92191d03517b55b1630. Swift 6, iOS 17, iPhone ve iPad Release, çevrimdışı simülatör akışları, kayıt geçişleri ve görseller kontrol edildi. İlk derlemede unvan metinlerinde yanlış eşleme düzeltildi. iPad testinde Zincir animasyonu için sabit süre yerine görev bitişi bekleniyor. Oyun hızı değişmedi.
-- [ ] TestFlight yüklemesi. Üretimde debug araçları derleme koşullarıyla dışlanır. İmzalı arşiv ve dışa aktarılan uygulama yükleme öncesi taranır.
+- [x] 30 Aralık 2026 • [TestFlight 1.5.0 (55)](https://github.com/2xytalha/TiltFuse/actions/runs/52622078395) için main 396e4aeeab6dabab0aa8d782dcf72c91d6f510ff. Release arşivi ve dışa aktarılan imzalı uygulama debug kontrolünden geçti. Apple doğrulaması ve aktarım başarılı. Bu yükleme için verilen izin kullanıldı. Yeni yükleme veya mağaza yayını başlatma.
+- [x] [Main üzerinde tekrarlanan üç kontrol](https://github.com/2xytalha/TiltFuse/actions/runs/52622078546) geçti. iOS 26.2 üzerinde iPhone 16 Pro ve iPad Pro 11 simülatörleri. Dağıtılan kod d017048 ile aynı.
+- [ ] Apple aktarım uyarısı 90725. Build 55 iOS 26.2 SDK ile kabul edildi. Nisan 2027 öncesinde Xcode 27 ve iOS 27 SDK'ya geçişi planla. Minimum iOS 17 hedefini koru. Apple işleme durumu ve beta erişimi doğrulanmadı.
 - [ ] Ayrı ajan için App Store Connect adımı. docs/gamecenter-1.5.json iki yeni tablo ve altı başarımın farkıdır. docs/gamecenter-1.3.json tam kataloğu içerir. Eski 25 kimliği koru. Canlı skorlar ve yeni Game Center başarımları ancak tanımlar hazırlandıktan sonra doğrulanabilir.
 - [ ] Fiziksel cihazda 1.4.1 yükseltmesi, tahta ve kontrol hissi, gerçek hesap değişimi, çevrimdışından dönüş, iCloud ve eşzamanlı harcama testi. Simülatör sıralama oyuncuları yalnız test kopyasında üretilir.
 
