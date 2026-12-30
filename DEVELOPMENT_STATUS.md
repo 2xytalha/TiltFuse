@@ -1,6 +1,8 @@
 ## 1.5.0 (55) • TestFlight yüklemesi tamamlandı
 Dal `release/1.5.0`. Kullanıcı doğrulamalardan sonra debug içermeyen TestFlight yüklemesini onayladı. App Store Connect tanımları tarayıcı üzerinden tamamlandı. GitHub Release ve unsigned IPA bu aşamanın dışında.
 
+- [x] Android 1.4.1 → 1.5.0 (55) için [uygulama rehberi](docs/Android-Port-1.5.0-TR.md) ve [JSON test paketi](docs/android-parity-1.5.0.json) hazır. Kaynak 396e4ae. 60 bölüm, Android eşlik verileri, kontrast ve iOS yetki kontrolleri geçti. Android uygulaması ve Play Games doğrulaması ayrı iş.
+
 - [x] Altı yeni başarım, yedi dil, D★C ve kontrol dokuları, Game Center çizim kodu. 31 başarım ve 990 puan. Yeni tanımlar `docs/gamecenter-1.5.json`.
 - [x] Blok Ritmi ve 2048 tabloları, toplam 2048 puan eşiği, ilk üç kupası.
 - [x] 2048 kontrolleri ve büyük tahta, ayrı coin gösterimi, üç ek günlük görev.

@@ -1,0 +1,2434 @@
+{
+  "schema": 1,
+  "version": "1.5.0",
+  "build": 55,
+  "repository": "2xytalha/TiltFuse",
+  "fromCommit": "eea88493e7ca56e1781e302b42fe60f0cd8cbe59",
+  "iosCommit": "396e4aeeab6dabab0aa8d782dcf72c91d6f510ff",
+  "baseline": "docs/android-parity-1.4.1.json",
+  "navigation": {
+    "dock": [
+      "rewards",
+      "moreGames",
+      "play",
+      "rankings",
+      "career"
+    ],
+    "games": [
+      "chain",
+      "beat",
+      "merge",
+      "comingSoon"
+    ],
+    "firstRun": {
+      "dockVisible": false,
+      "modes": [
+        "endless"
+      ]
+    }
+  },
+  "symbols": {
+    "mint": "circle",
+    "coral": "triangle",
+    "violet": "diamond",
+    "honey": "pentagon",
+    "blue": "plus",
+    "rose": "star",
+    "green": "square",
+    "orange": "cross",
+    "lime": "equals",
+    "indigo": "hexagon",
+    "ice": "invertedTriangle"
+  },
+  "rng": {
+    "bits": 64,
+    "multiplier": "6364136223846793005",
+    "increment": "1442695040888963407",
+    "unsignedShift": 32,
+    "operation": "moduloBound"
+  },
+  "chain": {
+    "palette": [
+      "mint",
+      "coral",
+      "violet",
+      "honey",
+      "blue"
+    ],
+    "idBase": 0,
+    "firstWinStars": 1,
+    "replayStars": 0,
+    "hardDisplayNumbers": [
+      10,
+      13,
+      17,
+      23,
+      29,
+      34,
+      40,
+      45,
+      51,
+      56,
+      60
+    ],
+    "timingMs": {
+      "drop": 185,
+      "settle": 45,
+      "flash": 110,
+      "collapse": 245,
+      "trail": 420
+    },
+    "levels": [
+      {
+        "columns": [
+          "1",
+          "011",
+          "0"
+        ],
+        "queue": "0",
+        "solution": [
+          2
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "0",
+          "010",
+          "1"
+        ],
+        "queue": "1",
+        "solution": [
+          2
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "",
+          "1100",
+          "0"
+        ],
+        "queue": "1",
+        "solution": [
+          0
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "01",
+          "2201",
+          "0"
+        ],
+        "queue": "12",
+        "solution": [
+          0,
+          2
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "21",
+          "2021",
+          "1"
+        ],
+        "queue": "00",
+        "solution": [
+          2,
+          2
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "12",
+          "1001",
+          "2"
+        ],
+        "queue": "02",
+        "solution": [
+          0,
+          1
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "232",
+          "131",
+          "10",
+          "0"
+        ],
+        "queue": "032",
+        "solution": [
+          3,
+          2,
+          0
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "13",
+          "1030",
+          "21",
+          "2"
+        ],
+        "queue": "230",
+        "solution": [
+          3,
+          0,
+          0
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "3",
+          "21",
+          "2123",
+          "00"
+        ],
+        "queue": "310",
+        "solution": [
+          1,
+          0,
+          2
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "4",
+          "42",
+          "3212",
+          "3013"
+        ],
+        "queue": "1400",
+        "solution": [
+          1,
+          0,
+          2,
+          2
+        ],
+        "hard": true
+      },
+      {
+        "columns": [
+          "3",
+          "310",
+          "414",
+          "4022"
+        ],
+        "queue": "2310",
+        "solution": [
+          2,
+          2,
+          0,
+          2
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "1",
+          "1233",
+          "2040",
+          "24"
+        ],
+        "queue": "3014",
+        "solution": [
+          1,
+          1,
+          0,
+          3
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "20",
+          "301",
+          "3414",
+          "4"
+        ],
+        "queue": "21320",
+        "solution": [
+          2,
+          0,
+          1,
+          1,
+          0
+        ],
+        "hard": true
+      },
+      {
+        "columns": [
+          "31",
+          "4134",
+          "24",
+          "20"
+        ],
+        "queue": "00312",
+        "solution": [
+          2,
+          3,
+          0,
+          2,
+          3
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "1002",
+          "32",
+          "142",
+          "4"
+        ],
+        "queue": "40313",
+        "solution": [
+          3,
+          1,
+          1,
+          1,
+          0
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "3",
+          "410",
+          "1210",
+          "4"
+        ],
+        "queue": "324302",
+        "solution": [
+          0,
+          3,
+          2,
+          0,
+          1,
+          3
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "434",
+          "42",
+          "103",
+          "0"
+        ],
+        "queue": "012312",
+        "solution": [
+          3,
+          0,
+          1,
+          1,
+          1,
+          2
+        ],
+        "hard": true
+      },
+      {
+        "columns": [
+          "204",
+          "0",
+          "1331",
+          "1"
+        ],
+        "queue": "443220",
+        "solution": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          1
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "20",
+          "10221",
+          "21",
+          "00"
+        ],
+        "queue": "2200",
+        "solution": [
+          0,
+          1,
+          0,
+          2
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "31332",
+          "2",
+          "32100",
+          "32"
+        ],
+        "queue": "10232",
+        "solution": [
+          1,
+          1,
+          0,
+          2,
+          3
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "22",
+          "3",
+          "21",
+          "01022"
+        ],
+        "queue": "20331",
+        "solution": [
+          0,
+          2,
+          0,
+          2,
+          1
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "3014",
+          "20141",
+          "44",
+          "2"
+        ],
+        "queue": "043243",
+        "solution": [
+          0,
+          1,
+          0,
+          2,
+          2,
+          0
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "42240",
+          "3340",
+          "41142",
+          "2"
+        ],
+        "queue": "024321",
+        "solution": [
+          0,
+          1,
+          3,
+          2,
+          2,
+          3
+        ],
+        "hard": true
+      },
+      {
+        "columns": [
+          "10",
+          "102",
+          "21",
+          "21"
+        ],
+        "queue": "011",
+        "solution": [
+          2,
+          0,
+          3
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "00",
+          "2",
+          "231",
+          "1300"
+        ],
+        "queue": "01230",
+        "solution": [
+          0,
+          3,
+          3,
+          1,
+          2
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "31",
+          "30",
+          "03",
+          "032",
+          "2"
+        ],
+        "queue": "32113",
+        "solution": [
+          3,
+          4,
+          0,
+          0,
+          0
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "1",
+          "2",
+          "02202",
+          "0"
+        ],
+        "queue": "2211",
+        "solution": [
+          2,
+          3,
+          0,
+          0
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "2",
+          "31",
+          "3",
+          "10"
+        ],
+        "queue": "203210",
+        "solution": [
+          1,
+          2,
+          2,
+          1,
+          2,
+          3
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "3",
+          "2030",
+          "1211",
+          "33",
+          "1"
+        ],
+        "queue": "231013",
+        "solution": [
+          2,
+          0,
+          3,
+          0,
+          3,
+          4
+        ],
+        "hard": true
+      },
+      {
+        "columns": [
+          "32",
+          "0203",
+          "0",
+          "1"
+        ],
+        "queue": "3121",
+        "solution": [
+          0,
+          2,
+          2,
+          3
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "0",
+          "3003",
+          "233",
+          "1",
+          "1"
+        ],
+        "queue": "12332",
+        "solution": [
+          3,
+          3,
+          0,
+          1,
+          3
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "2",
+          "303",
+          "2",
+          "1"
+        ],
+        "queue": "310102",
+        "solution": [
+          2,
+          2,
+          0,
+          3,
+          0,
+          1
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "13",
+          "31",
+          "32",
+          "1213",
+          "01"
+        ],
+        "queue": "002313",
+        "solution": [
+          3,
+          3,
+          2,
+          0,
+          0,
+          1
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "1",
+          "2201",
+          "4132",
+          "43121"
+        ],
+        "queue": "2340021",
+        "solution": [
+          1,
+          3,
+          3,
+          0,
+          0,
+          0,
+          2
+        ],
+        "hard": true
+      },
+      {
+        "columns": [
+          "00",
+          "1",
+          "1001",
+          "2"
+        ],
+        "queue": "0220",
+        "solution": [
+          0,
+          1,
+          2,
+          1
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "230",
+          "12321",
+          "211",
+          "2"
+        ],
+        "queue": "110032",
+        "solution": [
+          0,
+          1,
+          0,
+          0,
+          0,
+          3
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "2",
+          "3",
+          "3103",
+          "0",
+          "33"
+        ],
+        "queue": "132120",
+        "solution": [
+          0,
+          3,
+          2,
+          1,
+          1,
+          3
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "10",
+          "10",
+          "3121",
+          "32"
+        ],
+        "queue": "21301",
+        "solution": [
+          3,
+          0,
+          1,
+          2,
+          3
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "0",
+          "32113",
+          "414",
+          "41"
+        ],
+        "queue": "2002311",
+        "solution": [
+          2,
+          1,
+          1,
+          2,
+          2,
+          0,
+          3
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "03",
+          "0122",
+          "213",
+          "2313",
+          "1"
+        ],
+        "queue": "2033211",
+        "solution": [
+          0,
+          1,
+          0,
+          0,
+          1,
+          4,
+          0
+        ],
+        "hard": true
+      },
+      {
+        "columns": [
+          "2",
+          "23",
+          "3100",
+          "3"
+        ],
+        "queue": "0112",
+        "solution": [
+          3,
+          1,
+          1,
+          0
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "133",
+          "10",
+          "2310",
+          "23212"
+        ],
+        "queue": "3310122",
+        "solution": [
+          0,
+          1,
+          2,
+          1,
+          0,
+          1,
+          2
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "03",
+          "223",
+          "112",
+          "232",
+          "3"
+        ],
+        "queue": "331020",
+        "solution": [
+          1,
+          4,
+          3,
+          0,
+          4,
+          0
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "200",
+          "32",
+          "3133",
+          "00",
+          "1"
+        ],
+        "queue": "210330",
+        "solution": [
+          0,
+          3,
+          4,
+          0,
+          1,
+          1
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "2140",
+          "133",
+          "2010",
+          "01"
+        ],
+        "queue": "43102041",
+        "solution": [
+          1,
+          1,
+          1,
+          0,
+          1,
+          0,
+          0,
+          3
+        ],
+        "hard": true
+      },
+      {
+        "columns": [
+          "33",
+          "122",
+          "1",
+          "0"
+        ],
+        "queue": "30102",
+        "solution": [
+          1,
+          1,
+          0,
+          2,
+          2
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "13133",
+          "32",
+          "12",
+          "13033"
+        ],
+        "queue": "0321103",
+        "solution": [
+          2,
+          1,
+          3,
+          1,
+          3,
+          2,
+          0
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "0400",
+          "43",
+          "1",
+          "2",
+          "2"
+        ],
+        "queue": "214313",
+        "solution": [
+          3,
+          0,
+          1,
+          2,
+          1,
+          2
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "0",
+          "2",
+          "2332",
+          "1"
+        ],
+        "queue": "01301",
+        "solution": [
+          1,
+          1,
+          1,
+          0,
+          2
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "3232",
+          "2313",
+          "2",
+          "0",
+          "0"
+        ],
+        "queue": "3311202",
+        "solution": [
+          1,
+          2,
+          0,
+          0,
+          1,
+          3,
+          3
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "3230",
+          "023",
+          "20",
+          "1",
+          "2300"
+        ],
+        "queue": "3021132",
+        "solution": [
+          3,
+          3,
+          2,
+          3,
+          3,
+          4,
+          3
+        ],
+        "hard": true
+      },
+      {
+        "columns": [
+          "11",
+          "3",
+          "320",
+          "2"
+        ],
+        "queue": "03102",
+        "solution": [
+          1,
+          0,
+          1,
+          2,
+          3
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "304",
+          "40",
+          "21",
+          "1"
+        ],
+        "queue": "0313242",
+        "solution": [
+          1,
+          0,
+          3,
+          0,
+          1,
+          1,
+          2
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "4224",
+          "21",
+          "230",
+          "0"
+        ],
+        "queue": "14231320",
+        "solution": [
+          0,
+          1,
+          1,
+          3,
+          0,
+          3,
+          2,
+          3
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "332",
+          "02",
+          "1303",
+          "1",
+          "0220"
+        ],
+        "queue": "3221030",
+        "solution": [
+          0,
+          1,
+          3,
+          4,
+          1,
+          1,
+          3
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "2",
+          "322",
+          "0",
+          "14",
+          "0"
+        ],
+        "queue": "3431041",
+        "solution": [
+          2,
+          3,
+          2,
+          3,
+          3,
+          4,
+          4
+        ],
+        "hard": true
+      },
+      {
+        "columns": [
+          "1",
+          "10",
+          "0322",
+          "131"
+        ],
+        "queue": "31021",
+        "solution": [
+          1,
+          2,
+          2,
+          1,
+          0
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "4",
+          "02",
+          "3101",
+          "020"
+        ],
+        "queue": "12403430",
+        "solution": [
+          1,
+          2,
+          0,
+          3,
+          1,
+          0,
+          2,
+          2
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "11",
+          "2001",
+          "241",
+          "32",
+          "342"
+        ],
+        "queue": "1212043",
+        "solution": [
+          0,
+          3,
+          1,
+          1,
+          2,
+          3,
+          2
+        ],
+        "hard": false
+      },
+      {
+        "columns": [
+          "32",
+          "131",
+          "3031",
+          "3",
+          "1"
+        ],
+        "queue": "0210231",
+        "solution": [
+          1,
+          0,
+          3,
+          1,
+          0,
+          0,
+          0
+        ],
+        "hard": true
+      }
+    ]
+  },
+  "beat": {
+    "side": 8,
+    "shapeOffsets": [
+      [
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        8
+      ],
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        0,
+        8,
+        16
+      ],
+      [
+        0,
+        1,
+        8,
+        9
+      ],
+      [
+        0,
+        8,
+        9
+      ],
+      [
+        0,
+        1,
+        8
+      ],
+      [
+        0,
+        1,
+        9
+      ],
+      [
+        1,
+        8,
+        9
+      ],
+      [
+        0,
+        1,
+        2,
+        9
+      ],
+      [
+        0,
+        1,
+        2,
+        3
+      ],
+      [
+        0,
+        8,
+        16,
+        24
+      ],
+      [
+        0,
+        8,
+        16,
+        17,
+        18
+      ],
+      [
+        0,
+        1,
+        2,
+        8,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        8,
+        9,
+        10,
+        16,
+        17,
+        18
+      ],
+      [
+        0,
+        1,
+        9,
+        10
+      ],
+      [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "palette": [
+      "mint",
+      "coral",
+      "violet",
+      "honey",
+      "blue",
+      "orange"
+    ],
+    "maxSaveBytes": 8191,
+    "scoreCap": 1000000000,
+    "comboCap": 8,
+    "opening": {
+      "shapeIds": [
+        6,
+        5,
+        3
+      ],
+      "colorIds": [
+        5,
+        0,
+        2
+      ],
+      "slotOriginMoves": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "score": 10
+    },
+    "cross": {
+      "occupied": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56
+      ],
+      "shapeId": 3,
+      "origin": 0,
+      "lines": 2,
+      "cleared": 15,
+      "gain": 43
+    },
+    "legacyTray": {
+      "rows": [
+        ".#..#...",
+        ".#..####",
+        ".##.###.",
+        ".##..#..",
+        ".##.#...",
+        ".##.##..",
+        ".##.##..",
+        "..#.##.."
+      ],
+      "score": 481,
+      "seed": "481",
+      "shapeIds": [
+        13,
+        13,
+        9
+      ],
+      "validLastOrigins": [
+        2,
+        22,
+        29,
+        30,
+        38,
+        46,
+        54
+      ],
+      "repaired": {
+        "shapeIds": [
+          2,
+          16,
+          12
+        ],
+        "colorIds": [
+          4,
+          5,
+          3
+        ],
+        "seed": "13430025546847403990",
+        "slotOriginMoves": [
+          [
+            1,
+            37
+          ],
+          [
+            2,
+            8
+          ],
+          [
+            0,
+            40
+          ]
+        ]
+      }
+    }
+  },
+  "merge": {
+    "side": 4,
+    "maxSaveBytes": 4095,
+    "maxTile": "1125899906842624",
+    "scoreCap": "9223372036854775807",
+    "controls": [
+      "buttons",
+      "swipe",
+      "both"
+    ],
+    "defaultControl": "both",
+    "buttonOrder": [
+      "left",
+      "up",
+      "down",
+      "right"
+    ],
+    "tilePalette": [
+      "mint",
+      "blue",
+      "honey",
+      "orange",
+      "coral",
+      "violet",
+      "ice",
+      "green",
+      "rose",
+      "indigo",
+      "lime"
+    ],
+    "left": {
+      "seed": "7",
+      "board": [
+        2,
+        2,
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "score": 0,
+      "after": {
+        "seed": "17628806926561717905",
+        "board": [
+          4,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "score": 8
+      }
+    },
+    "eligibleScores": [
+      2048,
+      2052,
+      1000000000
+    ],
+    "rejectedScores": [
+      2044,
+      2050,
+      1000000004
+    ]
+  },
+  "weekly": {
+    "epochUTC": 1797811200,
+    "weekSeconds": 604800,
+    "roundSeconds": 120,
+    "cycleWeeks": 12,
+    "examples": [
+      {
+        "n": 0,
+        "mondayUTC": 20261221,
+        "eventId": 0,
+        "event": "zeroGravity",
+        "remix": null,
+        "ranked": false,
+        "tiers": [
+          6000,
+          8000,
+          10000
+        ]
+      },
+      {
+        "n": 1,
+        "mondayUTC": 20261228,
+        "eventId": 1,
+        "event": "rainbowRush",
+        "remix": null,
+        "ranked": true,
+        "tiers": [
+          4500,
+          6000,
+          7500
+        ]
+      },
+      {
+        "n": 2,
+        "mondayUTC": 20270104,
+        "eventId": 2,
+        "event": "comboMadness",
+        "remix": null,
+        "ranked": true,
+        "tiers": [
+          13200,
+          17600,
+          22000
+        ]
+      },
+      {
+        "n": 3,
+        "mondayUTC": 20270111,
+        "eventId": 3,
+        "event": "oneLife",
+        "remix": null,
+        "ranked": true,
+        "tiers": [
+          5400,
+          7200,
+          9000
+        ]
+      },
+      {
+        "n": 4,
+        "mondayUTC": 20270118,
+        "eventId": 4,
+        "event": "speedStorm",
+        "remix": null,
+        "ranked": true,
+        "tiers": [
+          9600,
+          12800,
+          16000
+        ]
+      },
+      {
+        "n": 5,
+        "mondayUTC": 20270125,
+        "eventId": 5,
+        "event": "bombFestival",
+        "remix": null,
+        "ranked": true,
+        "tiers": [
+          9000,
+          12000,
+          15000
+        ]
+      },
+      {
+        "n": 6,
+        "mondayUTC": 20270201,
+        "eventId": 0,
+        "event": "zeroGravity",
+        "remix": "lunarBlast",
+        "ranked": false,
+        "tiers": [
+          8400,
+          11200,
+          14000
+        ]
+      },
+      {
+        "n": 7,
+        "mondayUTC": 20270208,
+        "eventId": 1,
+        "event": "rainbowRush",
+        "remix": null,
+        "ranked": true,
+        "tiers": [
+          4500,
+          6000,
+          7500
+        ]
+      },
+      {
+        "n": 8,
+        "mondayUTC": 20270215,
+        "eventId": 2,
+        "event": "comboMadness",
+        "remix": null,
+        "ranked": true,
+        "tiers": [
+          13200,
+          17600,
+          22000
+        ]
+      },
+      {
+        "n": 9,
+        "mondayUTC": 20270222,
+        "eventId": 3,
+        "event": "oneLife",
+        "remix": "lastLink",
+        "ranked": false,
+        "tiers": [
+          6600,
+          8800,
+          11000
+        ]
+      },
+      {
+        "n": 10,
+        "mondayUTC": 20270301,
+        "eventId": 4,
+        "event": "speedStorm",
+        "remix": "solarWind",
+        "ranked": false,
+        "tiers": [
+          8400,
+          11200,
+          14000
+        ]
+      },
+      {
+        "n": 11,
+        "mondayUTC": 20270308,
+        "eventId": 5,
+        "event": "bombFestival",
+        "remix": null,
+        "ranked": true,
+        "tiers": [
+          9000,
+          12000,
+          15000
+        ]
+      },
+      {
+        "n": 12,
+        "mondayUTC": 20270315,
+        "eventId": 0,
+        "event": "zeroGravity",
+        "remix": null,
+        "ranked": true,
+        "tiers": [
+          6000,
+          8000,
+          10000
+        ]
+      }
+    ]
+  },
+  "missions": {
+    "order": [
+      "chain",
+      "beat",
+      "merge"
+    ],
+    "claimBits": [
+      1,
+      2,
+      4
+    ],
+    "targetsByDayModulo3": [
+      [
+        1,
+        3,
+        16
+      ],
+      [
+        2,
+        4,
+        20
+      ],
+      [
+        1,
+        5,
+        24
+      ]
+    ],
+    "example": {
+      "dayUTC": 20261230,
+      "targets": [
+        2,
+        4,
+        20
+      ],
+      "masks": [
+        3,
+        6
+      ],
+      "merged": 7,
+      "stars": 10,
+      "spent": 4,
+      "balanceDC": 9
+    }
+  },
+  "gameCenterDelta": {
+    "leaderboards": [
+      {
+        "id": "droprush.beat.v1",
+        "referenceName": "DropRush Block Beat",
+        "type": "CLASSIC",
+        "scoreSubmission": "BEST_SCORE",
+        "sortOrder": "DESC",
+        "minimum": 1,
+        "maximum": 1000000000,
+        "format": "INTEGER",
+        "localizations": {
+          "en-US": "Block Beat",
+          "tr": "Blok Ritmi",
+          "es-ES": "Ritmo de bloques",
+          "de-DE": "Blocktakt",
+          "fr-FR": "Rythme de blocs",
+          "ja": "ブロックビート",
+          "pt-BR": "Ritmo de blocos"
+        },
+        "scoreMultiple": 1
+      },
+      {
+        "id": "droprush.merge.v1",
+        "referenceName": "DropRush 2048",
+        "type": "CLASSIC",
+        "scoreSubmission": "BEST_SCORE",
+        "sortOrder": "DESC",
+        "minimum": 2048,
+        "maximum": 1000000000,
+        "format": "INTEGER",
+        "localizations": {
+          "en-US": "2048",
+          "tr": "2048",
+          "es-ES": "2048",
+          "de-DE": "2048",
+          "fr-FR": "2048",
+          "ja": "2048",
+          "pt-BR": "2048"
+        },
+        "scoreMultiple": 4
+      }
+    ],
+    "achievements": [
+      {
+        "id": "droprush.achievement.chainTen.v1",
+        "referenceName": "First Links",
+        "points": 10,
+        "hidden": false,
+        "repeatable": false,
+        "image": "droprush.achievement.chainTen.v1.png",
+        "localizations": {
+          "en-US": {
+            "name": "First Links",
+            "beforeEarnedDescription": "Solve 10 different Chain Rush levels.",
+            "afterEarnedDescription": "Achievement unlocked · First Links"
+          },
+          "tr": {
+            "name": "İlk Halkalar",
+            "beforeEarnedDescription": "Zincir’de 10 farklı bölüm bitir.",
+            "afterEarnedDescription": "Başarım açıldı · İlk Halkalar"
+          },
+          "es-ES": {
+            "name": "Primeros eslabones",
+            "beforeEarnedDescription": "Resuelve 10 niveles distintos en Cadena.",
+            "afterEarnedDescription": "Logro desbloqueado · Primeros eslabones"
+          },
+          "de-DE": {
+            "name": "Erste Glieder",
+            "beforeEarnedDescription": "Löse 10 verschiedene Kettenrausch-Level.",
+            "afterEarnedDescription": "Erfolg freigeschaltet · Erste Glieder"
+          },
+          "fr-FR": {
+            "name": "Premiers maillons",
+            "beforeEarnedDescription": "Termine 10 niveaux différents dans Cascade.",
+            "afterEarnedDescription": "Succès obtenu · Premiers maillons"
+          },
+          "ja": {
+            "name": "最初の鎖",
+            "beforeEarnedDescription": "チェインラッシュで異なる10ステージをクリアしよう。",
+            "afterEarnedDescription": "実績解除 · 最初の鎖"
+          },
+          "pt-BR": {
+            "name": "Primeiros elos",
+            "beforeEarnedDescription": "Conclua 10 fases diferentes em Corrente.",
+            "afterEarnedDescription": "Conquista desbloqueada · Primeiros elos"
+          }
+        },
+        "metric": "distinctPuzzleWins",
+        "threshold": 10,
+        "gameIcon": "GlossyBadgeChainTen"
+      },
+      {
+        "id": "droprush.achievement.chainMaster.v1",
+        "referenceName": "Chain Master",
+        "points": 25,
+        "hidden": false,
+        "repeatable": false,
+        "image": "droprush.achievement.chainMaster.v1.png",
+        "localizations": {
+          "en-US": {
+            "name": "Chain Master",
+            "beforeEarnedDescription": "Solve 60 different Chain Rush levels.",
+            "afterEarnedDescription": "Achievement unlocked · Chain Master"
+          },
+          "tr": {
+            "name": "Zincir Ustası",
+            "beforeEarnedDescription": "Zincir’de 60 farklı bölüm bitir.",
+            "afterEarnedDescription": "Başarım açıldı · Zincir Ustası"
+          },
+          "es-ES": {
+            "name": "Maestro de cadenas",
+            "beforeEarnedDescription": "Resuelve 60 niveles distintos en Cadena.",
+            "afterEarnedDescription": "Logro desbloqueado · Maestro de cadenas"
+          },
+          "de-DE": {
+            "name": "Kettenmeister",
+            "beforeEarnedDescription": "Löse 60 verschiedene Kettenrausch-Level.",
+            "afterEarnedDescription": "Erfolg freigeschaltet · Kettenmeister"
+          },
+          "fr-FR": {
+            "name": "Maître des chaînes",
+            "beforeEarnedDescription": "Termine 60 niveaux différents dans Cascade.",
+            "afterEarnedDescription": "Succès obtenu · Maître des chaînes"
+          },
+          "ja": {
+            "name": "チェーンマスター",
+            "beforeEarnedDescription": "チェインラッシュで異なる60ステージをクリアしよう。",
+            "afterEarnedDescription": "実績解除 · チェーンマスター"
+          },
+          "pt-BR": {
+            "name": "Mestre das correntes",
+            "beforeEarnedDescription": "Conclua 60 fases diferentes em Corrente.",
+            "afterEarnedDescription": "Conquista desbloqueada · Mestre das correntes"
+          }
+        },
+        "metric": "distinctPuzzleWins",
+        "threshold": 60,
+        "gameIcon": "GlossyBadgeChainMaster"
+      },
+      {
+        "id": "droprush.achievement.beatThousand.v1",
+        "referenceName": "Find the Beat",
+        "points": 10,
+        "hidden": false,
+        "repeatable": false,
+        "image": "droprush.achievement.beatThousand.v1.png",
+        "localizations": {
+          "en-US": {
+            "name": "Find the Beat",
+            "beforeEarnedDescription": "Score 1000 points in one Block Beat game.",
+            "afterEarnedDescription": "Achievement unlocked · Find the Beat"
+          },
+          "tr": {
+            "name": "Ritmi Yakala",
+            "beforeEarnedDescription": "Blok Ritmi modunda tek oyunda 1000 puana ulaş.",
+            "afterEarnedDescription": "Başarım açıldı · Ritmi Yakala"
+          },
+          "es-ES": {
+            "name": "Siente el ritmo",
+            "beforeEarnedDescription": "Consigue 1000 puntos en una partida de Ritmo de bloques.",
+            "afterEarnedDescription": "Logro desbloqueado · Siente el ritmo"
+          },
+          "de-DE": {
+            "name": "Im Takt",
+            "beforeEarnedDescription": "Hole 1000 Punkte in einer Runde Blocktakt.",
+            "afterEarnedDescription": "Erfolg freigeschaltet · Im Takt"
+          },
+          "fr-FR": {
+            "name": "En rythme",
+            "beforeEarnedDescription": "Marque 1000 points en une partie de Rythme de blocs.",
+            "afterEarnedDescription": "Succès obtenu · En rythme"
+          },
+          "ja": {
+            "name": "リズムに乗って",
+            "beforeEarnedDescription": "ブロックビートで1回のプレイで1000点を獲得しよう。",
+            "afterEarnedDescription": "実績解除 · リズムに乗って"
+          },
+          "pt-BR": {
+            "name": "Entre no ritmo",
+            "beforeEarnedDescription": "Faça 1000 pontos em uma partida de Ritmo de blocos.",
+            "afterEarnedDescription": "Conquista desbloqueada · Entre no ritmo"
+          }
+        },
+        "metric": "beatBest",
+        "threshold": 1000,
+        "gameIcon": "GlossyBadgeBeatThousand"
+      },
+      {
+        "id": "droprush.achievement.beatMaster.v1",
+        "referenceName": "Perfect Tempo",
+        "points": 20,
+        "hidden": false,
+        "repeatable": false,
+        "image": "droprush.achievement.beatMaster.v1.png",
+        "localizations": {
+          "en-US": {
+            "name": "Perfect Tempo",
+            "beforeEarnedDescription": "Score 5000 points in one Block Beat game.",
+            "afterEarnedDescription": "Achievement unlocked · Perfect Tempo"
+          },
+          "tr": {
+            "name": "Kusursuz Tempo",
+            "beforeEarnedDescription": "Blok Ritmi modunda tek oyunda 5000 puana ulaş.",
+            "afterEarnedDescription": "Başarım açıldı · Kusursuz Tempo"
+          },
+          "es-ES": {
+            "name": "Tempo perfecto",
+            "beforeEarnedDescription": "Consigue 5000 puntos en una partida de Ritmo de bloques.",
+            "afterEarnedDescription": "Logro desbloqueado · Tempo perfecto"
+          },
+          "de-DE": {
+            "name": "Perfektes Tempo",
+            "beforeEarnedDescription": "Hole 5000 Punkte in einer Runde Blocktakt.",
+            "afterEarnedDescription": "Erfolg freigeschaltet · Perfektes Tempo"
+          },
+          "fr-FR": {
+            "name": "Tempo parfait",
+            "beforeEarnedDescription": "Marque 5000 points en une partie de Rythme de blocs.",
+            "afterEarnedDescription": "Succès obtenu · Tempo parfait"
+          },
+          "ja": {
+            "name": "完璧なテンポ",
+            "beforeEarnedDescription": "ブロックビートで1回のプレイで5000点を獲得しよう。",
+            "afterEarnedDescription": "実績解除 · 完璧なテンポ"
+          },
+          "pt-BR": {
+            "name": "Ritmo perfeito",
+            "beforeEarnedDescription": "Faça 5000 pontos em uma partida de Ritmo de blocos.",
+            "afterEarnedDescription": "Conquista desbloqueada · Ritmo perfeito"
+          }
+        },
+        "metric": "beatBest",
+        "threshold": 5000,
+        "gameIcon": "GlossyBadgeBeatMaster"
+      },
+      {
+        "id": "droprush.achievement.mergeRank.v1",
+        "referenceName": "On the Board",
+        "points": 10,
+        "hidden": false,
+        "repeatable": false,
+        "image": "droprush.achievement.mergeRank.v1.png",
+        "localizations": {
+          "en-US": {
+            "name": "On the Board",
+            "beforeEarnedDescription": "Score 2048 points in one 2048 game.",
+            "afterEarnedDescription": "Achievement unlocked · On the Board"
+          },
+          "tr": {
+            "name": "Sıralama Barajı",
+            "beforeEarnedDescription": "2048 modunda tek oyunda 2048 puana ulaş.",
+            "afterEarnedDescription": "Başarım açıldı · Sıralama Barajı"
+          },
+          "es-ES": {
+            "name": "En la tabla",
+            "beforeEarnedDescription": "Consigue 2048 puntos en una partida de 2048.",
+            "afterEarnedDescription": "Logro desbloqueado · En la tabla"
+          },
+          "de-DE": {
+            "name": "In der Rangliste",
+            "beforeEarnedDescription": "Hole 2048 Punkte in einer Runde 2048.",
+            "afterEarnedDescription": "Erfolg freigeschaltet · In der Rangliste"
+          },
+          "fr-FR": {
+            "name": "Au classement",
+            "beforeEarnedDescription": "Marque 2048 points en une partie de 2048.",
+            "afterEarnedDescription": "Succès obtenu · Au classement"
+          },
+          "ja": {
+            "name": "ランクイン",
+            "beforeEarnedDescription": "2048で1回のプレイで2048点を獲得しよう。",
+            "afterEarnedDescription": "実績解除 · ランクイン"
+          },
+          "pt-BR": {
+            "name": "Na classificação",
+            "beforeEarnedDescription": "Faça 2048 pontos em uma partida de 2048.",
+            "afterEarnedDescription": "Conquista desbloqueada · Na classificação"
+          }
+        },
+        "metric": "mergeBest",
+        "threshold": 2048,
+        "gameIcon": "GlossyBadgeMergeRank"
+      },
+      {
+        "id": "droprush.achievement.mergeCrown.v1",
+        "referenceName": "Merge Crown",
+        "points": 25,
+        "hidden": false,
+        "repeatable": false,
+        "image": "droprush.achievement.mergeCrown.v1.png",
+        "localizations": {
+          "en-US": {
+            "name": "Merge Crown",
+            "beforeEarnedDescription": "Make a 2048 tile.",
+            "afterEarnedDescription": "Achievement unlocked · Merge Crown"
+          },
+          "tr": {
+            "name": "Birleşme Tacı",
+            "beforeEarnedDescription": "2048 taşını oluştur.",
+            "afterEarnedDescription": "Başarım açıldı · Birleşme Tacı"
+          },
+          "es-ES": {
+            "name": "Corona de fusión",
+            "beforeEarnedDescription": "Crea una ficha de 2048.",
+            "afterEarnedDescription": "Logro desbloqueado · Corona de fusión"
+          },
+          "de-DE": {
+            "name": "Fusionskrone",
+            "beforeEarnedDescription": "Bilde einen 2048-Stein.",
+            "afterEarnedDescription": "Erfolg freigeschaltet · Fusionskrone"
+          },
+          "fr-FR": {
+            "name": "Couronne de fusion",
+            "beforeEarnedDescription": "Crée une tuile 2048.",
+            "afterEarnedDescription": "Succès obtenu · Couronne de fusion"
+          },
+          "ja": {
+            "name": "合体の王冠",
+            "beforeEarnedDescription": "2048のタイルを作ろう。",
+            "afterEarnedDescription": "実績解除 · 合体の王冠"
+          },
+          "pt-BR": {
+            "name": "Coroa da fusão",
+            "beforeEarnedDescription": "Crie uma peça 2048.",
+            "afterEarnedDescription": "Conquista desbloqueada · Coroa da fusão"
+          }
+        },
+        "metric": "mergeTile",
+        "threshold": 2048,
+        "gameIcon": "GlossyBadgeMergeCrown"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "path": "TiltFuse/Resources/Assets.xcassets/ColorMarks.imageset/ColorMarks.png",
+      "bytes": 65015,
+      "sha256": "eae6e473d67b29fe1446458dbba31abd2321df56d820109128bb6b23f42a9ca5",
+      "pixels": [
+        288,
+        288
+      ]
+    },
+    {
+      "path": "TiltFuse/Resources/Assets.xcassets/DockGames.imageset/DockGames.png",
+      "bytes": 60372,
+      "sha256": "1f89fab8e0f42acb1808cdf4f272261232cfdd4310a66b68db2ec386ab3b513d",
+      "pixels": [
+        288,
+        288
+      ]
+    },
+    {
+      "path": "TiltFuse/Resources/Assets.xcassets/DockRewards.imageset/DockRewards.png",
+      "bytes": 77523,
+      "sha256": "cd4c21bf8aad945dc1e54ff218822ca83fb4f75d855ee27968b75d6f872af815",
+      "pixels": [
+        288,
+        288
+      ]
+    },
+    {
+      "path": "TiltFuse/Resources/Assets.xcassets/FitTiles.imageset/FitTiles.png",
+      "bytes": 43375,
+      "sha256": "54bb8e2164d6aa8fb3051f3c03bcc68eb0658fd63a7339b1f08a6738019909ea",
+      "pixels": [
+        288,
+        288
+      ]
+    },
+    {
+      "path": "TiltFuse/Resources/Assets.xcassets/FutureLock.imageset/FutureLock.png",
+      "bytes": 60328,
+      "sha256": "09d789e153c94dffc5def26fc17e726c2420e65349a54d8f368434f68254408b",
+      "pixels": [
+        288,
+        288
+      ]
+    },
+    {
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyBadgeBeatMaster.imageset/GlossyBadgeBeatMaster.png",
+      "bytes": 26698,
+      "sha256": "96e71428a452867b60951c3506a526791d489e185b218e87886800ee89617d2f",
+      "pixels": [
+        152,
+        152
+      ]
+    },
+    {
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyBadgeBeatThousand.imageset/GlossyBadgeBeatThousand.png",
+      "bytes": 18574,
+      "sha256": "d76d680d85361292502a847d08000bd0a39624e721642090fbbe3f52f7698b80",
+      "pixels": [
+        152,
+        152
+      ]
+    },
+    {
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyBadgeChainMaster.imageset/GlossyBadgeChainMaster.png",
+      "bytes": 27741,
+      "sha256": "8d5dcaaa7b6a354028a4bc02ed488aef939f64af8bdb2377c3c097b64c763c2c",
+      "pixels": [
+        152,
+        152
+      ]
+    },
+    {
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyBadgeChainTen.imageset/GlossyBadgeChainTen.png",
+      "bytes": 28625,
+      "sha256": "4eb8f072379ca197f4bc8dbf7b279fee991c1f0eaa1831eadd7aeffe29ae2cf1",
+      "pixels": [
+        152,
+        152
+      ]
+    },
+    {
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyBadgeMergeCrown.imageset/GlossyBadgeMergeCrown.png",
+      "bytes": 30166,
+      "sha256": "a870f56d712366aef3370dd3d6608539f11f1f1b5439f65de791b562117edfde",
+      "pixels": [
+        152,
+        152
+      ]
+    },
+    {
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyBadgeMergeRank.imageset/GlossyBadgeMergeRank.png",
+      "bytes": 25315,
+      "sha256": "ed3e3012c99a3e4446cccb78a45c97da722eda8baafbce0e22747307376a9486",
+      "pixels": [
+        152,
+        152
+      ]
+    },
+    {
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyIconCoin.imageset/GlossyIconCoin.png",
+      "bytes": 35576,
+      "sha256": "752c173d354a9c4494aaabb5a91a8df026564e40b118930854a8cdd42cddf91a",
+      "pixels": [
+        152,
+        152
+      ]
+    },
+    {
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyIconControls.imageset/GlossyIconControls.png",
+      "bytes": 29524,
+      "sha256": "214edb78ea5bb5f302832d505c052e94d9bef334c1af217f19df0a47b567e256",
+      "pixels": [
+        152,
+        152
+      ]
+    },
+    {
+      "path": "TiltFuse/Resources/Assets.xcassets/ModeStack.imageset/ModeStack.png",
+      "bytes": 475349,
+      "sha256": "beed2ae40f16a4ea2e15951cea6592fe63891713d4742bb5320e993e903d009c",
+      "pixels": [
+        1000,
+        1000
+      ]
+    },
+    {
+      "path": "TiltFuse/Resources/Assets.xcassets/PuzzlePieces.imageset/PuzzlePieces.png",
+      "bytes": 53806,
+      "sha256": "05c9203c0cdb345a33a799ef965d7f51a3d27f2df6c9c3ee4e335d849752545d",
+      "pixels": [
+        288,
+        288
+      ]
+    },
+    {
+      "path": "TiltFuse/Resources/bgm-32s.m4a",
+      "bytes": 655896,
+      "sha256": "ae85fa9939a87af2718c6105c01dfe73791a9a76f73f7791f6846dcb8bb6659a"
+    },
+    {
+      "path": "TiltFuse/Resources/glass.wav",
+      "bytes": 262240,
+      "sha256": "10f25af8bd35b4cf2f88087e2746356a0f65a7bab5c679d9333606f8537d5a9c"
+    },
+    {
+      "path": "TiltFuse/Resources/whoosh.wav",
+      "bytes": 108298,
+      "sha256": "d15af5378d64819b7243cf5c42acf5c2cb473635ddc7c7fd528d3e5c1ab6f477"
+    },
+    {
+      "path": "TiltFuse/Resources/combo.wav",
+      "bytes": 313396,
+      "sha256": "1538dab83045f44e1ed61f1467e1b987146c4355d0440ba4e217223600f3eb42"
+    }
+  ],
+  "iosChanges": [
+    {
+      "status": "M",
+      "path": "TiltFuse/App/CollectionView.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/App/CosmeticPreview.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/App/DailyViews.swift"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/App/FitView.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/App/GameRoot.swift"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/App/GamesHub.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/App/LeaderboardView.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/App/MenuViews.swift"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/App/MergeControls.swift"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/App/MergeView.swift"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/App/PuzzleView.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/App/RoundRewards.swift"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/App/SideArcade.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/App/TutorialView.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/App/WeeklyView.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Audio/ArcadeCueBank.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Audio/AudioManager.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Core/ArcadeCue.swift"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Core/BlockFit.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Core/CareerCopy.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Core/CareerProgress.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Core/CollectionCopy.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Core/CollectionProgress.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Core/Cosmetics.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Core/DailyMissions.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Core/GameLanguage.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Core/GlossyAssets.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Core/LeaderboardRules.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Core/MenuBadges.swift"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Core/NumberMerge.swift"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Core/Puzzle.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Core/Tutorial.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Core/WeeklyChallenge.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Game/ArcadeTextures.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Game/BlockNode.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Game/CareerStore.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Game/CollectionStore.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Game/CosmeticArt.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Game/GameManager.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Game/GameScene.swift"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/GameCenter/GameCenterService.swift"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/ColorMarks.imageset/ColorMarks.png"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/ColorMarks.imageset/Contents.json"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/DockGames.imageset/Contents.json"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/DockGames.imageset/DockGames.png"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/DockRewards.imageset/Contents.json"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/DockRewards.imageset/DockRewards.png"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/FitTiles.imageset/Contents.json"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/FitTiles.imageset/FitTiles.png"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/FutureLock.imageset/Contents.json"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/FutureLock.imageset/FutureLock.png"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyBadgeBeatMaster.imageset/Contents.json"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyBadgeBeatMaster.imageset/GlossyBadgeBeatMaster.png"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyBadgeBeatThousand.imageset/Contents.json"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyBadgeBeatThousand.imageset/GlossyBadgeBeatThousand.png"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyBadgeChainMaster.imageset/Contents.json"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyBadgeChainMaster.imageset/GlossyBadgeChainMaster.png"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyBadgeChainTen.imageset/Contents.json"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyBadgeChainTen.imageset/GlossyBadgeChainTen.png"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyBadgeMergeCrown.imageset/Contents.json"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyBadgeMergeCrown.imageset/GlossyBadgeMergeCrown.png"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyBadgeMergeRank.imageset/Contents.json"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyBadgeMergeRank.imageset/GlossyBadgeMergeRank.png"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyIconCoin.imageset/Contents.json"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyIconCoin.imageset/GlossyIconCoin.png"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyIconControls.imageset/Contents.json"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/GlossyIconControls.imageset/GlossyIconControls.png"
+    },
+    {
+      "status": "M",
+      "path": "TiltFuse/Resources/Assets.xcassets/ModeStack.imageset/ModeStack.png"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/PuzzlePieces.imageset/Contents.json"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/Assets.xcassets/PuzzlePieces.imageset/PuzzlePieces.png"
+    },
+    {
+      "status": "A",
+      "path": "TiltFuse/Resources/bgm-32s.m4a"
+    },
+    {
+      "status": "D",
+      "path": "TiltFuse/Resources/bgm-32s.wav"
+    }
+  ]
+}
